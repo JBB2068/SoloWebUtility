@@ -307,6 +307,10 @@ find_apj_file = get_latest_apj
 # ---------------------------------------------------------------------------
 PREVIOUS_DIRNAME = "previous"   # no longer written; kept so old folders are recognised (and never offered)
 CUSTOM_DIRNAME = "custom"       # .apj files uploaded from the browser
+# <firmware>/protected: builds shipped with the utility that are always offered (as custom choices)
+# and never deleted -- not by the online ArduCopter update's clean-up, not by the 5-upload limit.
+# arducopter_CubeSolo_4.7.3_SIYI-resolution.apj keeps the SIYI recording-resolution build reloadable.
+PROTECTED_DIRNAME = "protected"
 MAX_PREVIOUS_CHOICES = 0        # older versions are not offered for reverting
 MAX_CUSTOM_FILES = 5
 MAX_APJ_BYTES = 4 * 1024 * 1024
@@ -368,6 +372,29 @@ def list_firmware_choices(cube_type="solo"):
                 pass
             custom.append(_choice("custom", fp, None, {"board_id": info.get("board_id"),
                                                        "summary": info.get("summary", "")}))
+
+    protected = []
+    seen = set(os.path.basename(c["path"]).lower() for c in custom)
+    for root in _firmware_roots():
+        pdir = os.path.join(root, PROTECTED_DIRNAME)
+        if not os.path.isdir(pdir):
+            continue
+        for fn in sorted(os.listdir(pdir)):
+            fp = os.path.join(pdir, fn)
+            if not fn.lower().endswith(".apj") or fn.lower() in seen or not os.path.isfile(fp):
+                continue
+            if not _apj_matches_cube(fn, is_green):
+                continue
+            seen.add(fn.lower())
+            info = {}
+            try:
+                info = describe_apj(fp)
+            except Exception:
+                pass
+            protected.append(_choice("custom", fp, parse_apj_version(fn),
+                                     {"board_id": info.get("board_id"), "summary": info.get("summary", ""),
+                                      "protected": True}))
+    custom = protected + custom
 
     return {
         "cube": norm,

@@ -12,6 +12,7 @@ __pycache__/
 *.apk.idsig
 *.zip
 *.tar.gz
+!bin/hdmi_osd/hdmi_osd.tar.gz
 
 # Build outputs & packaging artifacts
 build/
@@ -27,11 +28,20 @@ build_temp/
 
 # Firmware staging & local tool binaries
 firmware_files/
+firmware_retired/
+release/cube_builds/
+firmware/*.part*
+firmware/install_rebaked_image*.bat
 bin/squashfs/
 cache_staging/
 tmp_updates/
 
 # Backups and temporary working files
+Claude outputs/
+solo_status_*.txt
+test_suite_output.log
+build_viewer_log.txt
+HANDOFF.md
 *_backup/
 backups/
 scratch/

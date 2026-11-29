@@ -29,6 +29,12 @@ import solo_web_app
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
+def _struct_float(b4):
+    """Pack 4 signed bytes into the float the gimbal sends as GMB_SWVER."""
+    import struct
+    return struct.unpack('>f', struct.pack('4b', *b4))[0]
+
+
 class TestSoloWebUtility(unittest.TestCase):
 
     @classmethod
@@ -1642,6 +1648,25 @@ class TestSoloWebUtility(unittest.TestCase):
         for pr in _presets.get_all_presets():
             self.assertEqual(sorted(set(pr["params"]) & retired), [], "preset %s uses retired names" % pr["id"])
 
+        # 2a. gimbal presets: choices build the right parameters and never touch the Solo link
+        siyi = _presets.get_preset("siyi_a8_mini")
+        self.assertEqual(siyi["params"]["RC8_OPTION"], 188)
+        self.assertEqual(siyi["params"]["SERIAL4_PROTOCOL"], 8)
+        built, err = _presets.build_params(siyi, {"port": "2", "res_rc": "10"})
+        self.assertIsNone(err)
+        self.assertEqual((built["SERIAL2_PROTOCOL"], built["SERIAL2_BAUD"], built["RC10_OPTION"]), (8, 115, 188))
+        self.assertNotIn("SERIAL4_PROTOCOL", built)
+        self.assertIsNotNone(_presets.build_params(siyi, {"port": "1"})[1])
+        for pr in _presets.get_all_presets():
+            for c in pr.get("choices") or []:
+                for o in c["options"]:
+                    self.assertEqual(sorted(set(o["params"]) & set(_presets.PROTECTED_PARAMS)), [], pr["id"])
+            self.assertEqual(sorted(set(pr["params"]) & set(_presets.PROTECTED_PARAMS)), [], pr["id"])
+        self.assertEqual(_presets.clear_other_aux(_presets.get_preset("solo_gimbal"), {}, {"RC8_OPTION": 188.0, "RC7_OPTION": 29.0}),
+                         {"RC8_OPTION": 0})
+        self.assertEqual(_presets.link_warnings({"MAV_SYSID": 257.0, "SERIAL1_PROTOCOL": 1.0, "SERIAL1_BAUD": 921.0}),
+                         ["MAV_SYSID is 257 on the Cube, the Solo needs 1"])
+
         # 2b. Default restores the CubeSolo / CubeGreen-solo ArduCopter 4.7 defaults; Fast changes
         #     the same settings, each one faster/sharper, within the 4.7 parameter ranges
         stock = {"ATC_ANGLE_MAX": 20.0, "LOIT_ANG_MAX": 30.0, "ATC_INPUT_TC": 0.25, "LOIT_SPEED_MS": 5.0,
@@ -1730,7 +1755,9 @@ class TestSoloWebUtility(unittest.TestCase):
         #    re-mark an applied preset as unsaved changes
         with open(os.path.join(BASE_DIR, "solo_web_app.py"), "r", encoding="utf-8") as f:
             swa = f.read()
-        self.assertIn('"params": result.get("confirmed", preset[\'params\'])', swa)
+        self.assertIn('"params": result.get("confirmed", params)', swa)
+        self.assertIn("presets.build_params(preset, body.get('choices'))", swa)
+        self.assertIn("presets.link_warnings(live)", swa)
         with open(os.path.join(BASE_DIR, "static", "app.js"), "r", encoding="utf-8") as f:
             js = f.read()
         start = js.index("window.applyPreset = function")
@@ -5983,8 +6010,8 @@ class TestSoloWebUtility(unittest.TestCase):
         a8 = presets.get_preset("siyi_a8_mini")["params"]
         solo = presets.get_preset("solo_gimbal")["params"]
         self.assertEqual(a8, {"SERIAL4_PROTOCOL": 8, "SERIAL4_BAUD": 115, "MNT1_TYPE": 8, "CAM1_TYPE": 4,
-                              "RC6_OPTION": 213})
-        self.assertEqual(sorted(solo), sorted(a8))
+                              "RC6_OPTION": 213, "RC8_OPTION": 188})   # 188: recording-resolution switch
+        self.assertEqual(sorted(solo), sorted(k for k in a8 if k != "RC8_OPTION"))
         with open(os.path.join(root, "firmware", "Solo.param")) as f:
             stock = dict((l.split()[0], float(l.split()[1])) for l in f if len(l.split()) == 2)
         for name, value in solo.items():
@@ -6084,17 +6111,24 @@ class TestSoloWebUtility(unittest.TestCase):
         link.decode_payload(77, _st.pack('<HB', 2500, 4), sysid=1, compid=154)    # not the autopilot
         self.assertIsNone(link.wait_command_ack(2500, t0, 0.1))
 
-        # 4d. recording resolution (test Cube firmware: MAV_CMD_USER_1 = change camera setting 3)
+        # 4d. recording resolution (crr Cube firmware: aux function 188 low 1080p / mid 2K / high 4K)
         ack_client.result = 0
         del ack_client.sent[:]
         ok, msg = ack_cam.set_resolution("1080")
         self.assertTrue(ok, msg)
-        self.assertEqual(ack_client.sent, [(31010, [3, 1080.0, 0.0])])
+        self.assertEqual(ack_client.sent, [(218, [188, 0.0])])
+        del ack_client.sent[:]
+        self.assertTrue(ack_cam.set_resolution(1440)[0])
+        self.assertTrue(ack_cam.set_resolution(2160)[0])
+        self.assertEqual(ack_client.sent, [(218, [188, 1.0]), (218, [188, 2.0])])
         self.assertFalse(ack_cam.set_resolution(900)[0])
-        ack_client.result = 3                      # stock ArduPilot: unsupported
+        self.assertFalse(ack_cam.set_resolution(720)[0])  # the crr firmware refuses 720p
+        ack_client.result = 3                      # stock ArduPilot: unsupported (aux 188 and USER_1)
+        del ack_client.sent[:]
         ok, msg = ack_cam.set_resolution(1080)
         self.assertFalse(ok)
         self.assertIn("test firmware", msg)
+        self.assertEqual(ack_client.sent, [(218, [188, 0.0]), (31010, [3, 1080.0, 0.0])])  # old test firmware tried too
         self.assertFalse(cm.GimbalCamera(ack_client).set_resolution(1080)[0])   # no SIYI reported yet
         # the RES dropdown shows what the test firmware reports on the message bar
         self.assertEqual(cm.camera_resolution_from_text("Siyi: recording 1920x1080"), 1080)
@@ -6107,7 +6141,7 @@ class TestSoloWebUtility(unittest.TestCase):
         # the camera gimbal table drives the row and RES: another camera is one more entry
         rep = cm.gimbal_param_report({"MNT1_TYPE": 8.0, "CAM1_TYPE": 4.0})
         self.assertTrue(rep["camera"] and rep["ready"])
-        self.assertEqual(rep["resolutions"], [720, 1080, 1440, 2160])
+        self.assertEqual(rep["resolutions"], [1080, 1440, 2160])
         self.assertEqual(cm.gimbal_param_report({"MNT1_TYPE": 2.0})["resolutions"], [])
         old_table = dict(cm.CAMERA_GIMBALS)
         try:
@@ -6146,10 +6180,257 @@ class TestSoloWebUtility(unittest.TestCase):
         finally:
             cm.gimbal_camera = old_cam
 
-def _struct_float(b4):
-    """Pack 4 signed bytes into the float the gimbal sends as GMB_SWVER."""
-    import struct
-    return struct.unpack('>f', struct.pack('4b', *b4))[0]
+    def test_69_hdmi_telemetry_overlay(self):
+        """Controller tab > HDMI Telemetry Overlay: the bundled hdmi_osd package, the live settings
+        file it writes on the controller (on/off, opacity, text size, units), the state it reads
+        back, the endpoints and card, and the REC/resolution feed from the Cockpit."""
+        import controller_mgr as cm
+        import cockpit_mgr
+
+        # bundled package: bin/ is shipped whole by deploy and bake, so nothing else lists it
+        self.assertTrue(os.path.exists(cm.OSD_BUNDLE))
+        ver = open(os.path.join(cm.OSD_BUNDLE_DIR, "VERSION")).read().strip()
+        tf = tarfile.open(cm.OSD_BUNDLE, "r:gz")
+        try:
+            names = set(os.path.basename(n) for n in tf.getnames())
+            packed_ver = tf.extractfile("./VERSION").read().decode("ascii").strip()
+            run_sh = tf.extractfile("./run.sh").read().decode("utf-8")
+            helper = tf.extractfile("./sprop_helper.py").read().decode("utf-8")
+        finally:
+            tf.close()
+        for f in ("hdmi_osd", "run.sh", "hdmi_osd.conf", "hdmi-osd.init", "install.sh", "uninstall.sh",
+                  "sprop_helper.py", "VERSION"):
+            self.assertIn(f, names)
+        self.assertEqual(packed_ver, ver)
+        self.assertIn("--settings $DIR/settings.conf", run_sh)
+        # switching the overlay off must not stop the helper that gets the HDMI video going
+        self.assertNotIn('"/log/hdmi_osd.disable"', helper)
+
+        # settings file round trip and limits
+        s = cm._osd_parse_settings("enabled=0\nopacity=5\nsize=large\nunits=imperial\njunk\n")
+        self.assertEqual(s, {"enabled": False, "opacity": 10, "size": "large", "units": "imperial"})
+        self.assertEqual(cm._osd_parse_settings(cm._osd_settings_text(s)), s)
+        self.assertEqual(cm._osd_parse_settings("size=huge\nopacity=x"), cm.OSD_DEFAULTS)
+
+        calls = []
+        replies = {}
+
+        def fake_ssh(cmd, host=None, timeout=20):
+            calls.append(cmd)
+            for k, v in replies.items():
+                if k in cmd:
+                    return 0, v
+            return 0, ""
+        old = (cm.check_ssh_reachability, wifi_mgr._ssh)
+        cm.check_ssh_reachability = lambda *a, **k: True
+        wifi_mgr._ssh = fake_ssh
+        try:
+            replies["==S"] = ("==S\nenabled=1\nopacity=40\nsize=small\nunits=metric\n==V\n0.1\n==I\nyes\n==R\n1234\n"
+                              "==H\nplugin\n==N\n1\n==E\n")
+            st = cm.hdmi_osd_status()
+            self.assertTrue(st["reachable"] and st["installed"] and st["running"] and st["video"])
+            self.assertEqual(st["hdmi"], "connected")
+            self.assertEqual(st["settings"]["opacity"], 40)
+            self.assertEqual(st["settings"]["size"], "small")
+            self.assertEqual(st["version"], "0.1")
+            self.assertEqual(st["update_available"], ver != "0.1")
+
+            replies.clear()
+            replies["settings.conf"] = "SAVED\n"
+            res = cm.hdmi_osd_set({"enabled": True, "opacity": 55, "size": "large", "units": "imperial"})
+            self.assertTrue(res["success"])
+            cmd = calls[-1]
+            self.assertIn("/log/hdmi_osd/settings.conf.tmp", cmd)
+            self.assertIn("mv -f /log/hdmi_osd/settings.conf.tmp /log/hdmi_osd/settings.conf", cmd)
+            self.assertIn("rm -f /log/hdmi_osd.disable", cmd)
+            import base64
+            b64 = [w for w in cmd.split() if len(w) > 20 and w.endswith("=")][0]
+            self.assertEqual(base64.b64decode(b64).decode("ascii"),
+                             "enabled=1\nopacity=55\nsize=large\nunits=imperial\n")
+            n = len(calls)
+            for bad in ({"size": "huge"}, {"opacity": "x"}, {"units": "nautical"}):
+                r = cm.hdmi_osd_set(bad)
+                self.assertFalse(r["success"])
+                self.assertTrue(r["message"])          # app.js shows "message"
+            self.assertEqual(len(calls), n)             # nothing sent for a bad value
+            replies["settings.conf"] = "NOT_INSTALLED\n"
+            self.assertIn("not installed", cm.hdmi_osd_set({})["message"])
+        finally:
+            cm.check_ssh_reachability, wifi_mgr._ssh = old
+
+        # endpoints and the card
+        src = open(os.path.join(BASE_DIR, "solo_web_app.py")).read()
+        for ep in ("/api/hdmi_osd/status", "/api/hdmi_osd/settings", "/api/hdmi_osd/install", "/api/hdmi_osd/uninstall"):
+            self.assertIn("'%s'" % ep, src)
+        js = open(os.path.join(BASE_DIR, "static", "app.js")).read()
+        self.assertIn("initHdmiOsd();", js)
+        for page in ("static/index.html", "templates/index.html"):
+            html = open(os.path.join(BASE_DIR, page)).read()
+            ctrl = html[html.index('id="tab-controller"'):html.index("TAB 5: COCKPIT")]
+            for i in ("osdCard", "osdStatusBadge", "chkOsdEnabled", "rangeOsdOpacity", "osdOpacityValue",
+                      "osdInfo", "btnOsdRefresh", "btnOsdInstall", "btnOsdRemove"):
+                self.assertIn('id="%s"' % i, ctrl, "%s %s" % (page, i))
+                self.assertEqual(html.count('id="%s"' % i), 1)
+            for v in ("small", "medium", "large"):
+                self.assertIn('data-osd-size="%s"' % v, ctrl)
+
+        # REC / resolution feed (Cockpit -> overlay, UDP 14591)
+        class Cam(object):
+            recording = False
+        class St(object):
+            camera_resolution = None
+        feed = cockpit_mgr.OsdFeed(Cam(), St())
+        self.assertIsNone(feed.packet())                # nothing known: nothing sent
+        feed.state.camera_resolution = 2160
+        self.assertEqual(feed.packet(), "rec=0;res=4K")
+        feed.camera.recording = True
+        self.assertTrue(feed.packet().startswith("rec=1;res=4K;rect="))
+        feed.show("Low; battery")
+        self.assertTrue(feed.packet().endswith(";msg=Low, battery"))
+        self.assertEqual(cockpit_mgr.OSD_FEED_ADDR, ("10.1.1.1", 14591))
+
+
+    def test_70_gopro_in_solo_gimbal(self):
+        """Cockpit GOPRO row: GOPRO_* messages decoded from the link (CRC checked), photo/record/mode
+        and video settings sent to the Solo gimbal (component 154), the model's video modes, the
+        actions and buttons, and the GoPro's REC/resolution on the HDMI overlay feed."""
+        import struct as _st
+        import cockpit_mgr as cmg
+
+        # 1. decode: a real MAVLink 1 frame from the gimbal (sys 1, comp 154) through parse_mavlink_bytes
+        st = cmg.TelemetryState()
+        cl = cmg.LiveMAVLinkClient(st)
+
+        def frame(msgid, payload, crc_extra, sysid=1, compid=154):
+            hdr = _st.pack('<BBBBBB', 0xfe, len(payload), 0, sysid, compid, msgid)
+            body = bytearray(hdr[1:] + payload)
+            body.append(crc_extra)
+            return hdr + payload + _st.pack('<H', cmg.calc_x25_crc(body))
+        hb = frame(215, _st.pack('<BBB', 2, 0, 1), 101)
+        cl.parse_mavlink_bytes(hb)
+        self.assertEqual(cl.gopro_heartbeat[:3], (2, 0, 1))
+        bad = bytearray(frame(215, _st.pack('<BBB', 0, 1, 0), 101))
+        bad[-1] ^= 0xff                                  # broken CRC: ignored
+        cl.parse_mavlink_bytes(bytes(bad))
+        self.assertEqual(cl.gopro_heartbeat[:3], (2, 0, 1))
+        cl.parse_mavlink_bytes(frame(217, _st.pack('<BB4B', 5, 0, 6, 4, 1, 0), 202))
+        self.assertEqual(cl.gopro_get[5][:2], (0, (6, 4, 1, 0)))
+        cl.parse_mavlink_bytes(frame(219, _st.pack('<BB', 2, 1), 162))
+        self.assertEqual(cl.gopro_set[2][0], 1)
+        # requests: to the gimbal, valid CRC
+        sent = []
+        cl.send_packet = lambda p: sent.append(p)
+        cl.send_gopro_set(5, [3, 7, 0, 0])
+        cl.send_gopro_get(4)
+        self.assertEqual(sent[0][5], 218)
+        self.assertEqual(bytearray(sent[0][6:13]), bytearray([1, 154, 5, 3, 7, 0, 0]))
+        self.assertTrue(cmg._frame_crc_ok(sent[0], 1, 6 + 7, 17))
+        self.assertEqual(sent[1][5], 216)
+        self.assertTrue(cmg._frame_crc_ok(sent[1], 1, 6 + 3, 50))
+
+        # 2. a fake gimbal with a HERO4 Black
+        class Gimbal(object):
+            def __init__(self):
+                self.mode, self.rec, self.video, self.sent = 0, False, [3, 7, 0, 0], []
+                self.gopro_heartbeat = None
+                self.gopro_get, self.gopro_set = {}, {}
+                self.refuse = set()
+                self.beat()
+
+            def beat(self):
+                self.gopro_heartbeat = (2, self.mode, 1 if self.rec else 0, time.time())
+
+            def send_gopro_get(self, cmd):
+                self.sent.append(("get", cmd))
+                val = {4: (4, 0, 0, 0), 3: (77, 0, 0, 0), 5: tuple(self.video)}.get(cmd, (0, 0, 0, 0))
+                self.gopro_get[cmd] = (0, val, time.time())
+
+            def send_gopro_set(self, cmd, value):
+                self.sent.append(("set", cmd, list(value)))
+                ok = cmd not in self.refuse
+                if ok and cmd == 1:
+                    self.mode = value[0]
+                elif ok and cmd == 2:
+                    self.rec = bool(value[0]) and self.mode == 0
+                elif ok and cmd == 5:
+                    self.video = list(value)
+                self.gopro_set[cmd] = (0 if ok else 1, time.time())
+                self.beat()
+
+            def wait_gopro_answer(self, kind, cmd, since, timeout=1.5):
+                got = (self.gopro_get if kind == "get" else self.gopro_set).get(cmd)
+                return (got[0], got[1] if kind == "get" else None) if got else None
+
+        g = Gimbal()
+        cam = cmg.GoProCamera(g, state=cmg.TelemetryState())
+        self.assertEqual(cam.status()["present"], True)
+        cam.tick()                                       # first sight: model, battery, video
+        s = cam.status()
+        self.assertEqual((s["model_name"], s["battery"]), ("HERO4 Black", 77))
+        self.assertEqual(s["video"], {"res": 3, "fps": 60, "fov": 0, "flags": 0})
+        self.assertEqual(s["video_name"], "1080p 60 Wide")
+        res = [o["res"] for o in s["options"]]
+        self.assertEqual(res[0], 8)                      # 4K first
+        self.assertIn(240, [o for o in s["options"] if o["res"] == 1][0]["fps"])
+
+        self.assertTrue(cam.photo()[0])                  # switches to photo, then shutter
+        self.assertEqual(g.sent[-2:], [("set", 1, [1]), ("set", 2, [1])])
+        ok, msg = cam.record(True)                       # back to video, then record
+        self.assertTrue(ok, msg)
+        self.assertTrue(cam.recording)
+        self.assertFalse(cam.set_video({"res": 8})[0])   # not while recording
+        self.assertFalse(cam.set_mode("photo")[0])
+        self.assertTrue(cam.record(False)[0])
+        self.assertFalse(cam.recording)
+        ok, msg = cam.set_video({"res": 8, "fps": 60, "fov": 2})   # 4K: nearest rate 30, wide only
+        self.assertTrue(ok, msg)
+        self.assertEqual(g.video, [8, 4, 0, 0])
+        self.assertIn("4K 30 Wide", msg)
+        g.refuse.add(5)
+        self.assertFalse(cam.set_video({"res": 3, "fps": 120, "fov": 1})[0])
+        self.assertFalse(cam.set_mode("timelapse")[0])
+
+        # HERO4 Silver has no 4K30; PAL shows 25/50
+        self.assertEqual(cmg.gopro_fps_list(3, 8), [15])
+        self.assertEqual(cmg.gopro_fps_list(4, 3, pal=True), [100, 50, 48, 25, 24])
+
+        # no heartbeat: no row, a clear message
+        g.gopro_heartbeat = (2, 0, 0, time.time() - 10)
+        self.assertEqual(cam.status(), {"present": False})
+        self.assertIn("No GoPro", cam.photo()[1])
+
+        # 3. overlay feed: the GoPro's state wins over the SIYI row's
+        g.beat()
+        class Cam(object):
+            recording = False
+        class St(object):
+            camera_resolution = 1080
+        feed = cmg.OsdFeed(Cam(), St(), cam)
+        self.assertEqual(feed.packet(), "rec=0;res=4K")
+        g.mode = 1
+        g.beat()
+        self.assertEqual(feed.packet(), "rec=0;res=PHOTO")
+        g.mode, g.rec = 0, True
+        g.beat()
+        self.assertTrue(feed.packet().startswith("rec=1;res=4K;rect="))
+        g.gopro_heartbeat = None
+        self.assertEqual(feed.packet(), "rec=0;res=1080p")
+
+        # 4. wiring
+        src = open(os.path.join(BASE_DIR, "cockpit_mgr.py"), encoding="utf-8").read()
+        for a in ('"gopro_photo"', '"gopro_record"', '"gopro_mode"', '"gopro_video"', 'd["gopro"] = gopro.status()',
+                  "gopro_poller.start()", "OsdFeed(gimbal_camera, telemetry, gopro)"):
+            self.assertIn(a, src)
+        for page in ("static/index.html", "templates/index.html"):
+            html = open(os.path.join(BASE_DIR, page), encoding="utf-8").read()
+            self.assertIn('aria-controls="goproRow" hidden>', html, page)
+            self.assertIn('id="goproRow" class="smart-shot-row camera-row" hidden', html, page)
+            for i in ("btnGoProPhoto", "btnGoProRecord", "btnGoProMode", "goproResIn", "goproFpsIn", "goproFovIn", "goproMsg"):
+                self.assertEqual(html.count('id="%s"' % i), 1, i)
+        js = open(os.path.join(BASE_DIR, "static", "cockpit.js"), encoding="utf-8").read()
+        self.assertIn("updateGoPro(telem);", js)
+        self.assertIn("btnGoPro.hidden = !g.present", js)
+
 
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromTestCase(TestSoloWebUtility)

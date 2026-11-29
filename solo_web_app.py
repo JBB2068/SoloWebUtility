@@ -661,6 +661,10 @@ class SoloApiHandler(BaseHTTPRequestHandler):
             self._send_json(controller_mgr.fetch_config())
             return
 
+        if path == '/api/hdmi_osd/status':
+            self._send_json(controller_mgr.hdmi_osd_status())
+            return
+
         self._send_error("Endpoint not found", 404)
 
     def _handle_golden_post(self, path, body):
@@ -1105,15 +1109,30 @@ class SoloApiHandler(BaseHTTPRequestHandler):
                 self._send_error("Preset '%s' not found." % preset_id, 404)
                 return
 
-            ok, msg = param_mgr.mgr.set_batch_params(preset['params'])
+            params, err = presets.build_params(preset, body.get('choices'))
+            if err:
+                self._send_error("Preset '%s': %s" % (preset['name'], err), 400)
+                return
+
+            # One read of the Cube before writing: channels that already carry an option this
+            # preset keeps on one channel only, and the Solo link parameters (never written).
+            check_names = presets.aux_option_names(preset) + sorted(presets.PROTECTED_PARAMS.keys())
+            live = param_mgr.mgr.read_live(check_names) if param_mgr.mavutil is not None else {}
+            params.update(presets.clear_other_aux(preset, params, live))
+            warnings = presets.link_warnings(live)
+
+            ok, msg = param_mgr.mgr.set_batch_params(params)
             result = getattr(param_mgr.mgr, "last_batch_result", None) or {}
+            if warnings:
+                msg += " WARNING: " + "; ".join(warnings) + \
+                    ". Fix it in the parameter list, or the Solo Controller will not see the Cube."
             if ok:
                 self._send_json({
                     "success": True,
                     "message": "Preset '%s': %s" % (preset['name'], msg),
                     "preset_id": preset_id,
                     # the values the Cube confirmed, under the names it actually has
-                    "params": result.get("confirmed", preset['params'])
+                    "params": result.get("confirmed", params)
                 })
             else:
                 self._send_json({
@@ -1160,6 +1179,19 @@ class SoloApiHandler(BaseHTTPRequestHandler):
         if path == '/api/controller/reset':
             res = controller_mgr.reset_to_default()
             self._send_json(res)
+            return
+
+        # HDMI telemetry overlay on the controller (Controller tab card)
+        if path == '/api/hdmi_osd/settings':
+            self._send_json(controller_mgr.hdmi_osd_set(body))
+            return
+
+        if path == '/api/hdmi_osd/install':
+            self._send_json(controller_mgr.hdmi_osd_install())
+            return
+
+        if path == '/api/hdmi_osd/uninstall':
+            self._send_json(controller_mgr.hdmi_osd_uninstall())
             return
 
         self._send_error("Endpoint not found", 404)

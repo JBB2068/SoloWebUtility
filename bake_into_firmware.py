@@ -151,6 +151,16 @@ def _copy_swu_into_rootfs(app_base_dir, rootfs_swu_dir, local_firmware_dir=None)
                 if fn.endswith(".apj") and os.path.isfile(src):
                     _copy_text_or_binary(src, os.path.join(prev_dst_dir, fn))
                     injected_count += 1
+        # Builds that are always offered and never deleted (firmware/protected/*.apj, see flash_mgr)
+        prot_src_dir = os.path.join(local_firmware_dir, "protected")
+        if os.path.isdir(prot_src_dir):
+            prot_dst_dir = os.path.join(fw_dst_dir, "protected")
+            _makedirs(prot_dst_dir)
+            for fn in sorted(os.listdir(prot_src_dir)):
+                src = os.path.join(prot_src_dir, fn)
+                if fn.endswith(".apj") and os.path.isfile(src):
+                    _copy_text_or_binary(src, os.path.join(prot_dst_dir, fn))
+                    injected_count += 1
 
     return injected_count
 
@@ -349,6 +359,12 @@ def get_source_files_to_check(app_base_dir=BASE_DIR, firmware_dir=FIRMWARE_DIR):
                     continue
                 fp = os.path.join(firmware_dir, fn)
                 if os.path.isfile(fp) and fp not in sources:
+                    sources.append(fp)
+        prot_dir = os.path.join(firmware_dir, "protected")
+        if os.path.isdir(prot_dir):
+            for fn in os.listdir(prot_dir):
+                fp = os.path.join(prot_dir, fn)
+                if fn.endswith(".apj") and os.path.isfile(fp) and fp not in sources:
                     sources.append(fp)
 
     return sources

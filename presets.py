@@ -126,31 +126,63 @@ PRESETS = {
     },
     "siyi_a8_mini": {
         "id": "siyi_a8_mini",
-        "name": "SIYI A8 Mini Gimbal (in place of the Solo gimbal)",
+        "name": "SIYI Gimbal and Camera (A8 Mini in place of the Solo gimbal)",
         "category": "Gimbal",
-        "description": "For a SIYI A8 Mini fitted in place of the 3DR Solo gimbal, with its UART wired to the gimbal port (SERIAL4) and its HDMI to the Solo's HDMI input. ArduPilot's SIYI driver then runs the gimbal: the Controller's paddle tilts it, CAMERA DOWN and the Smart Shots aim it as before, and the Cockpit's 📷 CAMERA row adds zoom, photo, record and center. Reboot the Cube after applying. Restore Solo Gimbal undoes it.",
+        "description": "For a SIYI A8 Mini (or other SIYI gimbal) fitted in place of the 3DR Solo gimbal, with its UART wired to the serial port you pick below and its HDMI to the Solo's HDMI input. ArduPilot's SIYI driver then runs the gimbal: the Controller's paddle tilts it, CAMERA DOWN and the Smart Shots aim it as before, and the Cockpit's 📷 CAMERA row adds zoom, photo, record and center. The recording-resolution switch (RC option 188) picks the video size: low = 1080p, middle = 2K, high = 4K; it needs a CubeSolo build with the SIYI recording-resolution feature (the crr builds) and can also be driven from a ground station with DO_AUX_FUNCTION 188. SERIAL1 (the Solo link) and MAV_SYSID are never changed. Reboot the Cube after applying: the camera (CAM1_) settings only appear after the reboot. Restore Solo Gimbal undoes it.",
         "icon": "📷",
-        "params": {
-            "SERIAL4_PROTOCOL": 8,    # 8: Gimbal (SIYI serial protocol; the Solo gimbal uses 1, MAVLink)
-            "SERIAL4_BAUD": 115,      # 115200 baud, the A8 Mini's UART speed
+        "base_params": {
             "MNT1_TYPE": 8,           # 8: SIYI gimbal driver
             "CAM1_TYPE": 4,           # 4: camera commands (photo, record, zoom) go through the mount driver
             "RC6_OPTION": 213         # 213: Mount1 pitch from RC6, the Controller's tilt paddle (as stock)
-        }
+        },
+        "choices": [
+            {
+                "key": "port",
+                "label": "SIYI serial port",
+                "default": "4",
+                "options": [
+                    # 8: Gimbal (SIYI serial protocol), 115: 115200 baud, the A8 Mini's UART speed
+                    {"value": "4", "label": "SERIAL4 - the Solo gimbal port (stock gimbal cable)",
+                     "params": {"SERIAL4_PROTOCOL": 8, "SERIAL4_BAUD": 115}},
+                    {"value": "2", "label": "SERIAL2 (TELEM2)",
+                     "params": {"SERIAL2_PROTOCOL": 8, "SERIAL2_BAUD": 115}},
+                    {"value": "5", "label": "SERIAL5",
+                     "params": {"SERIAL5_PROTOCOL": 8, "SERIAL5_BAUD": 115}}
+                    # SERIAL1 is the Solo link (never offered), SERIAL3 is the GPS, SERIAL0 is USB
+                ]
+            },
+            {
+                "key": "res_rc",
+                "label": "Recording-resolution switch (low 1080p / mid 2K / high 4K)",
+                "default": "8",
+                "options": [
+                    {"value": "8", "label": "RC8 (also used by the Bait Drop preset)", "params": {"RC8_OPTION": 188}},
+                    {"value": "9", "label": "RC9", "params": {"RC9_OPTION": 188}},
+                    {"value": "10", "label": "RC10", "params": {"RC10_OPTION": 188}},
+                    {"value": "11", "label": "RC11", "params": {"RC11_OPTION": 188}},
+                    {"value": "12", "label": "RC12", "params": {"RC12_OPTION": 188}},
+                    {"value": "7", "label": "RC7 (also used by the Landing Gear preset)", "params": {"RC7_OPTION": 188}},
+                    {"value": "none", "label": "No switch", "params": {}}
+                ]
+            }
+        ],
+        # only one channel may carry the recording-resolution switch: any other RCn_OPTION 188 is set to 0
+        "exclusive_aux": 188
     },
     "solo_gimbal": {
         "id": "solo_gimbal",
-        "name": "Restore Solo Gimbal",
+        "name": "Restore Solo Gimbal (stock)",
         "category": "Gimbal",
-        "description": "Puts the stock 3DR Solo gimbal back: MAVLink at 230400 on the gimbal port (SERIAL4), the Solo gimbal driver and the GoPro camera controls, as in the shipped Solo parameters. Reboot the Cube after applying.",
+        "description": "Puts the stock 3DR Solo gimbal back, as in the shipped Solo parameters: MAVLink at 230400 on the gimbal port (SERIAL4), the Solo gimbal driver (MNT1_TYPE 2), the GoPro camera controls (CAM1_TYPE 3) and the tilt paddle on RC6. Any SIYI recording-resolution switch (RC option 188) is turned off. SERIAL1 (the Solo link) and MAV_SYSID are never changed. Reboot the Cube after applying.",
         "icon": "🎥",
-        "params": {
+        "base_params": {
             "SERIAL4_PROTOCOL": 1,    # 1: MAVLink (the Solo gimbal talks MAVLink)
             "SERIAL4_BAUD": 230,      # 230400 baud
             "MNT1_TYPE": 2,           # 2: Solo gimbal driver
             "CAM1_TYPE": 3,           # 3: GoPro in the Solo gimbal
             "RC6_OPTION": 213         # 213: Mount1 pitch from RC6, the Controller's tilt paddle
-        }
+        },
+        "exclusive_aux": 188          # the SIYI recording-resolution switch is cleared on every channel
     },
     "bait_drop": {
         "id": "bait_drop",
@@ -234,6 +266,100 @@ PRESETS = {
         }
     }
 }
+
+
+# The Solo's own link: the iMX6 talks MAVLink 1 at 921600 on SERIAL1 and the Controller only
+# sees the Cube as system 1 (ArduCopter 4.8 stops sending MAVLink 1 when MAV_SYSID > 255).
+# No preset (or preset choice) may write these.
+PROTECTED_PARAMS = {
+    "MAV_SYSID": 1,
+    "SERIAL1_PROTOCOL": 1,
+    "SERIAL1_BAUD": 921
+}
+
+# Channels searched for an RC option that must live on one channel only ("exclusive_aux")
+AUX_CHANNELS = list(range(5, 17))
+
+
+def aux_option_names(preset):
+    """RCn_OPTION names to read before an "exclusive_aux" preset is written."""
+    if not preset or not preset.get("exclusive_aux"):
+        return []
+    return ["RC%d_OPTION" % n for n in AUX_CHANNELS]
+
+
+def build_params(preset, selections=None):
+    """Parameters to write for a preset and the user's choices ({choice key: option value}).
+    Returns (params, error); a missing choice takes its default."""
+    selections = selections or {}
+    if not isinstance(selections, dict):
+        return None, "Invalid preset choices."
+    params = dict(preset.get("base_params") or {})
+    for choice in preset.get("choices") or []:
+        wanted = selections.get(choice["key"], choice["default"])
+        wanted = "%s" % (wanted,)
+        option = None
+        for opt in choice["options"]:
+            if opt["value"] == wanted:
+                option = opt
+                break
+        if option is None:
+            return None, "%s: '%s' is not one of the choices." % (choice["label"], wanted)
+        params.update(option["params"])
+    if not preset.get("base_params"):
+        params.update(preset.get("params") or {})
+    for name in params:
+        if name in PROTECTED_PARAMS:
+            return None, "%s is the Solo's own link and is never changed by a preset." % name
+    return params, None
+
+
+def clear_other_aux(preset, params, live_values):
+    """For an "exclusive_aux" preset: {RCn_OPTION: 0} for every channel the Cube reports with that
+    option that the preset itself does not set."""
+    option = preset.get("exclusive_aux") if preset else None
+    out = {}
+    if not option:
+        return out
+    for name, value in (live_values or {}).items():
+        if name in params or value is None:
+            continue
+        try:
+            if int(round(float(value))) == int(option):
+                out[name] = 0
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+def link_warnings(live_values):
+    """Messages for any Solo-link parameter that is already wrong on the Cube (presets never fix
+    or touch them; the user has to)."""
+    notes = []
+    for name in sorted(PROTECTED_PARAMS):
+        value = (live_values or {}).get(name)
+        if value is None:
+            continue
+        try:
+            if int(round(float(value))) != PROTECTED_PARAMS[name]:
+                notes.append("%s is %s on the Cube, the Solo needs %s" % (name, _fmt(value), PROTECTED_PARAMS[name]))
+        except (TypeError, ValueError):
+            pass
+    return notes
+
+
+def _fmt(value):
+    try:
+        f = float(value)
+        return "%d" % f if f == int(f) else "%s" % f
+    except (TypeError, ValueError):
+        return "%s" % (value,)
+
+
+# "params" always holds what the preset writes with its default choices (shown on the card)
+for _p in PRESETS.values():
+    if _p.get("base_params"):
+        _p["params"] = build_params(_p)[0]
 
 
 def get_all_presets():

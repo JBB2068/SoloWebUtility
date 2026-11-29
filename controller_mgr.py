@@ -370,3 +370,167 @@ def save_config(raw_text=None, mappings=None, time_offset="None"):
 
 def reset_to_default():
     return save_config(raw_text=DEFAULT_EXT_SETTINGS_CONF)
+
+
+# ---------------------------------------------------------------------------
+# HDMI telemetry overlay on the controller's HDMI output (hdmi_osd)
+#
+# The overlay program lives on the controller in /log/hdmi_osd (installed from
+# bin/hdmi_osd/hdmi_osd.tar.gz by hdmi_osd_install). Its live settings are one
+# small file, /log/hdmi_osd/settings.conf, which it re-reads within a second of
+# a change, so on/off, opacity, text size and units apply without a restart.
+# Stock controller programs (hdmiout, inittab) are never changed.
+# ---------------------------------------------------------------------------
+CONTROLLER_IP = "10.1.1.1"
+OSD_BUNDLE_DIR = os.path.join(BASE_DIR, "bin", "hdmi_osd")
+OSD_BUNDLE = os.path.join(OSD_BUNDLE_DIR, "hdmi_osd.tar.gz")
+OSD_DIR = "/log/hdmi_osd"
+OSD_SETTINGS = OSD_DIR + "/settings.conf"
+OSD_CABLE = "/sys/devices/soc0/soc.1/20e0000.hdmi_video/cable_state"
+OSD_SIZES = ("small", "medium", "large")
+OSD_UNITS = ("metric", "imperial")
+OSD_DEFAULTS = {"enabled": True, "opacity": 65, "size": "medium", "units": "metric"}
+
+
+def _osd_ssh(cmd, timeout=20):
+    import wifi_mgr
+    return wifi_mgr._ssh(cmd, host=CONTROLLER_IP, timeout=timeout)
+
+
+def _osd_bundled_version():
+    try:
+        with open(os.path.join(OSD_BUNDLE_DIR, "VERSION"), "r") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+def _osd_parse_settings(text):
+    s = dict(OSD_DEFAULTS)
+    for line in (text or "").splitlines():
+        if "=" not in line:
+            continue
+        k, v = [x.strip() for x in line.split("=", 1)]
+        if k == "enabled":
+            s["enabled"] = v not in ("0", "")
+        elif k == "opacity":
+            try:
+                s["opacity"] = max(10, min(100, int(v)))
+            except ValueError:
+                pass
+        elif k == "size" and v in OSD_SIZES:
+            s["size"] = v
+        elif k == "units" and v in OSD_UNITS:
+            s["units"] = v
+    return s
+
+
+def _osd_settings_text(s):
+    return "enabled=%d\nopacity=%d\nsize=%s\nunits=%s\n" % (
+        1 if s["enabled"] else 0, s["opacity"], s["size"], s["units"])
+
+
+def _osd_err(msg):
+    # app.js apiRequest shows "message" when "error" is set
+    return {"success": False, "error": msg, "message": msg}
+
+
+def hdmi_osd_status():
+    """What the Controller tab's HDMI overlay card shows."""
+    res = {"success": True, "reachable": False, "installed": False, "running": False,
+           "version": "", "bundled_version": _osd_bundled_version(),
+           "bundle_present": os.path.exists(OSD_BUNDLE), "hdmi": "", "video": False,
+           "settings": dict(OSD_DEFAULTS)}
+    if not check_ssh_reachability(CONTROLLER_IP, 22, timeout=1.5):
+        return res
+    cmd = ("echo ==S; cat %s 2>/dev/null; echo ==V; cat %s/VERSION 2>/dev/null; "
+           "echo ==I; [ -x /etc/init.d/hdmi-osd ] && echo yes; echo ==R; pidof hdmi_osd; "
+           "echo ==H; cat %s 2>/dev/null; "
+           "echo ==N; netstat -lnu 2>/dev/null | grep -c ':5600 '; echo ==E") % (OSD_SETTINGS, OSD_DIR, OSD_CABLE)
+    rc, out = _osd_ssh(cmd)
+    if "==E" not in out:
+        res["warning"] = "Could not read the overlay state from the controller"
+        return res
+    sec, cur = {}, None
+    for line in out.splitlines():
+        if line.startswith("==") and len(line) == 3:
+            cur = line[2]
+            sec[cur] = []
+        elif cur:
+            sec[cur].append(line.strip())
+    body = lambda k: "\n".join(x for x in sec.get(k, []) if x)
+    res["reachable"] = True
+    res["installed"] = body("I") == "yes"
+    res["running"] = bool(body("R"))
+    res["version"] = body("V")
+    res["hdmi"] = "connected" if body("H").startswith("plugin") else ("unplugged" if body("H") else "")
+    res["video"] = body("N") not in ("", "0")
+    res["settings"] = _osd_parse_settings(body("S"))
+    bv = res["bundled_version"]
+    res["update_available"] = bool(res["installed"] and bv and res["version"] != bv)
+    return res
+
+
+def hdmi_osd_set(settings):
+    """Write the live settings (enabled, opacity 10-100, size, units). Applies within a second."""
+    s = dict(OSD_DEFAULTS)
+    settings = settings or {}
+    if "enabled" in settings:
+        s["enabled"] = bool(settings["enabled"])
+    try:
+        if "opacity" in settings:
+            s["opacity"] = max(10, min(100, int(settings["opacity"])))
+    except (TypeError, ValueError):
+        return _osd_err("Opacity must be a number from 10 to 100.")
+    if settings.get("size", s["size"]) not in OSD_SIZES:
+        return _osd_err("Text size must be small, medium or large.")
+    s["size"] = settings.get("size", s["size"])
+    if settings.get("units", s["units"]) not in OSD_UNITS:
+        return _osd_err("Units must be metric or imperial.")
+    s["units"] = settings.get("units", s["units"])
+    if not check_ssh_reachability(CONTROLLER_IP, 22, timeout=1.5):
+        return _osd_err("The controller is not reachable (is it on and paired?).")
+    import wifi_mgr
+    tmp = OSD_SETTINGS + ".tmp"
+    cmd = ("[ -d %s ] || { echo NOT_INSTALLED; exit 3; }; %s && mv -f %s %s && %s echo SAVED" % (
+        OSD_DIR, wifi_mgr._push_file_cmd(tmp, _osd_settings_text(s), "644"), tmp, OSD_SETTINGS,
+        "rm -f /log/hdmi_osd.disable &&" if s["enabled"] else ""))
+    rc, out = _osd_ssh(cmd)
+    if "NOT_INSTALLED" in out:
+        return _osd_err("The overlay is not installed on the controller yet.")
+    if "SAVED" not in out:
+        return _osd_err("Saving the overlay settings failed: %s" % out.strip()[-200:])
+    return {"success": True, "settings": s}
+
+
+def hdmi_osd_install():
+    """Copy the bundled overlay to the controller's /log/hdmi_osd and start it at boot.
+    Keeps settings.conf. Reversible with hdmi_osd_uninstall."""
+    if not os.path.exists(OSD_BUNDLE):
+        return _osd_err("The overlay package (bin/hdmi_osd/hdmi_osd.tar.gz) is missing from the utility.")
+    if not check_ssh_reachability(CONTROLLER_IP, 22, timeout=1.5):
+        return _osd_err("The controller is not reachable (is it on and paired?).")
+    import flash_mgr
+    rc, out = flash_mgr._scp_to(OSD_BUNDLE, CONTROLLER_IP, "/tmp/hdmi_osd.tar.gz")
+    if rc != 0:
+        return _osd_err("Copying the overlay to the controller failed: %s" % (out or "").strip()[-200:])
+    new = OSD_DIR + "/.new"
+    # unpack on the same partition, then rename into place (works even while the old binary runs)
+    cmd = ("mkdir -p %(d)s && rm -rf %(n)s && mkdir %(n)s && tar xzf /tmp/hdmi_osd.tar.gz -C %(n)s"
+           " && rm -f /tmp/hdmi_osd.tar.gz && { [ -x /etc/init.d/hdmi-osd ] && /etc/init.d/hdmi-osd stop; true; }"
+           " && for f in %(n)s/*; do mv -f \"$f\" %(d)s/; done && rmdir %(n)s"
+           " && sh %(d)s/install.sh && echo INSTALL_OK") % {"d": OSD_DIR, "n": new}
+    rc, out = _osd_ssh(cmd, timeout=60)
+    if "INSTALL_OK" not in out:
+        return _osd_err("Installing on the controller failed: %s" % out.strip()[-300:])
+    return {"success": True, "message": "HDMI overlay %s installed and started on the controller." % _osd_bundled_version()}
+
+
+def hdmi_osd_uninstall():
+    """Stop the overlay and remove its boot entries (files in /log/hdmi_osd stay)."""
+    if not check_ssh_reachability(CONTROLLER_IP, 22, timeout=1.5):
+        return _osd_err("The controller is not reachable (is it on and paired?).")
+    rc, out = _osd_ssh("[ -f %s/uninstall.sh ] && sh %s/uninstall.sh; echo UNINSTALL_OK" % (OSD_DIR, OSD_DIR), timeout=30)
+    if "UNINSTALL_OK" not in out:
+        return _osd_err("Removing the overlay failed: %s" % out.strip()[-200:])
+    return {"success": True, "message": "HDMI overlay removed from the controller."}

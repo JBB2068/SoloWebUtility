@@ -138,9 +138,24 @@ MAV_MOUNT_MODE_RC_TARGETING = 3
 AUX_FUNC_PRECISION_LOITER = 39
 # Messages whose content we act on are only accepted with a valid CRC
 # (STATUSTEXT too: a random 0xFE/0xFD byte must never put garbage text on the OSD bar)
+# GoPro in the stock Solo gimbal (ardupilotmega dialect): the gimbal (component 154) speaks HeroBus
+# to the GoPro and answers these; ArduPilot routes them between the gimbal port and the Solo link.
+GOPRO_HEARTBEAT_MSGID = 215
+GOPRO_HEARTBEAT_CRC_EXTRA = 101
+GOPRO_GET_REQUEST_MSGID = 216
+GOPRO_GET_REQUEST_CRC_EXTRA = 50
+GOPRO_GET_RESPONSE_MSGID = 217
+GOPRO_GET_RESPONSE_CRC_EXTRA = 202
+GOPRO_SET_REQUEST_MSGID = 218
+GOPRO_SET_REQUEST_CRC_EXTRA = 17
+GOPRO_SET_RESPONSE_MSGID = 219
+GOPRO_SET_RESPONSE_CRC_EXTRA = 162
+SOLO_GIMBAL_COMPID = 154          # MAV_COMP_ID_GIMBAL
 CHECKED_CRC_EXTRA = {0: HEARTBEAT_CRC_EXTRA, AUTOPILOT_VERSION_MSGID: AUTOPILOT_VERSION_CRC_EXTRA,
                      STATUSTEXT_MSGID: STATUSTEXT_CRC_EXTRA, PARAM_VALUE_MSGID: PARAM_VALUE_CRC_EXTRA,
-                     COMMAND_ACK_MSGID: COMMAND_ACK_CRC_EXTRA}
+                     COMMAND_ACK_MSGID: COMMAND_ACK_CRC_EXTRA, GOPRO_HEARTBEAT_MSGID: GOPRO_HEARTBEAT_CRC_EXTRA,
+                     GOPRO_GET_RESPONSE_MSGID: GOPRO_GET_RESPONSE_CRC_EXTRA,
+                     GOPRO_SET_RESPONSE_MSGID: GOPRO_SET_RESPONSE_CRC_EXTRA}
 
 # OSD messages bar: only real vehicle STATUSTEXT messages (never the utility's own notes)
 OSD_HISTORY_MAX = 20      # kept on the server
@@ -502,6 +517,9 @@ class LiveMAVLinkClient(threading.Thread):
         self.last_version_req_sent = 0.0
         self.param_values = {}            # PARAM_VALUE seen on the link: name -> (value, time), under state.lock
         self.command_acks = {}            # COMMAND_ACK seen on the link: command -> (result, time), under state.lock
+        self.gopro_heartbeat = None       # GOPRO_HEARTBEAT: (status, capture_mode, flags, time), under state.lock
+        self.gopro_get = {}               # GOPRO_GET_RESPONSE: cmd -> (status, (4 value bytes), time), under state.lock
+        self.gopro_set = {}               # GOPRO_SET_RESPONSE: cmd -> (status, time), under state.lock
         self.last_rate_time = time.time()
         self.pkt_counter = 0
 
@@ -574,6 +592,31 @@ class LiveMAVLinkClient(threading.Thread):
         p = [float(x) for x in params] + [0.0] * (7 - len(params))
         payload = struct.pack('<fffffffHBBB', p[0], p[1], p[2], p[3], p[4], p[5], p[6], int(command), 1, 1, 0)
         self.send_packet(self.build_mavlink_v1_packet(76, payload, 152))
+
+    def send_gopro_get(self, cmd):
+        """GOPRO_GET_REQUEST to the Solo gimbal; the answer comes back as GOPRO_GET_RESPONSE."""
+        payload = struct.pack('<BBB', 1, SOLO_GIMBAL_COMPID, int(cmd))
+        self.send_packet(self.build_mavlink_v1_packet(GOPRO_GET_REQUEST_MSGID, payload, GOPRO_GET_REQUEST_CRC_EXTRA))
+
+    def send_gopro_set(self, cmd, value):
+        """GOPRO_SET_REQUEST to the Solo gimbal. value: up to 4 bytes."""
+        v = [int(x) & 0xff for x in value][:4] + [0] * (4 - len(value[:4]))
+        payload = struct.pack('<BBB4B', 1, SOLO_GIMBAL_COMPID, int(cmd), v[0], v[1], v[2], v[3])
+        self.send_packet(self.build_mavlink_v1_packet(GOPRO_SET_REQUEST_MSGID, payload, GOPRO_SET_REQUEST_CRC_EXTRA))
+
+    def wait_gopro_answer(self, kind, cmd, since, timeout=1.5):
+        """The gimbal's GOPRO_GET_RESPONSE (kind 'get' -> (status, value)) or GOPRO_SET_RESPONSE
+        (kind 'set' -> (status, None)) for cmd, if one came after since within timeout. -> or None."""
+        deadline = time.time() + timeout
+        table = self.gopro_get if kind == "get" else self.gopro_set
+        while True:
+            with self.state.lock:
+                got = table.get(int(cmd))
+            if got is not None and got[-1] >= since:
+                return (got[0], got[1] if kind == "get" else None)
+            if time.time() >= deadline:
+                return None
+            time.sleep(0.05)
 
     def wait_command_ack(self, command, since, timeout=1.0):
         """The Cube's COMMAND_ACK result for command, if one came after since (time.time()) within
@@ -904,6 +947,17 @@ class LiveMAVLinkClient(threading.Thread):
                     command, result = struct.unpack('<HB', (payload[:3] + b'\x00\x00\x00')[:3])
                     self.command_acks[command] = (result, now)
 
+                # GoPro in the Solo gimbal (MAVLink 2 drops trailing zero bytes: pad them back)
+                elif msgid == GOPRO_HEARTBEAT_MSGID:
+                    status, mode, flags = struct.unpack('<BBB', (payload[:3] + b'\x00\x00\x00')[:3])
+                    self.gopro_heartbeat = (status, mode, flags, now)
+                elif msgid == GOPRO_GET_RESPONSE_MSGID and len(payload) >= 1:
+                    cmd, status, v0, v1, v2, v3 = struct.unpack('<BB4B', (payload[:6] + b'\x00' * 6)[:6])
+                    self.gopro_get[cmd] = (status, (v0, v1, v2, v3), now)
+                elif msgid == GOPRO_SET_RESPONSE_MSGID and len(payload) >= 1:
+                    cmd, status = struct.unpack('<BB', (payload[:2] + b'\x00\x00')[:2])
+                    self.gopro_set[cmd] = (status, now)
+
                 # BATTERY_STATUS (147)
                 elif msgid == 147 and len(payload) >= 35:
                     consumed_mah, energy, temp = struct.unpack('<iih', payload[:10])
@@ -919,7 +973,7 @@ class LiveMAVLinkClient(threading.Thread):
                         return   # our own background version request; not shown in the HUD log
                     res_map = {0: "ACCEPTED", 1: "TEMPORARILY_REJECTED", 2: "DENIED", 3: "UNSUPPORTED", 4: "FAILED", 5: "IN_PROGRESS", 6: "CANCELLED"}
                     cmd_map = {400: "ARM/DISARM", 176: "DO_SET_MODE", 20: "NAV_TAKEOFF", 21: "NAV_LAND", 22: "NAV_RTL",
-                               MAV_CMD_DO_MOUNT_CONTROL: "CAMERA ANGLE", MAV_CMD_DO_AUX_FUNCTION: "PRECISION LOITER"}
+                               MAV_CMD_DO_MOUNT_CONTROL: "CAMERA ANGLE", MAV_CMD_DO_AUX_FUNCTION: "AUX FUNCTION"}
                     cname = cmd_map.get(cmd, "CMD_%d" % cmd)
                     rname = res_map.get(result, "CODE_%d" % result)
                     self.state.add_message("ACK: %s -> %s" % (cname, rname), 4 if result != 0 else 6)
@@ -2529,7 +2583,7 @@ SIYI_MNT1_TYPE = 8
 # ArduPilot's standard camera commands, so another camera gimbal is one more entry here (plus its
 # preset). resolutions: the recording heights the test Cube firmware can set on it (empty: no RES).
 CAMERA_GIMBALS = {
-    SIYI_MNT1_TYPE: {"name": "SIYI", "preset": "SIYI A8 Mini", "resolutions": (720, 1080, 1440, 2160),
+    SIYI_MNT1_TYPE: {"name": "SIYI", "preset": "SIYI A8 Mini", "resolutions": (1080, 1440, 2160),
                      "zoom_hint": True},
 }
 GIMBAL_PARAMS = ("MNT1_TYPE", "CAM1_TYPE")
@@ -2540,8 +2594,13 @@ MAV_CMD_SET_CAMERA_ZOOM = 531
 MAV_CMD_IMAGE_START_CAPTURE = 2000
 MAV_CMD_VIDEO_START_CAPTURE = 2500
 MAV_CMD_VIDEO_STOP_CAPTURE = 2501
-# Recording resolution: only with the test Cube firmware that adds it to ArduPilot's SIYI driver
-# (MAV_CMD_USER_1 as "change camera setting": param1 setting, param2 value, param3 camera 0 = primary)
+# Recording resolution: only with a Cube firmware that adds it to ArduPilot's SIYI driver.
+# The CubeSolo "crr" builds (4.7.3 backport and 4.8.0-dev) have RC aux function 188 "Camera Recording
+# Resolution", run from here with MAV_CMD_DO_AUX_FUNCTION: low 1080p, middle 2K (1440p), high 4K.
+AUX_FUNC_CAMERA_RECORDING_RESOLUTION = 188
+RESOLUTION_SWITCH_POS = {1080: 0, 1440: 1, 2160: 2}
+# The first test firmware (arducopter_CubeSolo_4.7.3_siyi_res) used MAV_CMD_USER_1 as "change camera
+# setting" (param1 setting, param2 value, param3 camera 0 = primary); tried when aux 188 is refused.
 MAV_CMD_CAMERA_CHANGE_SETTING = 31010
 CAMERA_SETTING_RECORDING_RESOLUTION = 3
 GIMBAL_RESOLUTIONS = (720, 1080, 1440, 2160)   # every height the firmware knows (CameraSetting 3)
@@ -2691,14 +2750,27 @@ class GimbalCamera(object):
             height = 0
         if height not in allowed:
             return False, "Resolution: pick %s." % ", ".join(str(h) for h in allowed)
-        sent = time.time()
-        self.client.send_command_long(MAV_CMD_CAMERA_CHANGE_SETTING,
-                                      [CAMERA_SETTING_RECORDING_RESOLUTION, float(height), 0.0])
-        result = self._ack(MAV_CMD_CAMERA_CHANGE_SETTING, sent)
         name = "4K" if height == 2160 else ("2K" if height == 1440 else "%dp" % height)
-        if result == 3:
-            return False, ("This Cube firmware can't change the camera's resolution: it needs the test firmware "
-                           "with camera resolution support. Set it in the camera maker's app instead.")
+        sent = time.time()
+        self.client.send_command_long(MAV_CMD_DO_AUX_FUNCTION,
+                                      [AUX_FUNC_CAMERA_RECORDING_RESOLUTION, float(RESOLUTION_SWITCH_POS[height])])
+        result = self._ack(MAV_CMD_DO_AUX_FUNCTION, sent)
+        if result is not None and result != MAV_RESULT_ACCEPTED:
+            # no aux 188 on this firmware: the first test firmware's MAV_CMD_USER_1 instead
+            sent = time.time()
+            self.client.send_command_long(MAV_CMD_CAMERA_CHANGE_SETTING,
+                                          [CAMERA_SETTING_RECORDING_RESOLUTION, float(height), 0.0])
+            legacy = self._ack(MAV_CMD_CAMERA_CHANGE_SETTING, sent)
+            if (legacy == 3 or legacy is None) and result == 4:
+                return False, ("The Cube could not set %s (aux 188 failed). Check the A8 is connected and "
+                               "powered (CAM1_TYPE 4, reboot after the SIYI preset); if it still fails, this "
+                               "Cube firmware lacks the SIYI recording-resolution feature (the crr builds have "
+                               "it)." % name)
+            if legacy == 3 or legacy is None:
+                return False, ("This Cube firmware can't change the camera's resolution: it needs a CubeSolo "
+                               "build with SIYI recording resolution (the crr test firmware, RC option 188). "
+                               "Set it in SIYI's app instead.")
+            result = legacy
         if result is not None and result != MAV_RESULT_ACCEPTED:
             return False, "The Cube could not ask the camera for %s (result %d)." % (name, result)
         self._log("Camera: recording resolution %s requested" % name, 6)
@@ -2736,6 +2808,357 @@ class GimbalCamera(object):
         self.client.send_command_long(MAV_CMD_DO_MOUNT_CONTROL,
                                       [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, MAV_MOUNT_MODE_MAVLINK_TARGETING])
         return True, "Camera centered: level, straight ahead. Moving the gimbal paddle takes it back."
+
+
+# =========================================================================
+# GoPro in the stock Solo gimbal (HERO3+ Black, HERO4 Silver, HERO4 Black). The gimbal talks to the
+# GoPro over HeroBus and answers GOPRO_* MAVLink messages; the utility sends them straight to the
+# gimbal over its own telemetry link (the shot manager takes one app only, so Solex keeps it).
+# The Cockpit's GOPRO row shows only while the gimbal reports a GoPro (GOPRO_HEARTBEAT).
+# =========================================================================
+GOPRO_CMD_CAPTURE_MODE = 1
+GOPRO_CMD_SHUTTER = 2
+GOPRO_CMD_BATTERY = 3
+GOPRO_CMD_MODEL = 4
+GOPRO_CMD_VIDEO_SETTINGS = 5
+GOPRO_STATUS_TEXT = {0: "No GoPro in the gimbal.", 1: "This GoPro can't be controlled through the gimbal (no HeroBus).",
+                     2: "GoPro connected.", 3: "The GoPro reported an error: power it off and on."}
+GOPRO_STATUS_CONNECTED = 2
+GOPRO_HEARTBEAT_SECS = 3.0        # no GOPRO_HEARTBEAT this long: the gimbal (or the stock gimbal) is gone
+GOPRO_FLAG_RECORDING = 1
+GOPRO_MODE_VIDEO = 0
+GOPRO_MODE_PHOTO = 1
+GOPRO_MODE_NAMES = {0: "VIDEO", 1: "PHOTO", 2: "BURST", 3: "TIME LAPSE", 4: "MULTI-SHOT", 5: "PLAYBACK",
+                    6: "SETUP", 255: "?"}
+GOPRO_MODELS = {1: "HERO3+ Silver", 2: "HERO3+ Black", 3: "HERO4 Silver", 4: "HERO4 Black"}
+GOPRO_REQUEST_TIMEOUT = 1.5       # s for the gimbal's answer (it asks the GoPro over HeroBus)
+GOPRO_MODE_SWITCH_SECS = 4.0      # s for the heartbeat to show a new capture mode
+GOPRO_REFRESH_SECS = 30.0         # battery and video settings are read again this often
+# GOPRO_RESOLUTION: (name, short name for the HDMI overlay)
+GOPRO_RESOLUTIONS = {0: ("480p", "480"), 1: ("720p", "720"), 2: ("960p", "960"), 3: ("1080p", "1080"),
+                     4: ("1440p", "1440"), 5: ("2.7K 17:9", "2.7K"), 6: ("2.7K", "2.7K"), 7: ("2.7K 4:3", "2.7K"),
+                     8: ("4K", "4K"), 9: ("4K 17:9", "4K"), 10: ("720p SuperView", "720S"),
+                     11: ("1080p SuperView", "1080S"), 12: ("2.7K SuperView", "2.7KS"), 13: ("4K SuperView", "4KS")}
+# GOPRO_FRAME_RATE value -> fps
+GOPRO_FPS = {0: 12, 1: 15, 2: 24, 3: 25, 4: 30, 5: 48, 6: 50, 7: 60, 8: 80, 9: 90, 10: 100, 11: 120, 12: 240,
+             13: 12.5}
+GOPRO_FPS_VALUE = dict((v, k) for k, v in GOPRO_FPS.items())
+GOPRO_FOV_NAMES = {0: "Wide", 1: "Medium", 2: "Narrow"}
+GOPRO_TV_PAL = 1                  # GOPRO_VIDEO_SETTINGS_FLAGS bit: 0 NTSC, 1 PAL
+# NTSC frame rates per resolution for each model (GoPro's published video modes). With PAL the
+# camera shows 25/50/100 in place of 30/60/120. The GoPro refuses a mode it doesn't have, and the
+# Cockpit then says so; these lists only keep the choices sensible.
+GOPRO_MODES = {
+    2: {8: (15,), 9: (12,), 6: (30, 24), 5: (24,), 4: (48, 30, 24), 3: (60, 48, 30, 24), 11: (48, 30),
+        2: (100, 48), 1: (120, 60), 10: (100, 60), 0: (240,)},                                   # HERO3+ Black
+    3: {8: (15,), 6: (30, 24), 4: (48, 30, 24), 3: (60, 48, 30, 24), 11: (48, 30), 2: (60, 48),
+        1: (120, 60, 30), 10: (60,)},                                                             # HERO4 Silver
+    4: {8: (30, 24), 9: (24,), 6: (60, 48, 30, 24), 7: (30,), 4: (80, 60, 48, 30, 24),
+        3: (120, 90, 60, 48, 30, 24), 11: (80, 60, 48, 30), 2: (120, 60), 1: (240, 120, 60, 30),
+        10: (120, 60)},                                                                           # HERO4 Black
+}
+GOPRO_PAL_FPS = {30: 25, 60: 50, 120: 100}
+# fields of view per resolution: 1080p and 720p have all three, 2.7K wide and medium, the rest wide
+GOPRO_FOVS = {3: (0, 1, 2), 1: (0, 1, 2), 6: (0, 1), 5: (0, 1), 7: (0, 1)}
+GOPRO_RES_ORDER = (8, 9, 13, 6, 5, 7, 12, 4, 3, 11, 2, 1, 10, 0)
+
+
+def gopro_fps_list(model, res, pal=False):
+    """Frame rates (as numbers) offered for this resolution; unknown model: HERO4 Black's list."""
+    table = GOPRO_MODES.get(model) or GOPRO_MODES[4]
+    rates = table.get(res, ())
+    if pal:
+        rates = tuple(GOPRO_PAL_FPS.get(r, r) for r in rates if r not in (90, 240, 80))
+    return list(rates)
+
+
+def gopro_video_options(model, pal=False):
+    """[{res, name, fps: [...], fov: [...]}] for the Cockpit's GoPro settings, best first."""
+    table = GOPRO_MODES.get(model) or GOPRO_MODES[4]
+    out = []
+    for res in GOPRO_RES_ORDER:
+        if res not in table:
+            continue
+        fps = gopro_fps_list(model, res, pal)
+        if not fps:
+            continue
+        out.append({"res": res, "name": GOPRO_RESOLUTIONS[res][0], "fps": fps,
+                    "fov": [{"value": f, "name": GOPRO_FOV_NAMES[f]} for f in GOPRO_FOVS.get(res, (0,))]})
+    return out
+
+
+def gopro_video_name(video, short=False):
+    """{res, fps, fov} -> '2.7K 30 Wide' (short: '2.7K' for the HDMI overlay), '' while unknown."""
+    if not video:
+        return ""
+    names = GOPRO_RESOLUTIONS.get(video.get("res"))
+    if not names:
+        return ""
+    if short:
+        return names[1]
+    fps = video.get("fps")
+    text = names[0]
+    if fps:
+        text += " %s" % (("%g" % fps) if isinstance(fps, float) else fps)
+    fov = GOPRO_FOV_NAMES.get(video.get("fov"))
+    if fov:
+        text += " " + fov
+    return text
+
+
+class GoProCamera(object):
+    """The Cockpit's GOPRO row: photo, record, photo/video mode and the video settings."""
+
+    def __init__(self, client, state=None):
+        self.client = client
+        self.state = state
+        self.lock = threading.Lock()          # guards the fields below
+        self.request_lock = threading.Lock()  # one GoPro request at a time (the gimbal queues badly)
+        self.model = None                     # GOPRO_MODEL value, once read
+        self.battery = None                   # % once read
+        self.video = None                     # {"res", "fps" (number), "fov", "flags"} once read
+        self._last_read = 0.0
+        self._was_connected = False
+
+    def _log(self, text, severity=6):
+        print("[gopro] %s" % text)
+        if self.state is not None:
+            with self.state.lock:
+                self.state.add_message(text, severity)
+
+    def heartbeat(self):
+        """(status, capture_mode, recording) from the last GOPRO_HEARTBEAT, or None when none is fresh."""
+        lock = self.state.lock if self.state is not None else threading.Lock()
+        with lock:
+            hb = getattr(self.client, "gopro_heartbeat", None)
+        if not hb or time.time() - hb[3] > GOPRO_HEARTBEAT_SECS:
+            return None
+        return hb[0], hb[1], bool(hb[2] & GOPRO_FLAG_RECORDING)
+
+    def connected(self):
+        hb = self.heartbeat()
+        return hb is not None and hb[0] == GOPRO_STATUS_CONNECTED
+
+    @property
+    def recording(self):
+        hb = self.heartbeat()
+        return bool(hb and hb[0] == GOPRO_STATUS_CONNECTED and hb[2])
+
+    def status(self):
+        """What the Cockpit shows (sent with every telemetry poll)."""
+        hb = self.heartbeat()
+        if hb is None:
+            return {"present": False}
+        status, mode, rec = hb
+        with self.lock:
+            model, battery, video = self.model, self.battery, dict(self.video) if self.video else None
+        pal = bool(video and video.get("flags", 0) & GOPRO_TV_PAL)
+        out = {"present": True, "connected": status == GOPRO_STATUS_CONNECTED,
+               "message": GOPRO_STATUS_TEXT.get(status, "GoPro status %d." % status),
+               "mode": mode, "mode_name": GOPRO_MODE_NAMES.get(mode, "MODE %d" % mode), "recording": rec,
+               "model": model, "model_name": GOPRO_MODELS.get(model, ""), "battery": battery,
+               "video": video, "video_name": gopro_video_name(video), "pal": pal}
+        if status == GOPRO_STATUS_CONNECTED:
+            out["options"] = gopro_video_options(model, pal)
+        return out
+
+    def _request(self, kind, cmd, value=None):
+        """One GoPro get/set, waiting for the gimbal's answer. -> (status, value) or None (no answer)."""
+        with self.request_lock:
+            since = time.time()
+            if kind == "get":
+                self.client.send_gopro_get(cmd)
+            else:
+                self.client.send_gopro_set(cmd, value)
+            return self.client.wait_gopro_answer(kind, cmd, since, GOPRO_REQUEST_TIMEOUT)
+
+    def read_details(self):
+        """Model, battery and video settings from the GoPro (the background refresh)."""
+        if not self.connected():
+            return False
+        with self.lock:
+            need_model = self.model is None
+        if need_model:
+            got = self._request("get", GOPRO_CMD_MODEL)
+            if got and got[0] == 0:
+                with self.lock:
+                    self.model = got[1][0]
+                if got[1][0] == 1:
+                    self._log("GoPro: a HERO3+ Silver can't be controlled through the Solo gimbal", 4)
+                else:
+                    self._log("GoPro: %s connected" % GOPRO_MODELS.get(got[1][0], "model %d" % got[1][0]), 6)
+        got = self._request("get", GOPRO_CMD_BATTERY)
+        if got and got[0] == 0:
+            with self.lock:
+                self.battery = got[1][0]
+        self.read_video()
+        with self.lock:
+            self._last_read = time.time()
+        return True
+
+    def read_video(self):
+        got = self._request("get", GOPRO_CMD_VIDEO_SETTINGS)
+        if got and got[0] == 0:
+            res, rate, fov, flags = got[1]
+            with self.lock:
+                self.video = {"res": res, "fps": GOPRO_FPS.get(rate), "fov": fov, "flags": flags}
+            return True
+        return False
+
+    def tick(self):
+        """Called about once a second: read the details when a GoPro appears and every GOPRO_REFRESH_SECS."""
+        now_connected = self.connected()
+        if not now_connected:
+            if self._was_connected:
+                with self.lock:
+                    self.model = self.battery = self.video = None
+            self._was_connected = False
+            return
+        with self.lock:
+            due = not self._was_connected or time.time() - self._last_read > GOPRO_REFRESH_SECS
+        self._was_connected = True
+        if due:
+            self.read_details()
+
+    def _require(self):
+        hb = self.heartbeat()
+        if hb is None:
+            return "No GoPro: the stock Solo gimbal isn't reporting one. Check the GoPro is on and seated."
+        if hb[0] != GOPRO_STATUS_CONNECTED:
+            return GOPRO_STATUS_TEXT.get(hb[0], "The GoPro isn't ready.")
+        return None
+
+    def _set_mode(self, mode):
+        """Capture mode, waiting until the heartbeat shows it. -> None or why it failed."""
+        hb = self.heartbeat()
+        if hb and hb[1] == mode:
+            return None
+        if hb and hb[2]:
+            return "Stop recording first."
+        got = self._request("set", GOPRO_CMD_CAPTURE_MODE, [mode])
+        if got is not None and got[0] != 0:
+            return "The GoPro refused %s mode." % GOPRO_MODE_NAMES.get(mode, mode).lower()
+        deadline = time.time() + GOPRO_MODE_SWITCH_SECS
+        while time.time() < deadline:
+            hb = self.heartbeat()
+            if hb and hb[1] == mode:
+                return None
+            time.sleep(0.1)
+        return "The GoPro didn't switch to %s mode. Try again." % GOPRO_MODE_NAMES.get(mode, mode).lower()
+
+    def set_mode(self, how):
+        err = self._require()
+        if err:
+            return False, err
+        mode = {"video": GOPRO_MODE_VIDEO, "photo": GOPRO_MODE_PHOTO}.get(str(how).strip().lower())
+        if mode is None:
+            return False, "Mode: say video or photo."
+        err = self._set_mode(mode)
+        if err:
+            return False, err
+        return True, "GoPro in %s mode." % GOPRO_MODE_NAMES[mode].lower()
+
+    def photo(self):
+        err = self._require()
+        if err:
+            return False, err
+        err = self._set_mode(GOPRO_MODE_PHOTO)
+        if err:
+            return False, err
+        got = self._request("set", GOPRO_CMD_SHUTTER, [1])
+        if got is not None and got[0] != 0:
+            return False, "The GoPro refused the photo (card full or missing?)."
+        self._log("GoPro: photo", 6)
+        return True, "Photo taken." if got is not None else "Photo sent (the gimbal didn't confirm)."
+
+    def record(self, on):
+        err = self._require()
+        if err:
+            return False, err
+        if on:
+            err = self._set_mode(GOPRO_MODE_VIDEO)
+            if err:
+                return False, err
+        got = self._request("set", GOPRO_CMD_SHUTTER, [1 if on else 0])
+        if got is not None and got[0] != 0:
+            return False, ("The GoPro refused to record (card full or missing?)." if on
+                           else "The GoPro refused to stop recording.")
+        # the heartbeat's recording flag is the GoPro's own answer
+        deadline = time.time() + 2.0
+        while time.time() < deadline and self.recording != bool(on):
+            time.sleep(0.1)
+        if self.recording != bool(on):
+            return False, ("The GoPro didn't start recording." if on else "The GoPro is still recording.")
+        self._log("GoPro: recording started" if on else "GoPro: recording stopped", 6)
+        return True, "Recording." if on else "Recording stopped."
+
+    def set_video(self, settings):
+        """{res, fps, fov}: any of them (the rest stay as the GoPro has them). -> (ok, message)."""
+        err = self._require()
+        if err:
+            return False, err
+        if self.recording:
+            return False, "Stop recording first."
+        if not isinstance(settings, dict):
+            return False, "Video settings: send res, fps and fov."
+        with self.lock:
+            current = dict(self.video) if self.video else None
+            model = self.model
+        if current is None:
+            if not self.read_video():
+                return False, "Could not read the GoPro's video settings. Try again."
+            with self.lock:
+                current = dict(self.video)
+        try:
+            res = int(settings.get("res", current["res"]))
+            fps = float(settings.get("fps", current["fps"] or 0))
+            fov = int(settings.get("fov", current["fov"]))
+        except (TypeError, ValueError):
+            return False, "Video settings: res, fps and fov must be numbers."
+        fps = int(fps) if fps == int(fps) else fps
+        pal = bool(current.get("flags", 0) & GOPRO_TV_PAL)
+        if res not in GOPRO_RESOLUTIONS:
+            return False, "Unknown resolution."
+        allowed = gopro_fps_list(model, res, pal)
+        if fps not in allowed:
+            # a new resolution keeps the nearest frame rate it has
+            if not allowed:
+                return False, "This GoPro has no %s." % GOPRO_RESOLUTIONS[res][0]
+            fps = min(allowed, key=lambda r: abs(r - fps))
+        if fov not in GOPRO_FOVS.get(res, (0,)):
+            fov = 0
+        rate = GOPRO_FPS_VALUE.get(fps)
+        if rate is None:
+            return False, "Unknown frame rate."
+        want = {"res": res, "fps": fps, "fov": fov, "flags": current.get("flags", 0)}
+        got = self._request("set", GOPRO_CMD_VIDEO_SETTINGS, [res, rate, fov, want["flags"]])
+        name = gopro_video_name(want)
+        if got is not None and got[0] != 0:
+            self.read_video()
+            return False, "The GoPro refused %s." % name
+        if not self.read_video():
+            with self.lock:
+                self.video = want
+        self._log("GoPro: video %s" % name, 6)
+        return True, "GoPro video: %s." % name
+
+
+class GoProPoller(threading.Thread):
+    """Keeps the GoPro's model, battery and video settings fresh while the link is up."""
+
+    def __init__(self, gopro):
+        super(GoProPoller, self).__init__()
+        self.daemon = True
+        self.gopro = gopro
+
+    def run(self):
+        while True:
+            try:
+                if mavlink_wanted():
+                    self.gopro.tick()
+            except Exception as e:  # never let the GoPro poll hurt the utility
+                print("[gopro] %s" % e)
+            time.sleep(1.0)
 
 
 class RtkCorrections(object):
@@ -2872,6 +3295,8 @@ rtk_corrections = RtkCorrections(send_payload=_send_rtcm_payload)
 smart_shots = SmartShotClient(state=telemetry, pilot=pilot_location, position_fn=vehicle_position)
 precland = PrecisionLanding(mav_client, state=telemetry)
 gimbal_camera = GimbalCamera(mav_client, state=telemetry)
+gopro = GoProCamera(mav_client, state=telemetry)
+gopro_poller = GoProPoller(gopro)
 _started = False
 
 
@@ -2911,12 +3336,95 @@ def mavlink_wanted():
     return False
 
 
+# ---------------------------------------------------------------------------
+# Extras for the controller's HDMI telemetry overlay (hdmi_osd, see controller_mgr)
+# MAVLink1 on the controller doesn't carry the camera state, so twice a second the
+# recording state and resolution go to hdmi_osd as one small UDP text packet:
+#   rec=0|1;res=4K|2K|1080p;rect=<seconds recording>;msg=<short message>
+# Nothing listens when the overlay isn't installed; the packets are then dropped.
+# ---------------------------------------------------------------------------
+OSD_FEED_ADDR = ("10.1.1.1", 14591)
+
+
+def _osd_res_name(height):
+    if not height:
+        return ""
+    return "4K" if height == 2160 else ("2K" if height == 1440 else "%dp" % height)
+
+
+class OsdFeed(threading.Thread):
+    PERIOD = 0.5
+
+    def __init__(self, camera, state, gopro=None):
+        super(OsdFeed, self).__init__()
+        self.daemon = True
+        self.camera = camera
+        self.gopro = gopro                # a GoPro in the stock gimbal wins over the SIYI row's state
+        self.state = state
+        self.msg = ""
+        self.msg_until = 0
+        self._rec_since = None
+        self._errors = 0
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    def show(self, text, secs=5):
+        """Put a short message on the HDMI overlay for a few seconds."""
+        self.msg = text.replace(";", ",")[:60]
+        self.msg_until = time.time() + secs
+
+    def packet(self):
+        now = time.time()
+        gopro = self.gopro.status() if self.gopro is not None else {}
+        if gopro.get("connected"):
+            # the GoPro's own recording flag; PHOTO in photo mode, else its video resolution
+            rec = bool(gopro.get("recording"))
+            res = "PHOTO" if gopro.get("mode") == GOPRO_MODE_PHOTO else gopro_video_name(gopro.get("video"), short=True)
+        else:
+            rec = bool(getattr(self.camera, "recording", False))
+            res = _osd_res_name(getattr(self.state, "camera_resolution", None))
+        if rec and self._rec_since is None:
+            self._rec_since = now
+        if not rec:
+            self._rec_since = None
+        if not rec and not res and now >= self.msg_until:
+            return None
+        parts = ["rec=%d" % rec, "res=%s" % res]
+        if rec:
+            parts.append("rect=%d" % int(now - self._rec_since))
+        if now < self.msg_until:
+            parts.append("msg=%s" % self.msg)
+        return ";".join(parts)
+
+    def run(self):
+        while True:
+            try:
+                p = self.packet()
+                if p:
+                    self.sock.sendto(p.encode("utf-8"), OSD_FEED_ADDR)
+            except Exception as e:  # never let the overlay feed hurt the utility
+                self._errors += 1
+                if self._errors <= 3:
+                    print("[osd_feed] %s" % e)
+            time.sleep(self.PERIOD)
+
+
+osd_feed = OsdFeed(gimbal_camera, telemetry, gopro)
+
+
 def start_services():
     """Start telemetry and video receiver background threads."""
     global _started
     if not _started:
         mav_client.start()
         video_manager.start()
+        try:
+            osd_feed.start()
+        except Exception as e:
+            print("[osd_feed] not started: %s" % e)
+        try:
+            gopro_poller.start()
+        except Exception as e:
+            print("[gopro] poller not started: %s" % e)
         _started = True
 
 
@@ -2929,6 +3437,7 @@ def get_telemetry_dict(msgs_since=None):
     d["pilot"] = pilot_location.status()
     d["precland"] = precland.status()
     d["rtk"] = rtk_corrections.status()
+    d["gopro"] = gopro.status()
     if msgs_since is not None:
         log = d.pop("mavlink_messages", None)
         d.pop("messages", None)
@@ -3050,7 +3559,9 @@ def handle_action(action, custom_mode=None):
     follow_style: hold / leash / freelook; selfie_settings: {distance, rise, speed}) and the
     precision landing commands (camera_down, camera_paddle, prec_loiter: custom_mode = on/off) and,
     with a SIYI A8 Mini set up, its camera (gimbal_zoom: in/out/stop/wide, gimbal_photo,
-    gimbal_record: on/off, gimbal_center, gimbal_resolution: 720/1080/1440/2160 with the test firmware).
+    gimbal_record: on/off, gimbal_center, gimbal_resolution: 720/1080/1440/2160 with the test firmware) and,
+    with a GoPro in the stock gimbal, gopro_photo, gopro_record: on/off, gopro_mode: video/photo and
+    gopro_video: {res, fps, fov}.
     CRITICAL SAFETY: Arm command execution is strictly controlled and reserved for the user.
     """
     if action == "set_mode":
@@ -3142,6 +3653,25 @@ def handle_action(action, custom_mode=None):
 
     elif action == "gimbal_center":
         ok, msg = gimbal_camera.center()
+        return {"status": "ok" if ok else "error", "message": msg}
+
+    elif action == "gopro_photo":
+        ok, msg = gopro.photo()
+        return {"status": "ok" if ok else "error", "message": msg}
+
+    elif action == "gopro_record":
+        on = str(custom_mode).strip().lower()
+        if on not in ("on", "off"):
+            return {"status": "error", "message": "Record: say on or off."}
+        ok, msg = gopro.record(on == "on")
+        return {"status": "ok" if ok else "error", "message": msg, "recording": gopro.recording}
+
+    elif action == "gopro_mode":
+        ok, msg = gopro.set_mode(custom_mode)
+        return {"status": "ok" if ok else "error", "message": msg}
+
+    elif action == "gopro_video":
+        ok, msg = gopro.set_video(custom_mode)
         return {"status": "ok" if ok else "error", "message": msg}
 
     elif action == "prec_loiter":

@@ -1,7 +1,7 @@
 {
-  "version": "1.2.14",
-  "iteration": 86,
-  "updated_at": 1795497124,
+  "version": "1.3.0",
+  "iteration": 87,
+  "updated_at": 1795979102,
   "changelog": [
     {
       "version": "1.0.67",
@@ -490,6 +490,12 @@
       "iteration": 86,
       "date": "2026-11-24 05:12:04",
       "description": "Find my Solo on the controller: the controller's log viewer (http://10.1.1.1/) shows the Solo's last known position from the controller's telemetry logs, live while the Solo is linked: coordinates, time of the fix, GPS fix and satellites, height above home, distance and direction from home, speed, battery and the last path, with Google Maps / Apple Maps / map app buttons and a copy button. It also works after a controller restart (older logs) and while armed. Update the controller viewer from the Flight Logs tab. Cockpit RTK: a second line (RTK Msgs) shows which RTCM corrections reach the Cube and whether the base has sent its position, and the base survey-in progress stays visible while corrections already flow. The RTK Base line now leads with the base position, VALID or INVALID with its survey accuracy in metres, then the Solo's fix type (3D, DGPS, FLOAT, FIX); the data rate moved to the RTK Msgs line. RTK base without the phone app: in Chrome (or Edge) on a PC, plug the base into the PC's USB port and press USB BASE in the Cockpit's GPS card; Chrome on Android works the same way. SET UP BASE, the survey choices and the RTK lines work as in the SoloLink Viewer app, and the corrections go to the Solo over Wi-Fi. Chrome allows USB only on secure pages, so http://10.1.1.10 has to be added once under chrome://flags, Insecure origins treated as secure."
+    },
+    {
+      "version": "1.3.0",
+      "iteration": 87,
+      "date": "2026-11-29 13:05:02",
+      "description": "HDMI telemetry overlay on controller, GoPro camera control in Cockpit, SIYI A8 Mini preset with 4K recording, default Cube firmware with SIYI resolution, protected link parameters"
     }
   ]
 }

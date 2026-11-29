@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-3DR Solo Web Utility -- Remote Installer v1.2.14
+3DR Solo Web Utility -- Remote Installer v1.3.0
 Uploads the web server and firmware to Solo Copter (10.1.1.10)
 and configures automatic startup on boot via /etc/rc.local.
 
@@ -60,10 +60,10 @@ def get_installer_version():
         vpath = get_local_path("version.json")
         if os.path.exists(vpath):
             with open(vpath, "r") as f:
-                return json.load(f).get("version", "1.2.14")
+                return json.load(f).get("version", "1.3.0")
     except Exception:
         pass
-    return "1.2.14"
+    return "1.3.0"
 
 
 def format_size(n):
@@ -510,6 +510,12 @@ def main():
                 if fn in ("arducopter_solo.apj", "arducopter_green.apj"):
                     continue
                 firmware_files.append(("firmware/%s" % fn, "%s/%s" % (LOG_FW_DIR, fn)))
+        # Builds that are always offered and never deleted (firmware/protected/*.apj, see flash_mgr)
+        local_prot_dir = os.path.join(local_fw, "protected")
+        if os.path.isdir(local_prot_dir):
+            for fn in sorted(os.listdir(local_prot_dir)):
+                if fn.endswith(".apj"):
+                    firmware_files.append(("firmware/protected/%s" % fn, "%s/protected/%s" % (LOG_FW_DIR, fn)))
     if not firmware_files:
         firmware_files = [
             ("firmware/arducopter_CubeSolo_4.7.3.apj",  "%s/arducopter_CubeSolo_4.7.3.apj" % LOG_FW_DIR),
@@ -524,6 +530,7 @@ def main():
         ]
 
     print("\n[*] Phase 3: Uploading Firmware Files to /log/firmware...")
+    ssh_exec(client, "mkdir -p %s/protected 2>/dev/null || true" % LOG_FW_DIR)
     for idx, (loc_rel, rem_path) in enumerate(firmware_files, 1):
         loc = get_local_path(loc_rel)
         if not os.path.exists(loc):

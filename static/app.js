@@ -2150,11 +2150,69 @@ function setUploadProgressVisible(visible) {
         presetsGrid.innerHTML = html;
     }
 
-    function renderSinglePresetCard(p) {
-        var paramCount = Object.keys(p.params || {}).length;
-        var paramTags = Object.keys(p.params || {}).map(function (k) {
-            return '<span class="preset-param-tag"><code>' + esc(k) + '</code> = <b>' + esc(String(p.params[k])) + '</b></span>';
+    // Parameters a preset writes with the choices currently picked on its card
+    function presetChoiceValues(p) {
+        var out = {};
+        (p.choices || []).forEach(function (c) {
+            var sel = document.getElementById('presetChoice_' + p.id + '_' + c.key);
+            out[c.key] = sel ? sel.value : c['default'];
+        });
+        return out;
+    }
+
+    function presetParamsFor(p, values) {
+        if (!p.base_params) { return p.params || {}; }
+        var params = {};
+        Object.keys(p.base_params).forEach(function (k) { params[k] = p.base_params[k]; });
+        (p.choices || []).forEach(function (c) {
+            var want = values[c.key];
+            (c.options || []).forEach(function (o) {
+                if (o.value === want) {
+                    Object.keys(o.params || {}).forEach(function (k) { params[k] = o.params[k]; });
+                }
+            });
+        });
+        return params;
+    }
+
+    function presetParamTags(params) {
+        return Object.keys(params).map(function (k) {
+            return '<span class="preset-param-tag"><code>' + esc(k) + '</code> = <b>' + esc(String(params[k])) + '</b></span>';
         }).join(' ');
+    }
+
+    window.presetChoiceChanged = function (presetId) {
+        var p = (cachedPresets || []).find(function (item) { return item.id === presetId; });
+        if (!p) { return; }
+        var params = presetParamsFor(p, presetChoiceValues(p));
+        var n = Object.keys(params).length;
+        var tags = document.getElementById('presetTags_' + presetId);
+        if (tags) { tags.innerHTML = presetParamTags(params); }
+        var head = document.getElementById('presetCount_' + presetId);
+        if (head) { head.textContent = 'Parameters to change (' + n + '):'; }
+        var btn = document.getElementById('presetBtn_' + presetId);
+        if (btn) { btn.textContent = '⚡ Apply Preset (' + n + ' params)'; }
+    };
+
+    function renderPresetChoices(p) {
+        if (!p.choices || p.choices.length === 0) { return ''; }
+        return '<div class="preset-choices" style="margin: 8px 0;">'
+            + p.choices.map(function (c) {
+                return '<label style="display:block; font-size:12px; margin:6px 0 2px 0;">' + esc(c.label) + '</label>'
+                    + '<select class="form-control" style="width:100%;" id="presetChoice_' + p.id + '_' + c.key + '"'
+                    + ' onchange="window.presetChoiceChanged(\'' + p.id + '\')">'
+                    + (c.options || []).map(function (o) {
+                        return '<option value="' + esc(o.value) + '"' + (o.value === c['default'] ? ' selected' : '') + '>'
+                            + esc(o.label) + '</option>';
+                    }).join('')
+                    + '</select>';
+            }).join('')
+            + '</div>';
+    }
+
+    function renderSinglePresetCard(p) {
+        var params = p.params || {};
+        var paramCount = Object.keys(params).length;
 
         return '<div class="preset-card">'
             + '<div>'
@@ -2164,12 +2222,13 @@ function setUploadProgressVisible(visible) {
             + '<span class="preset-name">' + esc(p.name) + '</span>'
             + '</div>'
             + '<p class="preset-desc">' + esc(p.description) + '</p>'
+            + renderPresetChoices(p)
             + '<div class="preset-params-list">'
-            + '<div class="preset-params-heading">Parameters to change (' + paramCount + '):</div>'
-            + '<div style="line-height: 1.8;">' + paramTags + '</div>'
+            + '<div class="preset-params-heading" id="presetCount_' + p.id + '">Parameters to change (' + paramCount + '):</div>'
+            + '<div style="line-height: 1.8;" id="presetTags_' + p.id + '">' + presetParamTags(params) + '</div>'
             + '</div>'
             + '</div>'
-            + '<button class="btn btn-secondary btn-sm" onclick="window.applyPreset(\'' + p.id + '\')">'
+            + '<button class="btn btn-secondary btn-sm" id="presetBtn_' + p.id + '" onclick="window.applyPreset(\'' + p.id + '\')">'
             + '⚡ Apply Preset (' + paramCount + ' params)</button>'
             + '</div>';
     }
@@ -2177,18 +2236,23 @@ function setUploadProgressVisible(visible) {
     window.applyPreset = function (presetId) {
         var p = (cachedPresets || []).find(function (item) { return item.id === presetId; });
         var name = p ? p.name : presetId;
+        var choices = p ? presetChoiceValues(p) : {};
+        var params = p ? presetParamsFor(p, choices) : null;
         var paramLines = '';
-        if (p && p.params) {
+        if (params) {
             paramLines = '\n\nParameters that will be committed to the flight controller:\n'
-                + Object.keys(p.params).map(function (k) {
-                    return '  • ' + k + ' = ' + p.params[k];
+                + Object.keys(params).map(function (k) {
+                    return '  • ' + k + ' = ' + params[k];
                 }).join('\n');
+            if (p.exclusive_aux) {
+                paramLines += '\n  • any other RCn_OPTION = ' + p.exclusive_aux + ' is set to 0';
+            }
         }
         var confirmMsg = 'Apply the \'' + name + '\' preset directly to the Solo flight controller?' + paramLines;
         if (!confirm(confirmMsg)) { return; }
 
         showToast('Writing preset \'' + name + '\' to the Cube...');
-        apiRequest('/api/params/apply-preset', 'POST', { preset_id: presetId })
+        apiRequest('/api/params/apply-preset', 'POST', { preset_id: presetId, choices: choices })
             .then(function (res) {
                 // The preset is already written and confirmed on the Cube: these values are
                 // saved, so they must NOT be marked as unsaved edits for "Save Changes".
@@ -2198,7 +2262,7 @@ function setUploadProgressVisible(visible) {
                     });
                     updateSaveButtonState();
                 }
-                showToast(res.message);
+                showToast(res.message, /WARNING/.test(res.message || ''));
                 loadParams(paramSearchInput.value.trim());
             }).catch(function (err) {
                 showToast('Failed: ' + err.message, true);
@@ -2761,6 +2825,155 @@ function setUploadProgressVisible(visible) {
             btnSave.innerHTML = '💾 Save Controller Settings';
             btnSave.title = 'Review and write changes to Solo copter';
         }
+    }
+
+    // =========================================================================
+    // HDMI Telemetry Overlay (Controller tab): live settings for hdmi_osd on the controller
+    // =========================================================================
+    var osdState = null;
+    var osdBusy = false;
+
+    function osdSetBadge(text, cls) {
+        var b = el('osdStatusBadge');
+        if (b) { b.textContent = text; b.className = 'badge ' + cls; }
+    }
+
+    function osdMarkGroup(attr, value) {
+        document.querySelectorAll('[' + attr + ']').forEach(function (b) {
+            var on = b.getAttribute(attr) === value;
+            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('btn-secondary', !on);
+        });
+    }
+
+    function osdRender(d) {
+        osdState = d;
+        var s = d.settings || { enabled: true, opacity: 65, size: 'medium', units: 'metric' };
+        var usable = !!(d.reachable && d.installed) && !osdBusy;
+        if (!d.reachable) {
+            osdSetBadge('⚪ Controller not reachable', 'badge-warning');
+        } else if (!d.installed) {
+            osdSetBadge('🟡 Not installed', 'badge-warning');
+        } else if (!d.running) {
+            osdSetBadge('🔴 Installed, not running', 'badge-danger');
+        } else if (!s.enabled) {
+            osdSetBadge('⏸️ Hidden', 'badge-accent');
+        } else {
+            osdSetBadge('🟢 On', 'badge-success');
+        }
+
+        var chk = el('chkOsdEnabled');
+        if (chk) { chk.checked = !!s.enabled; chk.disabled = !usable; }
+        var rng = el('rangeOsdOpacity');
+        if (rng) { rng.value = s.opacity; rng.disabled = !usable; }
+        var ov = el('osdOpacityValue');
+        if (ov) { ov.textContent = s.opacity + '%'; }
+        osdMarkGroup('data-osd-size', s.size);
+        osdMarkGroup('data-osd-units', s.units);
+        document.querySelectorAll('[data-osd-size],[data-osd-units]').forEach(function (b) { b.disabled = !usable; });
+
+        var info = [];
+        if (!d.reachable) {
+            info.push('Turn on the controller and connect to SoloLink, then press Refresh');
+        } else if (!d.installed) {
+            info.push(d.bundle_present ? 'Press Install to put the overlay (version ' + (d.bundled_version || '?') + ') on the controller'
+                                       : 'The overlay package is missing from this copy of the utility');
+        } else {
+            info.push('Version ' + (d.version || '?') + ' on the controller');
+            if (d.hdmi === 'connected') { info.push('HDMI monitor connected'); }
+            else if (d.hdmi === 'unplugged') { info.push('no HDMI monitor connected'); }
+            if (d.hdmi === 'connected') { info.push(d.video ? 'video playing' : 'waiting for video'); }
+            if (d.update_available) { info.push('version ' + d.bundled_version + ' is ready to install (press Update)'); }
+        }
+        if (d.warning) { info.push(d.warning); }
+        var inf = el('osdInfo');
+        if (inf) { inf.textContent = info.join(' · ') + (info.length ? '.' : ''); }
+
+        var bi = el('btnOsdInstall');
+        if (bi) {
+            bi.style.display = (d.reachable && d.bundle_present && (!d.installed || d.update_available)) ? '' : 'none';
+            bi.textContent = d.installed ? '⬆️ Update Overlay' : '⬇️ Install on Controller';
+            bi.disabled = osdBusy;
+        }
+        var br = el('btnOsdRemove');
+        if (br) { br.style.display = (d.reachable && d.installed) ? '' : 'none'; br.disabled = osdBusy; }
+    }
+
+    function osdRefresh() {
+        if (!el('osdCard')) { return Promise.resolve(); }
+        return apiRequest('/api/hdmi_osd/status')
+            .then(osdRender)
+            .catch(function (err) {
+                osdSetBadge('⚠️ Error', 'badge-danger');
+                var inf = el('osdInfo');
+                if (inf) { inf.textContent = 'Could not read the overlay state: ' + err.message; }
+            });
+    }
+
+    function osdSave(change) {
+        if (!osdState || !osdState.installed) { return; }
+        var s = Object.assign({}, osdState.settings, change);
+        osdState.settings = s;
+        osdRender(osdState);
+        apiRequest('/api/hdmi_osd/settings', 'POST', s)
+            .then(function (res) {
+                if (res.settings) { osdState.settings = res.settings; osdRender(osdState); }
+            })
+            .catch(function (err) {
+                showToast('HDMI overlay: ' + err.message, true);
+                osdRefresh();
+            });
+    }
+
+    function osdAction(endpoint, question, busyText) {
+        if (!window.confirm(question)) { return; }
+        osdBusy = true;
+        osdSetBadge(busyText, 'badge-accent');
+        if (osdState) { osdRender(osdState); osdSetBadge(busyText, 'badge-accent'); }
+        apiRequest(endpoint, 'POST', {})
+            .then(function (res) { showToast(res.message || 'Done.'); })
+            .catch(function (err) { showToast('HDMI overlay: ' + err.message, true); })
+            .then(function () { osdBusy = false; return osdRefresh(); });
+    }
+
+    function initHdmiOsd() {
+        if (!el('osdCard')) { return; }
+        var chk = el('chkOsdEnabled');
+        if (chk) { chk.addEventListener('change', function () { osdSave({ enabled: chk.checked }); }); }
+        var rng = el('rangeOsdOpacity');
+        if (rng) {
+            rng.addEventListener('input', function () { el('osdOpacityValue').textContent = rng.value + '%'; });
+            rng.addEventListener('change', function () { osdSave({ opacity: parseInt(rng.value, 10) }); });
+        }
+        document.querySelectorAll('[data-osd-size]').forEach(function (b) {
+            b.addEventListener('click', function () { osdSave({ size: b.getAttribute('data-osd-size') }); });
+        });
+        document.querySelectorAll('[data-osd-units]').forEach(function (b) {
+            b.addEventListener('click', function () { osdSave({ units: b.getAttribute('data-osd-units') }); });
+        });
+        var br = el('btnOsdRefresh');
+        if (br) { br.addEventListener('click', osdRefresh); }
+        var bi = el('btnOsdInstall');
+        if (bi) {
+            bi.addEventListener('click', function () {
+                osdAction('/api/hdmi_osd/install',
+                    'Install the HDMI telemetry overlay on the controller?\n\nIt is copied to /log/hdmi_osd and added to the controller start-up. ' +
+                    'Stock controller programs are not changed, and Remove takes it out again.',
+                    '⏳ Installing...');
+            });
+        }
+        var bx = el('btnOsdRemove');
+        if (bx) {
+            bx.addEventListener('click', function () {
+                osdAction('/api/hdmi_osd/uninstall',
+                    'Remove the HDMI overlay from the controller start-up?\n\nThis also removes the helper that starts the HDMI video, ' +
+                    'so after a controller restart the HDMI output may stay on the splash screen. To only hide the overlay, use the Show overlay switch instead.',
+                    '⏳ Removing...');
+            });
+        }
+        var tab = el('navTabController');
+        if (tab) { tab.addEventListener('click', osdRefresh); }
+        osdRefresh();
     }
 
     function initControllerSetup() {
@@ -3378,6 +3591,7 @@ function setUploadProgressVisible(visible) {
         loadParams();
         refreshWifiStatus();
         initControllerSetup();
+        initHdmiOsd();
         loadFirmwareChoices();
         refreshGimbalStatus();
         refreshGoldenStatus();

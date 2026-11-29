@@ -308,7 +308,8 @@
 
     // While a row (Smart Shots or Precision) is open the side HUD panels start below it instead of under it
     function layoutShotRow() {
-        const row = [smartShotRow, document.getElementById('precisionRow'), document.getElementById('cameraRow')].filter(function(r) {
+        const row = [smartShotRow, document.getElementById('precisionRow'), document.getElementById('cameraRow'),
+                     document.getElementById('goproRow')].filter(function(r) {
             return r && !r.hidden;
         })[0];
         [leftHud, rightHud].forEach(function(p) {
@@ -1662,7 +1663,17 @@
         setCameraLabel();
     }
 
+    // closes the GoPro row too: every other row calls this when it opens
     function closeCameraRow() {
+        const gp = document.getElementById('goproRow');
+        if (gp && !gp.hidden) {
+            gp.hidden = true;
+            const b = document.getElementById('btnGoPro');
+            if (b) {
+                b.setAttribute('aria-expanded', 'false');
+                b.textContent = b.textContent.replace('▴', '▾');
+            }
+        }
         const row = document.getElementById('cameraRow');
         if (!row || row.hidden) return;
         row.hidden = true;
@@ -1874,6 +1885,206 @@
         });
     }
     checkCamera();
+
+    // =========================================================================
+    // GoPro in the stock Solo gimbal (HERO3+ Black, HERO4 Silver/Black). The GOPRO button only shows
+    // while the gimbal reports a GoPro (telemetry.gopro); the server talks to the gimbal.
+    // =========================================================================
+    const btnGoPro = document.getElementById('btnGoPro');
+    const goproRow = document.getElementById('goproRow');
+    const goproMsg = document.getElementById('goproMsg');
+    const btnGoProPhoto = document.getElementById('btnGoProPhoto');
+    const btnGoProRecord = document.getElementById('btnGoProRecord');
+    const btnGoProMode = document.getElementById('btnGoProMode');
+    const goproResIn = document.getElementById('goproResIn');
+    const goproFpsIn = document.getElementById('goproFpsIn');
+    const goproFovIn = document.getElementById('goproFovIn');
+    let gopro = { present: false };
+    let goproBusy = false;              // a command is running: don't let the poll redraw the pickers
+    let goproOptionsKey = '';
+    let goproMsgUntil = 0;              // a command's answer stays this long before the status line returns
+    const GOPRO_MSG_MS = 6000;
+
+    function setGoProMsg(text, isError) {
+        if (!goproMsg) return;
+        goproMsgUntil = Date.now() + GOPRO_MSG_MS;
+        goproMsg.textContent = text;
+        goproMsg.classList.toggle('error', !!isError);
+        layoutShotRow();
+    }
+
+    function setGoProLabel() {
+        if (!btnGoPro || !goproRow) return;
+        btnGoPro.textContent = '🎥 ' + (gopro.recording ? 'REC' : 'GOPRO') + (goproRow.hidden ? ' ▾' : ' ▴');
+        btnGoPro.classList.toggle('recording', !!gopro.recording);
+    }
+
+    function closeGoProRow() {
+        if (!goproRow || goproRow.hidden) return;
+        goproRow.hidden = true;
+        if (btnGoPro) btnGoPro.setAttribute('aria-expanded', 'false');
+        setGoProLabel();
+    }
+
+    function fillSelect(sel, items, value) {
+        if (!sel) return;
+        sel.innerHTML = '';
+        items.forEach(function(it) {
+            const o = document.createElement('option');
+            o.value = String(it.value);
+            o.textContent = it.name;
+            sel.appendChild(o);
+        });
+        if (value !== undefined && value !== null) sel.value = String(value);
+    }
+
+    function goproOption(res) {
+        const opts = gopro.options || [];
+        for (let i = 0; i < opts.length; i++) {
+            if (String(opts[i].res) === String(res)) return opts[i];
+        }
+        return null;
+    }
+
+    // RES lists this model's resolutions; FPS and FOV follow the resolution picked
+    function showGoProSettings(force) {
+        if (!goproResIn || goproBusy) return;
+        if ([goproResIn, goproFpsIn, goproFovIn].indexOf(document.activeElement) >= 0 && !force) return;
+        const opts = gopro.options || [];
+        const v = gopro.video || {};
+        const key = JSON.stringify(opts) + '|' + JSON.stringify(v);
+        if (key === goproOptionsKey && !force) return;
+        goproOptionsKey = key;
+        const res = goproResIn.value && !force ? goproResIn.value : v.res;
+        const resItems = opts.map(function(o) { return { value: o.res, name: o.name }; });
+        if (v.res === undefined) resItems.unshift({ value: '', name: '—' });
+        fillSelect(goproResIn, resItems, v.res !== undefined ? v.res : '');
+        const opt = goproOption(v.res !== undefined ? v.res : res);
+        fillSelect(goproFpsIn, opt ? opt.fps.map(function(f) { return { value: f, name: String(f) }; }) : [{ value: '', name: '—' }],
+                   v.fps !== undefined && v.fps !== null ? v.fps : '');
+        fillSelect(goproFovIn, opt ? opt.fov : [{ value: '', name: '—' }], v.fov !== undefined ? v.fov : '');
+        const locked = !!gopro.recording;
+        [goproResIn, goproFpsIn, goproFovIn].forEach(function(s) { if (s) s.disabled = locked; });
+    }
+
+    function updateGoPro(telem) {
+        const g = telem.gopro || { present: false };
+        const wasPresent = !!gopro.present;
+        const wasRec = !!gopro.recording;
+        gopro = g;
+        if (btnGoPro) btnGoPro.hidden = !g.present;
+        if (!g.present) {
+            closeGoProRow();
+            if (wasPresent) layoutShotRow();
+            return;
+        }
+        if (!wasPresent) {
+            setGoProMsg(g.connected ? 'GoPro connected.' : g.message, !g.connected);
+            layoutShotRow();
+        }
+        if (btnGoProRecord) {
+            btnGoProRecord.textContent = g.recording ? '⏹ STOP REC' : '⏺ RECORD';
+            btnGoProRecord.classList.toggle('recording', !!g.recording);
+            btnGoProRecord.setAttribute('aria-pressed', g.recording ? 'true' : 'false');
+        }
+        if (btnGoProMode) btnGoProMode.textContent = 'MODE: ' + (g.mode_name || '—');
+        if (wasRec !== !!g.recording && wasPresent) speak(g.recording ? 'GoPro recording' : 'GoPro stopped');
+        [btnGoProPhoto, btnGoProRecord, btnGoProMode].forEach(function(b) { if (b) b.disabled = !g.connected; });
+        setGoProLabel();
+        showGoProSettings(false);
+        if (goproRow && !goproRow.hidden && !goproBusy && goproMsg && Date.now() > goproMsgUntil) {
+            goproMsg.classList.toggle('error', !g.connected);
+            if (!g.connected) {
+                goproMsg.textContent = g.message || 'GoPro not ready.';
+                return;
+            }
+            const bits = [g.model_name || 'GoPro', g.video_name, g.battery !== null && g.battery !== undefined ? 'battery ' + g.battery + '%' : ''];
+            goproMsg.textContent = bits.filter(Boolean).join(' · ');
+        }
+    }
+
+    function goproAction(body, doneText) {
+        goproBusy = true;
+        setGoProMsg('…', false);
+        return postAction(body).then(function(data) {
+            const ok = data && data.status === 'ok';
+            setGoProMsg((data && data.message) || (ok ? doneText : 'Command failed.'), !ok);
+            return data;
+        }).catch(function(err) {
+            setGoProMsg('Command failed: ' + err.message, true);
+        }).then(function(data) {
+            goproBusy = false;
+            showGoProSettings(true);
+            return data;
+        });
+    }
+
+    if (btnGoPro && goproRow) {
+        btnGoPro.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const open = goproRow.hidden;
+            if (open) {
+                if (smartShotRow && !smartShotRow.hidden) {
+                    smartShotRow.hidden = true;
+                    if (btnSmartShots) btnSmartShots.setAttribute('aria-expanded', 'false');
+                    setSmartShotLabel(btnSmartShots && btnSmartShots.classList.contains('shot-running') ? btnSmartShots.dataset.shotName : '');
+                }
+                closePrecisionRow();
+                closeCameraRow();
+            }
+            goproRow.hidden = !open;
+            btnGoPro.setAttribute('aria-expanded', open ? 'true' : 'false');
+            setGoProLabel();
+            showGoProSettings(true);
+            layoutShotRow();
+            layoutOsdBar();
+        });
+    }
+    if (btnGoProPhoto) {
+        btnGoProPhoto.addEventListener('click', function(e) {
+            e.stopPropagation();
+            speak('Photo');
+            goproAction({ action: 'gopro_photo' }, 'Photo taken.');
+        });
+    }
+    if (btnGoProRecord) {
+        btnGoProRecord.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const turnOn = !gopro.recording;
+            goproAction({ action: 'gopro_record', mode: turnOn ? 'on' : 'off' }, turnOn ? 'Recording.' : 'Recording stopped.');
+        });
+    }
+    if (btnGoProMode) {
+        btnGoProMode.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const to = gopro.mode === 1 ? 'video' : 'photo';
+            goproAction({ action: 'gopro_mode', mode: to }, 'Mode changed.');
+        });
+    }
+    function sendGoProVideo(changed) {
+        const body = { res: Number(goproResIn.value) };
+        if (changed !== 'res') {
+            body.fps = Number(goproFpsIn.value);
+            body.fov = Number(goproFovIn.value);
+        } else {
+            // a new resolution: the server keeps the nearest frame rate and field of view it has
+            const v = gopro.video || {};
+            if (v.fps) body.fps = v.fps;
+            if (v.fov !== undefined) body.fov = v.fov;
+        }
+        goproAction({ action: 'gopro_video', mode: body }, 'Video settings sent.')
+            .then(function() { [goproResIn, goproFpsIn, goproFovIn].forEach(function(s) { if (s) s.blur(); }); });
+    }
+    [[goproResIn, 'res'], [goproFpsIn, 'fps'], [goproFovIn, 'fov']].forEach(function(p) {
+        const sel = p[0];
+        if (!sel) return;
+        sel.addEventListener('click', function(e) { e.stopPropagation(); });
+        sel.addEventListener('change', function(e) {
+            e.stopPropagation();
+            if (!goproResIn.value) return;
+            sendGoProVideo(p[1]);
+        });
+    });
 
     function clearPadOverlay() {
         if (!padOverlayCtx) return;
@@ -2944,6 +3155,7 @@
 
             updateSmartShots(telem);
             updatePrecision(telem);
+            updateGoPro(telem);
 
             // MAVLink OSD messages bar (vehicle STATUSTEXT)
             updateOsdBar(telem);

@@ -1,0 +1,356 @@
+From 6a06a2b4415ffc4fd51c42d864b61c576e0a842a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 26 Nov 2026 17:23:05 +0000
+Subject: [PATCH] AP_Mount: Siyi recording resolution
+ (CameraSetting::RECORDING_RESOLUTION, MAV_CMD_USER_1 test command)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ libraries/AP_Camera/AP_Camera.cpp          |  25 ++++-
+ libraries/AP_Camera/AP_Camera.h            |   2 +
+ libraries/AP_Camera/AP_Camera_Backend.h    |   2 +
+ libraries/AP_Camera/AP_Camera_Mount.cpp    |   2 +-
+ libraries/AP_Camera/AP_Camera_Mount.h      |   2 +-
+ libraries/AP_Camera/AP_Camera_config.h     |   5 +
+ libraries/AP_Camera/AP_Camera_shareddefs.h |   1 +
+ libraries/AP_Mount/AP_Mount_Siyi.cpp       | 117 +++++++++++++++++++++
+ libraries/AP_Mount/AP_Mount_Siyi.h         |  17 +++
+ libraries/GCS_MAVLink/GCS_Common.cpp       |   1 +
+ 10 files changed, 170 insertions(+), 4 deletions(-)
+
+diff --git a/libraries/AP_Camera/AP_Camera.cpp b/libraries/AP_Camera/AP_Camera.cpp
+index 06a903d..30ffab2 100644
+--- a/libraries/AP_Camera/AP_Camera.cpp
++++ b/libraries/AP_Camera/AP_Camera.cpp
+@@ -324,6 +324,26 @@ MAV_RESULT AP_Camera::handle_command(const mavlink_command_int_t &packet)
+             take_picture();
+         }
+         return MAV_RESULT_ACCEPTED;
++#if AP_CAMERA_CHANGE_SETTING_ENABLED
++    case MAV_CMD_USER_1: {
++        // test build: change a camera setting.
++        // param1: CameraSetting (3 = recording resolution), param2: value (e.g. 1080),
++        // param3: camera instance (0 = primary camera, 1 = CAM1, ...)
++        const int16_t setting = (int16_t)packet.param1;
++        if (setting < (int16_t)CameraSetting::THERMAL_PALETTE || setting > (int16_t)CameraSetting::RECORDING_RESOLUTION) {
++            return MAV_RESULT_DENIED;
++        }
++        const uint8_t inst = (uint8_t)packet.param3;
++        bool ok;
++        if (inst == 0) {
++            WITH_SEMAPHORE(_rsem);
++            ok = (primary != nullptr) && primary->change_setting((CameraSetting)setting, packet.param2);
++        } else {
++            ok = change_setting(inst - 1, (CameraSetting)setting, packet.param2);
++        }
++        return ok ? MAV_RESULT_ACCEPTED : MAV_RESULT_FAILED;
++    }
++#endif
+     case MAV_CMD_SET_CAMERA_ZOOM:
+         if (is_equal(packet.param1, (float)ZOOM_TYPE_CONTINUOUS) &&
+             set_zoom(ZoomType::RATE, packet.param2)) {
+@@ -870,7 +890,9 @@ bool AP_Camera::get_state(uint8_t instance, camera_state_t& cam_state)
+     }
+     return backend->get_state(cam_state);
+ }
++#endif // #if AP_CAMERA_SCRIPTING_ENABLED
+ 
++#if AP_CAMERA_CHANGE_SETTING_ENABLED
+ // change camera settings not normally used by autopilot
+ bool AP_Camera::change_setting(uint8_t instance, CameraSetting setting, float value)
+ {
+@@ -882,8 +904,7 @@ bool AP_Camera::change_setting(uint8_t instance, CameraSetting setting, float va
+     }
+     return backend->change_setting(setting, value);
+ }
+-
+-#endif // #if AP_CAMERA_SCRIPTING_ENABLED
++#endif // #if AP_CAMERA_CHANGE_SETTING_ENABLED
+ 
+ 
+ #if AP_CAMERA_INFO_FROM_SCRIPT_ENABLED
+diff --git a/libraries/AP_Camera/AP_Camera.h b/libraries/AP_Camera/AP_Camera.h
+index 2a724ff..65bb2cd 100644
+--- a/libraries/AP_Camera/AP_Camera.h
++++ b/libraries/AP_Camera/AP_Camera.h
+@@ -192,7 +192,9 @@ public:
+     // accessor to allow scripting backend to retrieve state
+     // returns true on success and cam_state is filled in
+     bool get_state(uint8_t instance, camera_state_t& cam_state);
++#endif
+ 
++#if AP_CAMERA_CHANGE_SETTING_ENABLED
+     // change camera settings not normally used by autopilot
+     bool change_setting(uint8_t instance, CameraSetting setting, float value);
+ #endif
+diff --git a/libraries/AP_Camera/AP_Camera_Backend.h b/libraries/AP_Camera/AP_Camera_Backend.h
+index ac3a606..cc0c04b 100644
+--- a/libraries/AP_Camera/AP_Camera_Backend.h
++++ b/libraries/AP_Camera/AP_Camera_Backend.h
+@@ -145,7 +145,9 @@ public:
+     // accessor to allow scripting backend to retrieve state
+     // returns true on success and cam_state is filled in
+     virtual bool get_state(AP_Camera::camera_state_t& cam_state) { return false; }
++#endif
+ 
++#if AP_CAMERA_CHANGE_SETTING_ENABLED
+     // change camera settings not normally used by autopilot
+     virtual bool change_setting(CameraSetting setting, float value) { return false; }
+ #endif
+diff --git a/libraries/AP_Camera/AP_Camera_Mount.cpp b/libraries/AP_Camera/AP_Camera_Mount.cpp
+index 9599097..d9feb46 100644
+--- a/libraries/AP_Camera/AP_Camera_Mount.cpp
++++ b/libraries/AP_Camera/AP_Camera_Mount.cpp
+@@ -122,7 +122,7 @@ void AP_Camera_Mount::send_camera_thermal_range(mavlink_channel_t chan) const
+ }
+ #endif // AP_CAMERA_SEND_THERMAL_RANGE_ENABLED
+ 
+-#if AP_CAMERA_SCRIPTING_ENABLED
++#if AP_CAMERA_CHANGE_SETTING_ENABLED
+ // change camera settings not normally used by autopilot
+ bool AP_Camera_Mount::change_setting(CameraSetting setting, float value)
+ {
+diff --git a/libraries/AP_Camera/AP_Camera_Mount.h b/libraries/AP_Camera/AP_Camera_Mount.h
+index 19e56ff..8b0e709 100644
+--- a/libraries/AP_Camera/AP_Camera_Mount.h
++++ b/libraries/AP_Camera/AP_Camera_Mount.h
+@@ -75,7 +75,7 @@ public:
+     void send_camera_thermal_range(mavlink_channel_t chan) const override;
+ #endif
+ 
+-#if AP_CAMERA_SCRIPTING_ENABLED
++#if AP_CAMERA_CHANGE_SETTING_ENABLED
+     // change camera settings not normally used by autopilot
+     bool change_setting(CameraSetting setting, float value) override;
+ #endif
+diff --git a/libraries/AP_Camera/AP_Camera_config.h b/libraries/AP_Camera/AP_Camera_config.h
+index 1e62b69..bf40cc0 100644
+--- a/libraries/AP_Camera/AP_Camera_config.h
++++ b/libraries/AP_Camera/AP_Camera_config.h
+@@ -63,6 +63,11 @@
+ #define AP_CAMERA_INFO_FROM_SCRIPT_ENABLED AP_CAMERA_SCRIPTING_ENABLED
+ #endif
+ 
++// change_setting() from scripting or from MAVLink (MAV_CMD_USER_1, test build)
++#ifndef AP_CAMERA_CHANGE_SETTING_ENABLED
++#define AP_CAMERA_CHANGE_SETTING_ENABLED (AP_CAMERA_SCRIPTING_ENABLED || AP_CAMERA_MOUNT_ENABLED)
++#endif
++
+ #ifndef AP_CAMERA_RUNCAM_ENABLED
+ #define AP_CAMERA_RUNCAM_ENABLED AP_CAMERA_BACKEND_DEFAULT_ENABLED && HAL_RUNCAM_ENABLED
+ #endif
+diff --git a/libraries/AP_Camera/AP_Camera_shareddefs.h b/libraries/AP_Camera/AP_Camera_shareddefs.h
+index 7579878..c2a4f42 100644
+--- a/libraries/AP_Camera/AP_Camera_shareddefs.h
++++ b/libraries/AP_Camera/AP_Camera_shareddefs.h
+@@ -41,4 +41,5 @@ enum class CameraSetting {
+     THERMAL_PALETTE = 0,    // set thermal palette
+     THERMAL_GAIN = 1,       // set thermal gain, value of 0:low gain, 1:high gain
+     THERMAL_RAW_DATA = 2,   // enable/disable thermal raw data
++    RECORDING_RESOLUTION = 3, // set the recording resolution by its height: 720, 1080, 1440 or 2160
+ };
+diff --git a/libraries/AP_Mount/AP_Mount_Siyi.cpp b/libraries/AP_Mount/AP_Mount_Siyi.cpp
+index 26d1ea4..364cc92 100644
+--- a/libraries/AP_Mount/AP_Mount_Siyi.cpp
++++ b/libraries/AP_Mount/AP_Mount_Siyi.cpp
+@@ -62,6 +62,11 @@ void AP_Mount_Siyi::update()
+             return;
+         } else {
+             request_configuration();
++            // learn the recording resolution once (zoom is unavailable in 4K), and keep asking
++            // while a resolution change is waiting for the camera's current settings
++            if ((!_encoding.known || _encoding.target_height != 0) && _encoding.requests < 10) {
++                request_recording_encoding();
++            }
+         }
+ 
+ #if AP_RTC_ENABLED
+@@ -504,6 +509,53 @@ void AP_Mount_Siyi::process_packet()
+     }
+ #endif
+ 
++    case SiyiCommandId::ACQUIRE_ENCODING_PARAMS: {
++        // stream type, encoding type, width (u16), height (u16), bitrate kbps (u16), frame rate
++        if (_parsed_msg.data_bytes_received < 8) {
++            break;
++        }
++        if (_msg_buff[_msg_buff_data_start] != 0) {
++            // not the recording stream
++            break;
++        }
++        _encoding.enc_type = _msg_buff[_msg_buff_data_start+1];
++        _encoding.width = UINT16_VALUE(_msg_buff[_msg_buff_data_start+3], _msg_buff[_msg_buff_data_start+2]);
++        _encoding.height = UINT16_VALUE(_msg_buff[_msg_buff_data_start+5], _msg_buff[_msg_buff_data_start+4]);
++        _encoding.bitrate_kbps = UINT16_VALUE(_msg_buff[_msg_buff_data_start+7], _msg_buff[_msg_buff_data_start+6]);
++        _encoding.requests = 0;
++        if (!_encoding.known) {
++            _encoding.known = true;
++            GCS_SEND_TEXT(MAV_SEVERITY_INFO, "Siyi: recording %ux%u", (unsigned)_encoding.width, (unsigned)_encoding.height);
++        }
++        if (_encoding.target_height != 0) {
++            const uint16_t target = _encoding.target_height;
++            if (target == _encoding.height) {
++                _encoding.target_height = 0;
++                GCS_SEND_TEXT(MAV_SEVERITY_INFO, "Siyi: recording %up", (unsigned)target);
++            } else {
++                set_recording_resolution(target);
++            }
++        }
++        break;
++    }
++
++    case SiyiCommandId::SET_ENCODING_PARAMS: {
++        // stream type, success (1) or failure (0)
++        if (_parsed_msg.data_bytes_received < 2 || _msg_buff[_msg_buff_data_start] != 0) {
++            break;
++        }
++        const bool ok = _msg_buff[_msg_buff_data_start+1] != 0;
++        if (!ok) {
++            GCS_SEND_TEXT(MAV_SEVERITY_WARNING, "Siyi: %up recording refused", (unsigned)_encoding.target_height);
++            _encoding.target_height = 0;
++        } else {
++            // read it back: the reply to that confirms the new resolution
++            _encoding.requests = 0;
++            request_recording_encoding();
++        }
++        break;
++    }
++
+     case SiyiCommandId::READ_RANGEFINDER: {
+         _rangefinder_dist_m = UINT16_VALUE(_msg_buff[_msg_buff_data_start+1], _msg_buff[_msg_buff_data_start]);
+         _last_rangefinder_dist_ms = AP_HAL::millis();
+@@ -794,6 +846,15 @@ float AP_Mount_Siyi::get_zoom_mult_max() const
+ // set zoom specified as a rate or percentage
+ bool AP_Mount_Siyi::set_zoom(ZoomType zoom_type, float zoom_value)
+ {
++    // the A8's digital zoom does nothing while it records in 4K: say so instead of failing silently
++    if (_encoding.known && _encoding.height >= 2160 && !is_zero(zoom_value)) {
++        const uint32_t now_ms = AP_HAL::millis();
++        if (now_ms - _encoding.last_zoom_warn_ms > 5000) {
++            _encoding.last_zoom_warn_ms = now_ms;
++            GCS_SEND_TEXT(MAV_SEVERITY_WARNING, "Siyi: zoom unavailable in 4K");
++        }
++    }
++
+     switch (zoom_type) {
+     case ZoomType::RATE:
+         if (send_zoom_rate(zoom_value)) {
+@@ -1098,12 +1159,68 @@ bool AP_Mount_Siyi::change_setting(CameraSetting setting, float value)
+         return send_1byte_packet(SiyiCommandId::SET_THERMAL_GAIN, (uint8_t)value);
+     case CameraSetting::THERMAL_RAW_DATA:
+         return send_1byte_packet(SiyiCommandId::SET_THERMAL_RAW_DATA, (uint8_t)value);
++    case CameraSetting::RECORDING_RESOLUTION: {
++        const uint16_t height = (uint16_t)value;
++        if (height != 720 && height != 1080 && height != 1440 && height != 2160) {
++            return false;
++        }
++        _encoding.target_height = height;
++        _encoding.requests = 0;
++        if (_encoding.known) {
++            // keep the encoding type and bitrate the camera already uses
++            return set_recording_resolution(height);
++        }
++        // the camera's current settings are needed first; the reply sends the change
++        request_recording_encoding();
++        return true;
++    }
+     }
+ 
+     // invalid setting so return false
+     return false;
+ }
+ 
++// ask the camera for its recording stream settings (stream type 0)
++void AP_Mount_Siyi::request_recording_encoding()
++{
++    if (send_1byte_packet(SiyiCommandId::ACQUIRE_ENCODING_PARAMS, 0)) {
++        _encoding.requests++;
++        _encoding.last_request_ms = AP_HAL::millis();
++    }
++}
++
++// set the recording stream resolution, keeping the encoding type and bitrate
++bool AP_Mount_Siyi::set_recording_resolution(uint16_t height)
++{
++    uint16_t width;
++    switch (height) {
++    case 720:
++        width = 1280;
++        break;
++    case 1080:
++        width = 1920;
++        break;
++    case 1440:
++        width = 2560;
++        break;
++    case 2160:
++        width = 4096;       // A8 mini spec: 4K is 4096 x 2160
++        break;
++    default:
++        return false;
++    }
++    const uint8_t enc_type = (_encoding.enc_type == 1 || _encoding.enc_type == 2) ? _encoding.enc_type : 1;
++    const uint8_t data[] {
++        0,                                  // recording stream
++        enc_type,
++        LOWBYTE(width), HIGHBYTE(width),
++        LOWBYTE(height), HIGHBYTE(height),
++        LOWBYTE(_encoding.bitrate_kbps), HIGHBYTE(_encoding.bitrate_kbps),
++        0,                                  // reserved
++    };
++    return send_packet(SiyiCommandId::SET_ENCODING_PARAMS, data, ARRAY_SIZE(data));
++}
++
+ // get model name string. returns "Unknown" if hardware model is not yet known
+ const char* AP_Mount_Siyi::get_model_name() const
+ {
+diff --git a/libraries/AP_Mount/AP_Mount_Siyi.h b/libraries/AP_Mount/AP_Mount_Siyi.h
+index dc45c4b..6ed3f62 100644
+--- a/libraries/AP_Mount/AP_Mount_Siyi.h
++++ b/libraries/AP_Mount/AP_Mount_Siyi.h
+@@ -133,6 +133,8 @@ private:
+         GET_TEMP_FULL_IMAGE = 0x14,
+         READ_RANGEFINDER = 0x15,
+         SET_THERMAL_PALETTE = 0x1B,
++        ACQUIRE_ENCODING_PARAMS = 0x20,
++        SET_ENCODING_PARAMS = 0x21,
+         EXTERNAL_ATTITUDE = 0x22,
+         SET_TIME = 0x30,
+         SET_THERMAL_RAW_DATA = 0x34,
+@@ -384,6 +386,21 @@ private:
+ 
+     // count of SET_TIME packets, we send 5 times to cope with packet loss
+     uint8_t sent_time_count;
++
++    // recording stream encoding (SIYI 0x20 / 0x21)
++    struct {
++        bool known;                 // true once the camera has reported its recording stream settings
++        uint8_t enc_type;           // 1: H264, 2: H265
++        uint16_t width;
++        uint16_t height;
++        uint16_t bitrate_kbps;
++        uint16_t target_height;     // resolution asked for by change_setting (0 = none pending)
++        uint8_t requests;           // requests sent since the last reply
++        uint32_t last_request_ms;
++        uint32_t last_zoom_warn_ms; // last "zoom unavailable in 4K" message
++    } _encoding;
++    void request_recording_encoding();
++    bool set_recording_resolution(uint16_t height);
+ };
+ 
+ #endif // HAL_MOUNT_SIYI_ENABLED
+diff --git a/libraries/GCS_MAVLink/GCS_Common.cpp b/libraries/GCS_MAVLink/GCS_Common.cpp
+index da5d47e..88c2417 100644
+--- a/libraries/GCS_MAVLink/GCS_Common.cpp
++++ b/libraries/GCS_MAVLink/GCS_Common.cpp
+@@ -5736,6 +5736,7 @@ MAV_RESULT GCS_MAVLINK::handle_command_int_packet(const mavlink_command_int_t &p
+     case MAV_CMD_CAMERA_STOP_TRACKING:
+     case MAV_CMD_VIDEO_START_CAPTURE:
+     case MAV_CMD_VIDEO_STOP_CAPTURE:
++    case MAV_CMD_USER_1:            // test build: change camera setting (see AP_Camera::handle_command)
+         return handle_command_camera(packet);
+ #endif
+ 
+-- 
+2.43.0
+
