@@ -6207,8 +6207,9 @@ class TestSoloWebUtility(unittest.TestCase):
         self.assertNotIn('"/log/hdmi_osd.disable"', helper)
 
         # settings file round trip and limits
-        s = cm._osd_parse_settings("enabled=0\nopacity=5\nsize=large\nunits=imperial\njunk\n")
-        self.assertEqual(s, {"enabled": False, "opacity": 10, "size": "large", "units": "imperial"})
+        s = cm._osd_parse_settings("enabled=0\nopacity=5\nsize=large\nunits=imperial\njunk\nmessages=0\nmsg_secs=99\n")
+        self.assertEqual(s, {"enabled": False, "opacity": 10, "size": "large", "units": "imperial",
+                             "messages": False, "msg_secs": 60})
         self.assertEqual(cm._osd_parse_settings(cm._osd_settings_text(s)), s)
         self.assertEqual(cm._osd_parse_settings("size=huge\nopacity=x"), cm.OSD_DEFAULTS)
 
@@ -6237,7 +6238,8 @@ class TestSoloWebUtility(unittest.TestCase):
 
             replies.clear()
             replies["settings.conf"] = "SAVED\n"
-            res = cm.hdmi_osd_set({"enabled": True, "opacity": 55, "size": "large", "units": "imperial"})
+            res = cm.hdmi_osd_set({"enabled": True, "opacity": 55, "size": "large", "units": "imperial",
+                                   "messages": True, "msg_secs": 15})
             self.assertTrue(res["success"])
             cmd = calls[-1]
             self.assertIn("/log/hdmi_osd/settings.conf.tmp", cmd)
@@ -6246,9 +6248,9 @@ class TestSoloWebUtility(unittest.TestCase):
             import base64
             b64 = [w for w in cmd.split() if len(w) > 20 and w.endswith("=")][0]
             self.assertEqual(base64.b64decode(b64).decode("ascii"),
-                             "enabled=1\nopacity=55\nsize=large\nunits=imperial\n")
+                             "enabled=1\nopacity=55\nsize=large\nunits=imperial\nmessages=1\nmsg_secs=15\n")
             n = len(calls)
-            for bad in ({"size": "huge"}, {"opacity": "x"}, {"units": "nautical"}):
+            for bad in ({"size": "huge"}, {"opacity": "x"}, {"units": "nautical"}, {"msg_secs": "x"}):
                 r = cm.hdmi_osd_set(bad)
                 self.assertFalse(r["success"])
                 self.assertTrue(r["message"])          # app.js shows "message"
@@ -6268,6 +6270,7 @@ class TestSoloWebUtility(unittest.TestCase):
             html = open(os.path.join(BASE_DIR, page)).read()
             ctrl = html[html.index('id="tab-controller"'):html.index("TAB 5: COCKPIT")]
             for i in ("osdCard", "osdStatusBadge", "chkOsdEnabled", "rangeOsdOpacity", "osdOpacityValue",
+                      "chkOsdMessages", "selOsdMsgSecs",
                       "osdInfo", "btnOsdRefresh", "btnOsdInstall", "btnOsdRemove"):
                 self.assertIn('id="%s"' % i, ctrl, "%s %s" % (page, i))
                 self.assertEqual(html.count('id="%s"' % i), 1)

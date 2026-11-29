@@ -389,7 +389,9 @@ OSD_SETTINGS = OSD_DIR + "/settings.conf"
 OSD_CABLE = "/sys/devices/soc0/soc.1/20e0000.hdmi_video/cable_state"
 OSD_SIZES = ("small", "medium", "large")
 OSD_UNITS = ("metric", "imperial")
-OSD_DEFAULTS = {"enabled": True, "opacity": 65, "size": "medium", "units": "metric"}
+OSD_DEFAULTS = {"enabled": True, "opacity": 65, "size": "medium", "units": "metric",
+                "messages": True, "msg_secs": 8}
+OSD_MSG_SECS = (3, 60)   # how long an autopilot message stays on the messages bar
 
 
 def _osd_ssh(cmd, timeout=20):
@@ -422,12 +424,20 @@ def _osd_parse_settings(text):
             s["size"] = v
         elif k == "units" and v in OSD_UNITS:
             s["units"] = v
+        elif k == "messages":
+            s["messages"] = v not in ("0", "")
+        elif k == "msg_secs":
+            try:
+                s["msg_secs"] = max(OSD_MSG_SECS[0], min(OSD_MSG_SECS[1], int(v)))
+            except ValueError:
+                pass
     return s
 
 
 def _osd_settings_text(s):
-    return "enabled=%d\nopacity=%d\nsize=%s\nunits=%s\n" % (
-        1 if s["enabled"] else 0, s["opacity"], s["size"], s["units"])
+    return "enabled=%d\nopacity=%d\nsize=%s\nunits=%s\nmessages=%d\nmsg_secs=%d\n" % (
+        1 if s["enabled"] else 0, s["opacity"], s["size"], s["units"],
+        1 if s["messages"] else 0, s["msg_secs"])
 
 
 def _osd_err(msg):
@@ -472,7 +482,8 @@ def hdmi_osd_status():
 
 
 def hdmi_osd_set(settings):
-    """Write the live settings (enabled, opacity 10-100, size, units). Applies within a second."""
+    """Write the live settings (enabled, opacity 10-100, size, units, messages, msg_secs).
+    Applies within a second."""
     s = dict(OSD_DEFAULTS)
     settings = settings or {}
     if "enabled" in settings:
@@ -488,6 +499,13 @@ def hdmi_osd_set(settings):
     if settings.get("units", s["units"]) not in OSD_UNITS:
         return _osd_err("Units must be metric or imperial.")
     s["units"] = settings.get("units", s["units"])
+    if "messages" in settings:
+        s["messages"] = bool(settings["messages"])
+    try:
+        if "msg_secs" in settings:
+            s["msg_secs"] = max(OSD_MSG_SECS[0], min(OSD_MSG_SECS[1], int(settings["msg_secs"])))
+    except (TypeError, ValueError):
+        return _osd_err("Message time must be a number of seconds.")
     if not check_ssh_reachability(CONTROLLER_IP, 22, timeout=1.5):
         return _osd_err("The controller is not reachable (is it on and paired?).")
     import wifi_mgr

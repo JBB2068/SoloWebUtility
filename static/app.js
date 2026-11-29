@@ -2848,7 +2848,7 @@ function setUploadProgressVisible(visible) {
 
     function osdRender(d) {
         osdState = d;
-        var s = d.settings || { enabled: true, opacity: 65, size: 'medium', units: 'metric' };
+        var s = d.settings || { enabled: true, opacity: 65, size: 'medium', units: 'metric', messages: true, msg_secs: 8 };
         var usable = !!(d.reachable && d.installed) && !osdBusy;
         if (!d.reachable) {
             osdSetBadge('⚪ Controller not reachable', 'badge-warning');
@@ -2868,6 +2868,16 @@ function setUploadProgressVisible(visible) {
         if (rng) { rng.value = s.opacity; rng.disabled = !usable; }
         var ov = el('osdOpacityValue');
         if (ov) { ov.textContent = s.opacity + '%'; }
+        var cm = el('chkOsdMessages');
+        if (cm) { cm.checked = s.messages !== false; cm.disabled = !usable; }
+        var sm = el('selOsdMsgSecs');
+        if (sm) {
+            var secs = String(s.msg_secs || 8);
+            if (!sm.querySelector('option[value="' + secs + '"]')) {
+                var o = document.createElement('option'); o.value = secs; o.textContent = secs + ' s'; sm.appendChild(o);
+            }
+            sm.value = secs; sm.disabled = !usable || s.messages === false;
+        }
         osdMarkGroup('data-osd-size', s.size);
         osdMarkGroup('data-osd-units', s.units);
         document.querySelectorAll('[data-osd-size],[data-osd-units]').forEach(function (b) { b.disabled = !usable; });
@@ -2951,6 +2961,10 @@ function setUploadProgressVisible(visible) {
         document.querySelectorAll('[data-osd-units]').forEach(function (b) {
             b.addEventListener('click', function () { osdSave({ units: b.getAttribute('data-osd-units') }); });
         });
+        var cm = el('chkOsdMessages');
+        if (cm) { cm.addEventListener('change', function () { osdSave({ messages: cm.checked }); }); }
+        var sm = el('selOsdMsgSecs');
+        if (sm) { sm.addEventListener('change', function () { osdSave({ msg_secs: parseInt(sm.value, 10) }); }); }
         var br = el('btnOsdRefresh');
         if (br) { br.addEventListener('click', osdRefresh); }
         var bi = el('btnOsdInstall');

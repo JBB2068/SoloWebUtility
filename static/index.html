@@ -1209,6 +1209,25 @@
                             </div>
                         </div>
 
+                        <div class="toggle-card" style="margin-bottom: 12px; gap: 12px; flex-wrap: wrap;">
+                            <div class="toggle-info">
+                                <span class="toggle-title">Messages bar</span>
+                                <span class="toggle-desc">Shows the newest autopilot message, scrolls it if long, then hides it.</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <select class="form-input" id="selOsdMsgSecs" style="width: auto; padding: 4px 8px;" aria-label="How long each message stays" title="How long each message stays on screen">
+                                    <option value="5">5 s</option>
+                                    <option value="8">8 s</option>
+                                    <option value="15">15 s</option>
+                                    <option value="30">30 s</option>
+                                </select>
+                                <label class="switch">
+                                    <input type="checkbox" id="chkOsdMessages">
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                        </div>
+
                         <p class="card-desc" id="osdInfo" style="margin-bottom: 8px;"></p>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                             <button type="button" class="btn btn-secondary btn-sm" id="btnOsdRefresh" title="Read the overlay state from the controller">🔄 Refresh</button>
