@@ -1,10 +1,21 @@
-From 6a06a2b4415ffc4fd51c42d864b61c576e0a842a Mon Sep 17 00:00:00 2001
+From 19266576d08161aa3f0b2ef4f0b82045f50f05f8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 26 Nov 2026 17:23:05 +0000
-Subject: [PATCH] AP_Mount: Siyi recording resolution
- (CameraSetting::RECORDING_RESOLUTION, MAV_CMD_USER_1 test command)
+Date: Thu, 26 Nov 2026 22:33:54 +0000
+Subject: [PATCH] AP_Mount, AP_Camera, RC_Channel: camera recording resolution
+ (Solo test build)
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+A generic recording-resolution hook so any camera gimbal backend can add it:
+- CameraSetting::RECORDING_RESOLUTION (3), value = picture height
+  (720, 1080, 1440, 2160). AP_Mount::change_setting checks the height and calls
+  AP_Mount_Backend::set_recording_resolution(); backends that can't, say no.
+- AP_Mount_Backend reports for every camera the same way:
+  "MountN: recording WxH" (first known), "MountN: recording Hp" (changed),
+  "MountN: Hp refused".
+- SIYI is the first backend: SDK 0x20 / 0x21 on the recording stream, keeping
+  the encoder and bitrate; warns that zoom is off in 4K.
+- Ways in: MAV_CMD_USER_1 (31010) param1 = setting, param2 = value,
+  param3 = camera (0 = primary); RCx_OPTION 240 "Camera Resolution"
+  (test-build number; low 1080p, middle 2K, high 4K; acts only when moved).
 ---
  libraries/AP_Camera/AP_Camera.cpp          |  25 ++++-
  libraries/AP_Camera/AP_Camera.h            |   2 +
@@ -13,10 +24,15 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  libraries/AP_Camera/AP_Camera_Mount.h      |   2 +-
  libraries/AP_Camera/AP_Camera_config.h     |   5 +
  libraries/AP_Camera/AP_Camera_shareddefs.h |   1 +
- libraries/AP_Mount/AP_Mount_Siyi.cpp       | 117 +++++++++++++++++++++
- libraries/AP_Mount/AP_Mount_Siyi.h         |  17 +++
+ libraries/AP_Mount/AP_Mount.cpp            |   8 ++
+ libraries/AP_Mount/AP_Mount_Backend.cpp    |  21 ++++
+ libraries/AP_Mount/AP_Mount_Backend.h      |  14 +++
+ libraries/AP_Mount/AP_Mount_Siyi.cpp       | 121 +++++++++++++++++++++
+ libraries/AP_Mount/AP_Mount_Siyi.h         |  20 ++++
  libraries/GCS_MAVLink/GCS_Common.cpp       |   1 +
- 10 files changed, 170 insertions(+), 4 deletions(-)
+ libraries/RC_Channel/RC_Channel.cpp        |  39 +++++++
+ libraries/RC_Channel/RC_Channel.h          |   6 +
+ 15 files changed, 265 insertions(+), 4 deletions(-)
 
 diff --git a/libraries/AP_Camera/AP_Camera.cpp b/libraries/AP_Camera/AP_Camera.cpp
 index 06a903d..30ffab2 100644
@@ -149,8 +165,89 @@ index 7579878..c2a4f42 100644
      THERMAL_RAW_DATA = 2,   // enable/disable thermal raw data
 +    RECORDING_RESOLUTION = 3, // set the recording resolution by its height: 720, 1080, 1440 or 2160
  };
+diff --git a/libraries/AP_Mount/AP_Mount.cpp b/libraries/AP_Mount/AP_Mount.cpp
+index cf411cd..523950b 100644
+--- a/libraries/AP_Mount/AP_Mount.cpp
++++ b/libraries/AP_Mount/AP_Mount.cpp
+@@ -954,6 +954,14 @@ bool AP_Mount::change_setting(uint8_t instance, CameraSetting setting, float val
+     if (backend == nullptr) {
+         return false;
+     }
++    if (setting == CameraSetting::RECORDING_RESOLUTION) {
++        // the same for every camera: a backend only says whether it can do it
++        const uint16_t height = (uint16_t)value;
++        if (!AP_Mount_Backend::valid_recording_height(height)) {
++            return false;
++        }
++        return backend->set_recording_resolution(height);
++    }
+     return backend->change_setting(setting, value);
+ }
+ 
+diff --git a/libraries/AP_Mount/AP_Mount_Backend.cpp b/libraries/AP_Mount/AP_Mount_Backend.cpp
+index 3291022..dc5bdeb 100644
+--- a/libraries/AP_Mount/AP_Mount_Backend.cpp
++++ b/libraries/AP_Mount/AP_Mount_Backend.cpp
+@@ -1361,4 +1361,25 @@ void AP_Mount_Backend::send_warning_to_GCS(const char* warning_str)
+     _last_warning_ms = now_ms;
+ }
+ 
++// recording resolution heights any backend may be asked for
++bool AP_Mount_Backend::valid_recording_height(uint16_t height)
++{
++    return height == 720 || height == 1080 || height == 1440 || height == 2160;
++}
++
++void AP_Mount_Backend::report_recording_resolution(uint16_t width, uint16_t height) const
++{
++    GCS_SEND_TEXT(MAV_SEVERITY_INFO, "Mount%u: recording %ux%u", (unsigned)(_instance + 1), (unsigned)width, (unsigned)height);
++}
++
++void AP_Mount_Backend::report_recording_resolution_changed(uint16_t height) const
++{
++    GCS_SEND_TEXT(MAV_SEVERITY_INFO, "Mount%u: recording %up", (unsigned)(_instance + 1), (unsigned)height);
++}
++
++void AP_Mount_Backend::report_recording_resolution_refused(uint16_t height) const
++{
++    GCS_SEND_TEXT(MAV_SEVERITY_WARNING, "Mount%u: %up refused", (unsigned)(_instance + 1), (unsigned)height);
++}
++
+ #endif // HAL_MOUNT_ENABLED
+diff --git a/libraries/AP_Mount/AP_Mount_Backend.h b/libraries/AP_Mount/AP_Mount_Backend.h
+index 52b7f26..019d24e 100644
+--- a/libraries/AP_Mount/AP_Mount_Backend.h
++++ b/libraries/AP_Mount/AP_Mount_Backend.h
+@@ -221,6 +221,13 @@ public:
+     // change camera settings not normally used by autopilot
+     virtual bool change_setting(CameraSetting setting, float value) { return false; }
+ 
++    // recording resolution (CameraSetting::RECORDING_RESOLUTION), by the picture's height:
++    // 720, 1080, 1440 (2K) or 2160 (4K). AP_Mount checks the height first. A camera backend
++    // that can change it overrides this, returns true once the request is sent, and calls
++    // report_recording_resolution() when the camera says what it records in. Others say no.
++    virtual bool set_recording_resolution(uint16_t height) { return false; }
++    static bool valid_recording_height(uint16_t height);
++
+ #if AP_MOUNT_POI_TO_LATLONALT_ENABLED
+     // get poi information.  Returns true on success and fills in gimbal attitude, location and poi location
+     bool get_poi(uint8_t instance, Quaternion &quat, Location &loc, Location &poi_loc);
+@@ -388,6 +395,13 @@ protected:
+     AP_Mount_Params &_params; // parameters for this backend
+     uint8_t     _instance;  // this instance's number
+ 
++    // the same messages for every camera, so a ground station can follow them:
++    // "Mount1: recording 1920x1080" when first known, "Mount1: recording 1080p" after a change,
++    // "Mount1: 2160p refused" when the camera won't take it
++    void report_recording_resolution(uint16_t width, uint16_t height) const;
++    void report_recording_resolution_changed(uint16_t height) const;
++    void report_recording_resolution_refused(uint16_t height) const;
++
+     MAV_MOUNT_MODE  _mode;          // current mode (see MAV_MOUNT_MODE enum)
+ 
+     // structure for MAVLink Targeting angle and rate targets
 diff --git a/libraries/AP_Mount/AP_Mount_Siyi.cpp b/libraries/AP_Mount/AP_Mount_Siyi.cpp
-index 26d1ea4..364cc92 100644
+index 26d1ea4..b624b1e 100644
 --- a/libraries/AP_Mount/AP_Mount_Siyi.cpp
 +++ b/libraries/AP_Mount/AP_Mount_Siyi.cpp
 @@ -62,6 +62,11 @@ void AP_Mount_Siyi::update()
@@ -185,15 +282,15 @@ index 26d1ea4..364cc92 100644
 +        _encoding.requests = 0;
 +        if (!_encoding.known) {
 +            _encoding.known = true;
-+            GCS_SEND_TEXT(MAV_SEVERITY_INFO, "Siyi: recording %ux%u", (unsigned)_encoding.width, (unsigned)_encoding.height);
++            report_recording_resolution(_encoding.width, _encoding.height);
 +        }
 +        if (_encoding.target_height != 0) {
 +            const uint16_t target = _encoding.target_height;
 +            if (target == _encoding.height) {
 +                _encoding.target_height = 0;
-+                GCS_SEND_TEXT(MAV_SEVERITY_INFO, "Siyi: recording %up", (unsigned)target);
++                report_recording_resolution_changed(target);
 +            } else {
-+                set_recording_resolution(target);
++                send_recording_resolution(target);
 +            }
 +        }
 +        break;
@@ -206,7 +303,7 @@ index 26d1ea4..364cc92 100644
 +        }
 +        const bool ok = _msg_buff[_msg_buff_data_start+1] != 0;
 +        if (!ok) {
-+            GCS_SEND_TEXT(MAV_SEVERITY_WARNING, "Siyi: %up recording refused", (unsigned)_encoding.target_height);
++            report_recording_resolution_refused(_encoding.target_height);
 +            _encoding.target_height = 0;
 +        } else {
 +            // read it back: the reply to that confirms the new resolution
@@ -235,25 +332,12 @@ index 26d1ea4..364cc92 100644
      switch (zoom_type) {
      case ZoomType::RATE:
          if (send_zoom_rate(zoom_value)) {
-@@ -1098,12 +1159,68 @@ bool AP_Mount_Siyi::change_setting(CameraSetting setting, float value)
+@@ -1098,12 +1159,72 @@ bool AP_Mount_Siyi::change_setting(CameraSetting setting, float value)
          return send_1byte_packet(SiyiCommandId::SET_THERMAL_GAIN, (uint8_t)value);
      case CameraSetting::THERMAL_RAW_DATA:
          return send_1byte_packet(SiyiCommandId::SET_THERMAL_RAW_DATA, (uint8_t)value);
-+    case CameraSetting::RECORDING_RESOLUTION: {
-+        const uint16_t height = (uint16_t)value;
-+        if (height != 720 && height != 1080 && height != 1440 && height != 2160) {
-+            return false;
-+        }
-+        _encoding.target_height = height;
-+        _encoding.requests = 0;
-+        if (_encoding.known) {
-+            // keep the encoding type and bitrate the camera already uses
-+            return set_recording_resolution(height);
-+        }
-+        // the camera's current settings are needed first; the reply sends the change
-+        request_recording_encoding();
-+        return true;
-+    }
++    case CameraSetting::RECORDING_RESOLUTION:
++        return set_recording_resolution((uint16_t)value);
      }
  
      // invalid setting so return false
@@ -269,8 +353,25 @@ index 26d1ea4..364cc92 100644
 +    }
 +}
 +
-+// set the recording stream resolution, keeping the encoding type and bitrate
++// recording resolution by its height (AP_Mount_Backend hook)
 +bool AP_Mount_Siyi::set_recording_resolution(uint16_t height)
++{
++    if (!valid_recording_height(height)) {
++        return false;
++    }
++    _encoding.target_height = height;
++    _encoding.requests = 0;
++    if (_encoding.known) {
++        // keep the encoding type and bitrate the camera already uses
++        return send_recording_resolution(height);
++    }
++    // the camera's current settings are needed first; the reply sends the change
++    request_recording_encoding();
++    return true;
++}
++
++// send the recording stream resolution, keeping the encoding type and bitrate
++bool AP_Mount_Siyi::send_recording_resolution(uint16_t height)
 +{
 +    uint16_t width;
 +    switch (height) {
@@ -305,10 +406,20 @@ index 26d1ea4..364cc92 100644
  const char* AP_Mount_Siyi::get_model_name() const
  {
 diff --git a/libraries/AP_Mount/AP_Mount_Siyi.h b/libraries/AP_Mount/AP_Mount_Siyi.h
-index dc45c4b..6ed3f62 100644
+index dc45c4b..95a526a 100644
 --- a/libraries/AP_Mount/AP_Mount_Siyi.h
 +++ b/libraries/AP_Mount/AP_Mount_Siyi.h
-@@ -133,6 +133,8 @@ private:
+@@ -95,6 +95,9 @@ public:
+     // THERMAL_RAW_DATA: 0:Disable Raw Data (30fps), 1:Enable Raw Data (25fps)
+     bool change_setting(CameraSetting setting, float value) override;
+ 
++    // recording resolution (SIYI 0x20 / 0x21), see AP_Mount_Backend
++    bool set_recording_resolution(uint16_t height) override;
++
+     //
+     // rangefinder
+     //
+@@ -133,6 +136,8 @@ private:
          GET_TEMP_FULL_IMAGE = 0x14,
          READ_RANGEFINDER = 0x15,
          SET_THERMAL_PALETTE = 0x1B,
@@ -317,7 +428,7 @@ index dc45c4b..6ed3f62 100644
          EXTERNAL_ATTITUDE = 0x22,
          SET_TIME = 0x30,
          SET_THERMAL_RAW_DATA = 0x34,
-@@ -384,6 +386,21 @@ private:
+@@ -384,6 +389,21 @@ private:
  
      // count of SET_TIME packets, we send 5 times to cope with packet loss
      uint8_t sent_time_count;
@@ -335,7 +446,7 @@ index dc45c4b..6ed3f62 100644
 +        uint32_t last_zoom_warn_ms; // last "zoom unavailable in 4K" message
 +    } _encoding;
 +    void request_recording_encoding();
-+    bool set_recording_resolution(uint16_t height);
++    bool send_recording_resolution(uint16_t height);
  };
  
  #endif // HAL_MOUNT_SIYI_ENABLED
@@ -351,6 +462,108 @@ index da5d47e..88c2417 100644
          return handle_command_camera(packet);
  #endif
  
+diff --git a/libraries/RC_Channel/RC_Channel.cpp b/libraries/RC_Channel/RC_Channel.cpp
+index 77592d2..4ce0d8e 100644
+--- a/libraries/RC_Channel/RC_Channel.cpp
++++ b/libraries/RC_Channel/RC_Channel.cpp
+@@ -241,6 +241,7 @@ const AP_Param::GroupInfo RC_Channel::var_info[] = {
+     // @Values{Plane}: 173:Plane AUTO Mode Landing Abort
+     // @Values{Copter, Rover, Plane, Blimp, Sub}: 174:Camera Image Tracking
+     // @Values{Copter, Rover, Plane, Blimp, Sub}: 175:Camera Lens
++    // @Values{Copter}: 240:Camera Resolution (Solo test build)
+     // @Values{Plane}: 176:Quadplane Fwd Throttle Override enable
+     // @Values{Copter, Rover, Plane, Blimp, Sub}: 177:Mount LRF enable
+     // @Values{Copter}: 178:FlightMode Pause/Resume
+@@ -756,6 +757,10 @@ void RC_Channel::init_aux_function(const AUX_FUNC ch_option, const AuxSwitchPos
+ #if AP_CAMERA_ENABLED
+     case AUX_FUNC::CAMERA_IMAGE_TRACKING:
+ #endif
++#if AP_CAMERA_ENABLED && AP_CAMERA_CHANGE_SETTING_ENABLED
++    // acts only when moved: a reboot must not undo a resolution picked another way
++    case AUX_FUNC::CAMERA_RESOLUTION:
++#endif
+ #if HAL_MOUNT_ENABLED
+     case AUX_FUNC::MOUNT_LRF_ENABLE:
+ #endif
+@@ -938,6 +943,9 @@ const RC_Channel::LookupTable RC_Channel::lookuptable[] = {
+     { AUX_FUNC::CAMERA_IMAGE_TRACKING, "Camera Image Tracking"},
+     { AUX_FUNC::CAMERA_LENS, "Camera Lens"},
+ #endif
++#if AP_CAMERA_ENABLED && AP_CAMERA_CHANGE_SETTING_ENABLED
++    { AUX_FUNC::CAMERA_RESOLUTION, "Camera Resolution"},
++#endif
+ #if HAL_MOUNT_ENABLED
+     { AUX_FUNC::MOUNT_LRF_ENABLE, "Mount LRF Enable"},
+ #endif
+@@ -1215,6 +1223,32 @@ bool RC_Channel::do_aux_function_camera_lens(const AuxSwitchPos ch_flag)
+     return false;
+ #endif // AP_CAMERA_SET_CAMERA_SOURCE_ENABLED
+ }
++
++bool RC_Channel::do_aux_function_camera_resolution(const AuxSwitchPos ch_flag)
++{
++#if AP_CAMERA_CHANGE_SETTING_ENABLED
++    AP_Camera *camera = AP::camera();
++    if (camera == nullptr) {
++        return false;
++    }
++    // low = 1080p, middle = 2K, high = 4K (recording height), on the first camera
++    float height = 1080;
++    switch (ch_flag) {
++    case AuxSwitchPos::LOW:
++        height = 1080;
++        break;
++    case AuxSwitchPos::MIDDLE:
++        height = 1440;
++        break;
++    case AuxSwitchPos::HIGH:
++        height = 2160;
++        break;
++    }
++    return camera->change_setting(0, CameraSetting::RECORDING_RESOLUTION, height);
++#else
++    return false;
++#endif // AP_CAMERA_CHANGE_SETTING_ENABLED
++}
+ #endif // AP_CAMERA_ENABLED
+ 
+ #if AP_CAMERA_RUNCAM_ENABLED
+@@ -1784,6 +1818,11 @@ bool RC_Channel::do_aux_function(const AuxFuncTrigger &trigger)
+     case AUX_FUNC::CAMERA_LENS:
+         return do_aux_function_camera_lens(ch_flag);
+ #endif // AP_CAMERA_SET_CAMERA_SOURCE_ENABLED
++
++#if AP_CAMERA_CHANGE_SETTING_ENABLED
++    case AUX_FUNC::CAMERA_RESOLUTION:
++        return do_aux_function_camera_resolution(ch_flag);
++#endif
+ #endif // AP_CAMERA_ENABLED
+ 
+ #if HAL_MOUNT_ENABLED
+diff --git a/libraries/RC_Channel/RC_Channel.h b/libraries/RC_Channel/RC_Channel.h
+index 22f20c7..77fcc94 100644
+--- a/libraries/RC_Channel/RC_Channel.h
++++ b/libraries/RC_Channel/RC_Channel.h
+@@ -398,6 +398,11 @@ public:
+         TRANSMITTER_TUNING2 = 220, // use another transmitter knob or slider for in-flight tuning
+ #endif  // AP_RC_TRANSMITTER_TUNING_ENABLED
+ 
++#if AP_CAMERA_ENABLED && AP_CAMERA_CHANGE_SETTING_ENABLED
++        // Solo test build only, not an upstream number: camera recording resolution
++        CAMERA_RESOLUTION =  240, // low = 1080p, middle = 2K (1440p), high = 4K (2160p)
++#endif
++
+         // inputs 248-249 are reserved for the Skybrush fork at
+         // https://github.com/skybrush-io/ardupilot
+ 
+@@ -498,6 +503,7 @@ protected:
+     bool do_aux_function_camera_auto_focus(const AuxSwitchPos ch_flag);
+     bool do_aux_function_camera_image_tracking(const AuxSwitchPos ch_flag);
+     bool do_aux_function_camera_lens(const AuxSwitchPos ch_flag);
++    bool do_aux_function_camera_resolution(const AuxSwitchPos ch_flag);
+     void do_aux_function_runcam_control(const AuxSwitchPos ch_flag);
+     void do_aux_function_runcam_osd_control(const AuxSwitchPos ch_flag);
+     void do_aux_function_fence(const AuxSwitchPos ch_flag);
 -- 
 2.43.0
 
