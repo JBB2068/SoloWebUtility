@@ -61,10 +61,10 @@ def get_installer_version():
         vpath = get_local_path("version.json")
         if os.path.exists(vpath):
             with open(vpath, "r") as f:
-                return json.load(f).get("version", "1.3.0")
+                return json.load(f).get("version", "1.3.1")
     except Exception:
         pass
-    return "1.3.0"
+    return "1.3.1"
 
 
 def format_size(n):
