@@ -194,6 +194,22 @@
         }
         .section-alt { background: #0d1220; }
 
+        /* ======= HOW-TO VIDEO ======= */
+        .video-frame {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
+            aspect-ratio: 16 / 9;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #000;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+        }
+        .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+        .video-note { text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 16px; }
+
         /* ======= PREFLIGHT UPDATE SPOTLIGHT ======= */
         .spotlight-card {
             background: linear-gradient(145deg, #131b2e 0%, #0d1322 100%);
@@ -577,6 +593,7 @@
         <span>3DR SOLO <strong>WEB UTILITY</strong></span>
     </div>
     <div class="nav-links">
+        <a href="#video">▶ Video Guide</a>
         <a href="#preflight" class="highlight">⚡ Preflight Update</a>
         <a href="#features">Features</a>
         <a href="#presets">Presets</a>
@@ -603,6 +620,7 @@
             <a href="Solo Web Utility v1.3.1 Installer.exe" download="Solo Web Utility v1.3.1 Installer.exe" class="btn-hero btn-hero-warning">💾 Windows Installer (.exe)</a>
             <a href="Solo Web Utility v1.3.1 Installer.apk" download="Solo Web Utility v1.3.1 Installer.apk" class="btn-hero btn-hero-warning">📱 Android APK (.apk)</a>
             <a href="Solo Web Utility v1.3.1 (Mac).zip" download="Solo Web Utility v1.3.1 (Mac).zip" class="btn-hero btn-hero-warning">🍎 Mac Installer (.zip)</a>
+            <a href="#video" class="btn-hero btn-hero-primary">▶ Watch the 6-Minute Guide</a>
             <a href="#manual" class="btn-hero btn-hero-primary">📖 Read Manual Online</a>
             <a href="3DR_Solo_User_Manual_Updated_2026.pdf" download="3DR_Solo_User_Manual_Updated_2026.pdf" class="btn-hero btn-hero-outline">📄 Solo Drone PDF</a>
         </div>
@@ -633,6 +651,21 @@
         <div class="stat-label">Offline Self-Contained</div>
     </div>
 </div>
+
+<!-- ============ HOW-TO VIDEO ============ -->
+<section id="video">
+    <div class="section-inner" style="text-align: center;">
+        <div class="section-label">▶ Video Guide</div>
+        <h2 class="section-title">Update Your Solo and Get Flying</h2>
+        <p class="section-desc" style="margin-left: auto; margin-right: auto;">
+            A 6-minute walkthrough for every Solo owner, no technical background needed. It starts right here at open-solo.com and goes step by step through installing the utility, running the Preflight Update, pairing, and calibrating, until your Solo is ready to fly.
+        </p>
+        <div class="video-frame">
+            <iframe src="https://www.youtube-nocookie.com/embed/YOUTUBE_VIDEO_ID?rel=0" title="Solo Web Utility: update your 3DR Solo and get flying" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+        <p class="video-note">Subtitles available in English, Español, Français, Deutsch and Português. Use the CC button in the player.</p>
+    </div>
+</section>
 
 <!-- ============ PREFLIGHT UPDATE & FIRMWARE HIGHLIGHT ============ -->
 <section id="preflight" class="section-alt">
