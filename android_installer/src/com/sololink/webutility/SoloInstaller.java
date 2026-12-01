@@ -417,40 +417,39 @@ public class SoloInstaller {
     private static final Pattern APJ_VERSION =
             Pattern.compile("^arducopter_(CubeSolo|CubeGreen)_(\\d+)\\.(\\d+)\\.(\\d+)\\.apj$");
 
-    /** Clean up after earlier installs: older Cube builds of the same board, the previous/ folder (older
-     *  builds are no longer kept) and the builder's leftover .staging folder. Newer builds (made on the Solo
-     *  by the Firmware tab), browser uploads in custom/ and every other file stay. Same rule as
-     *  deploy_to_drone.py's obsolete_firmware(). */
+    /** Oldest ArduCopter build that may stay on the Solo (ArduPilot warned about the vibration failsafe in
+     *  4.7.0-4.7.2). Same rule as flash_mgr.MIN_KEPT_VERSION and deploy_to_drone.py's obsolete_firmware(). */
+    private static final long[] MIN_KEPT_VERSION = new long[]{4, 7, 3};
+
+    /** Clean up after earlier installs: Cube builds older than 4.7.3 (also in previous/, where utility
+     *  versions before 1.2.12 kept 4.7.0-4.7.2) and the builder's leftover .staging folder. previous/
+     *  (4.7.3 or newer; the Solo keeps the 3 newest itself), protected/, custom/ and every other file stay.
+     *  Same rule as deploy_to_drone.py's cleanup_firmware(). */
     private void cleanupOldFirmware(List<Entry> fwFiles) throws Exception {
         Set<String> keep = new LinkedHashSet<String>();
-        java.util.Map<String, long[]> newest = new java.util.HashMap<String, long[]>();
         for (Entry e : fwFiles) {
-            String name = e.rel.substring(e.rel.lastIndexOf('/') + 1);
-            if (!e.rel.equals("firmware/" + name)) {
-                continue;
-            }
-            keep.add(name);
-            Matcher m = APJ_VERSION.matcher(name);
-            if (m.matches()) {
-                long[] v = version(m);
-                long[] had = newest.get(m.group(1));
-                if (had == null || compare(v, had) > 0) {
-                    newest.put(m.group(1), v);
-                }
-            }
+            keep.add(e.rel.substring("firmware/".length()));
         }
-        Result ls = exec("cd " + LOG_FW_DIR + " 2>/dev/null && ls -a 2>/dev/null || true", 0);
         List<String> gone = new ArrayList<String>();
+        boolean hasPrevious = false;
+        Result ls = exec("cd " + LOG_FW_DIR + " 2>/dev/null && ls -a 2>/dev/null || true", 0);
         for (String line : ls.out.split("\n")) {
             String n = line.trim();
-            if (n.equals("previous") || n.equals(".staging")) {
+            if (n.equals(".staging")) {
                 gone.add(n);
-                continue;
+            } else if (n.equals("previous")) {
+                hasPrevious = true;
+            } else if (tooOld(n) && !keep.contains(n)) {
+                gone.add(n);
             }
-            Matcher m = APJ_VERSION.matcher(n);
-            if (m.matches() && !keep.contains(n) && newest.containsKey(m.group(1))
-                    && compare(version(m), newest.get(m.group(1))) < 0) {
-                gone.add(n);
+        }
+        if (hasPrevious) {
+            Result pls = exec("cd " + LOG_FW_DIR + "/previous 2>/dev/null && ls -a 2>/dev/null || true", 0);
+            for (String line : pls.out.split("\n")) {
+                String n = line.trim();
+                if (tooOld(n)) {
+                    gone.add("previous/" + n);
+                }
             }
         }
         if (gone.isEmpty()) {
@@ -462,6 +461,11 @@ public class SoloInstaller {
         }
         exec("cd " + LOG_FW_DIR + " && rm -rf" + args + " 2>/dev/null; true", 0);
         out.log("Removed old firmware files from " + LOG_FW_DIR + ":" + args.toString().replace("'", ""));
+    }
+
+    private static boolean tooOld(String name) {
+        Matcher m = APJ_VERSION.matcher(name);
+        return m.matches() && compare(version(m), MIN_KEPT_VERSION) < 0;
     }
 
     private static long[] version(Matcher m) {

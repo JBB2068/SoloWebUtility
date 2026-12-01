@@ -257,12 +257,14 @@ def get_latest_apj(cube_type="solo", search_dirs=None, log_fn=None):
                         continue
 
                 fp = os.path.join(d, fn)
+                ver = parse_apj_version(fn)
+                if ver != (0, 0, 0) and not firmware_version_allowed(ver):
+                    continue   # older than 4.7.3: never flashed (ArduPilot warned about 4.7.0-4.7.2)
                 if os.path.isfile(fp) and os.path.getsize(fp) > 100000:
                     real_fp = os.path.realpath(fp) if hasattr(os.path, 'realpath') else fp
                     if real_fp in seen_paths:
                         continue
                     seen_paths.add(real_fp)
-                    ver = parse_apj_version(fn)
                     # (version_tuple, file_size, file_path, filename)
                     candidates.append((ver, os.path.getsize(fp), fp, fn))
         except Exception:
@@ -302,22 +304,139 @@ find_apj_file = get_latest_apj
 
 
 # ---------------------------------------------------------------------------
-# Firmware choices: the latest build (default) and custom uploads. Older builds are no longer offered:
-# ArduPilot's developers warned about the earlier 4.7.x releases, so 4.7.3 or newer is the only stock choice.
+# Firmware choices: the latest build (default), up to 3 previous versions and custom uploads.
+# Nothing older than 4.7.3 is ever kept or offered: ArduPilot's developers warned about the
+# vibration failsafe in 4.7.0-4.7.2 (fixed in 4.7.3), so 4.7.3 is the oldest allowed build.
 # ---------------------------------------------------------------------------
-PREVIOUS_DIRNAME = "previous"   # no longer written; kept so old folders are recognised (and never offered)
+PREVIOUS_DIRNAME = "previous"   # <firmware>/previous: older stock builds kept for reverting
 CUSTOM_DIRNAME = "custom"       # .apj files uploaded from the browser
 # <firmware>/protected: builds shipped with the utility that are always offered (as custom choices)
-# and never deleted -- not by the online ArduCopter update's clean-up, not by the 5-upload limit.
-# arducopter_CubeSolo_4.7.3_SIYI-resolution.apj keeps the SIYI recording-resolution build reloadable.
+# and never deleted -- not by the previous-version clean-up, not by the 5-upload limit.
+# arducopter_CubeSolo_4.7.3_SIYI-resolution.apj and arducopter_CubeGreen_4.7.3_SIYI-resolution.apj keep the
+# SIYI recording-resolution builds reloadable. The stock-named 4.7.3 files in <firmware> are byte-identical
+# copies of them (installers and Open Solo's first-boot flash look for the stock names); the Firmware tab
+# shows such a pair once (see _file_md5 / list_firmware_choices).
 PROTECTED_DIRNAME = "protected"
-MAX_PREVIOUS_CHOICES = 0        # older versions are not offered for reverting
+MIN_KEPT_VERSION = (4, 7, 3)    # oldest ArduCopter build that may be kept or offered
+MAX_PREVIOUS_CHOICES = 3        # previous versions kept per Cube for reverting
 MAX_CUSTOM_FILES = 5
 MAX_APJ_BYTES = 4 * 1024 * 1024
 
+_STOCK_PREFIXES = {
+    "CubeSolo": ("arducopter_cubesolo_", "arducoptercubesolo-"),
+    "CubeGreen": ("arducopter_cubegreen_", "arducoptercubegreen-solo-", "arducoptercubegreen-"),
+}
+_STOCK_VERSION_RE = re.compile(r"^(\d+(?:\.\d+)+)\.apj$")
+
+
+def _version3(v):
+    v = tuple(v or ())
+    return (v + (0, 0, 0))[:3] if len(v) < 3 else v
+
+
+def firmware_version_allowed(ver):
+    """True if this ArduCopter version may be kept / offered (4.7.3 or newer)."""
+    return _version3(ver) >= MIN_KEPT_VERSION
+
+
+def stock_build_version(fn, cube_type):
+    """Version tuple if `fn` is a stock build name of this Cube (arducopter_CubeSolo_4.7.3.apj), else None.
+    Names with anything after the version (..._4.7.3_SIYI-resolution.apj) are not stock builds."""
+    norm = normalize_cube_type(cube_type)
+    fl = os.path.basename(fn).lower()
+    for p in _STOCK_PREFIXES[norm]:
+        if fl.startswith(p):
+            m = _STOCK_VERSION_RE.match(fl[len(p):])
+            if m:
+                return _version3(tuple(int(x) for x in m.group(1).split(".")))
+    return None
+
+
+def _file_md5(path):
+    try:
+        h = hashlib.md5()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(65536), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except Exception:
+        return None
+
+
+def _ver_text(v):
+    return ".".join(str(p) for p in v)
+
+
+def tidy_firmware_dir(firmware_dir, cube_type, current=None):
+    """Keep <firmware_dir> tidy for one Cube after a build is added:
+       - the current build (`current`, or the newest stock build in the folder) stays where it is;
+       - older stock builds (4.7.3 or newer) move to <firmware_dir>/previous;
+       - previous/ keeps only the MAX_PREVIOUS_CHOICES newest versions below the current one;
+       - stock builds older than 4.7.3 are deleted wherever they are.
+       protected/ and custom/ are never touched. Returns (archived, removed) file names."""
+    archived, removed = [], []
+    if not firmware_dir or not os.path.isdir(firmware_dir):
+        return archived, removed
+    prev_dir = os.path.join(firmware_dir, PREVIOUS_DIRNAME)
+
+    def _rm(path, label):
+        try:
+            os.remove(path)
+            removed.append(label)
+        except Exception:
+            pass
+
+    top = []
+    for fn in os.listdir(firmware_dir):
+        v = stock_build_version(fn, cube_type)
+        if v is not None and os.path.isfile(os.path.join(firmware_dir, fn)):
+            top.append((v, fn))
+    if current is not None:
+        current = _version3(current)
+    elif top:
+        current = max(v for v, _fn in top)
+
+    for v, fn in top:
+        src = os.path.join(firmware_dir, fn)
+        if not firmware_version_allowed(v):
+            _rm(src, fn)
+        elif current is not None and v < current:
+            try:
+                if not os.path.isdir(prev_dir):
+                    os.makedirs(prev_dir)
+                dst = os.path.join(prev_dir, fn)
+                if os.path.exists(dst):
+                    os.remove(dst)
+                shutil.move(src, dst)
+                archived.append(fn)
+            except Exception:
+                pass
+
+    if os.path.isdir(prev_dir):
+        kept = []
+        for fn in os.listdir(prev_dir):
+            fp = os.path.join(prev_dir, fn)
+            v = stock_build_version(fn, cube_type)
+            if v is None or not os.path.isfile(fp):
+                continue
+            if not firmware_version_allowed(v) or (current is not None and v >= current):
+                _rm(fp, PREVIOUS_DIRNAME + "/" + fn)
+            else:
+                kept.append((v, fn))
+        kept.sort(reverse=True)
+        seen = set()
+        n = 0
+        for v, fn in kept:
+            if v in seen or n >= MAX_PREVIOUS_CHOICES:
+                _rm(os.path.join(prev_dir, fn), PREVIOUS_DIRNAME + "/" + fn)
+                continue
+            seen.add(v)
+            n += 1
+    return archived, removed
+
 
 def _firmware_roots():
-    """Folders holding staged / baked-in .apj files (each may have a previous/ subfolder)."""
+    """Folders holding staged / baked-in .apj files (each may have previous/ and protected/ subfolders)."""
     roots = []
     for d in ("/log/firmware", "/usr/bin/SoloWebUtility2/firmware", FIRMWARE_DIR,
               os.path.join(BASE_DIR, "firmware")):
@@ -350,14 +469,37 @@ def _choice(kind, path, version=None, extra=None):
 def list_firmware_choices(cube_type="solo"):
     """What the flash page can offer for this Cube:
        latest   -> exactly what a normal install flashes (get_latest_apj)
-       previous -> always empty: older versions are not offered (the key stays for the page)
-       custom   -> .apj files uploaded from the browser (any board; uploader.py checks the board)"""
+       previous -> up to 3 older stock builds of this Cube (4.7.3 or newer), newest first
+       custom   -> protected builds + .apj files uploaded from the browser (any board; uploader.py checks the board)"""
     norm = normalize_cube_type(cube_type)
     is_green = (norm == "CubeGreen")
+    try:
+        tidy_firmware_dir(FIRMWARE_DIR, norm)   # writable folder only; baked copies are read as they are
+    except Exception:
+        pass
     latest_path = get_latest_apj(cube_type)
     latest_ver = parse_apj_version(os.path.basename(latest_path)) if latest_path else (0, 0, 0)
 
     previous = []
+    if latest_path:
+        found = {}
+        latest_real = os.path.realpath(latest_path)
+        for root in _firmware_roots():
+            for d in (root, os.path.join(root, PREVIOUS_DIRNAME)):
+                if not os.path.isdir(d):
+                    continue
+                for fn in sorted(os.listdir(d)):
+                    fp = os.path.join(d, fn)
+                    v = stock_build_version(fn, norm)
+                    if v is None or not firmware_version_allowed(v) or v >= _version3(latest_ver):
+                        continue
+                    if not os.path.isfile(fp) or os.path.getsize(fp) <= 100000:
+                        continue
+                    if os.path.realpath(fp) == latest_real or v in found:
+                        continue
+                    found[v] = fp
+        for v in sorted(found, reverse=True)[:MAX_PREVIOUS_CHOICES]:
+            previous.append(_choice("previous", found[v], v))
 
     custom = []
     cdir = _custom_dir()
@@ -394,11 +536,30 @@ def list_firmware_choices(cube_type="solo"):
             protected.append(_choice("custom", fp, parse_apj_version(fn),
                                      {"board_id": info.get("board_id"), "summary": info.get("summary", ""),
                                       "protected": True}))
+
+    # A protected build that is byte-identical to the latest or a previous stock build is listed once,
+    # under the stock entry (which then says it is the protected build, e.g. SIYI recording resolution).
+    latest = _choice("latest", latest_path, latest_ver) if latest_path else None
+    stock = ([latest] if latest else []) + previous
+    if protected and stock:
+        sums = {}
+        for c in stock:
+            sums.setdefault(_file_md5(c["path"]), c)
+        unique = []
+        for p in protected:
+            twin = sums.get(_file_md5(p["path"]))
+            if twin is not None and twin.get("same_as") is None:
+                twin["same_as"] = p["file"]
+                if "siyi" in p["file"].lower():
+                    twin["features"] = "SIYI recording resolution"
+                continue
+            unique.append(p)
+        protected = unique
     custom = protected + custom
 
     return {
         "cube": norm,
-        "latest": _choice("latest", latest_path, latest_ver) if latest_path else None,
+        "latest": latest,
         "previous": previous,
         "custom": custom,
     }

@@ -104,7 +104,7 @@ except Exception as _e:
 GIMBAL_BUSY_BLOCKS = (
     '/api/flash/start', '/api/firmware/update', '/api/calib/imu/start', '/api/calib/compass/start',
     '/api/calib/reboot', '/api/calib/start', '/api/params/fetch-live', '/api/params/save',
-    '/api/params/apply-preset', '/api/params/import',
+    '/api/params/apply-preset', '/api/params/import', '/api/params/reset-defaults',
 )
 
 
@@ -125,6 +125,77 @@ except Exception as _e:
 
 # Endpoints that must wait while a factory reset partition is being written (they change partitions too)
 GOLDEN_BUSY_BLOCKS = ('/api/flash/start', '/api/firmware/update', '/api/gimbal/start')
+
+# Restore all default parameters on the Cube (Firmware tab; bin/param_reset/)
+sys.path.insert(0, os.path.join(BASE_DIR, "bin", "param_reset"))
+try:
+    import param_reset
+except Exception as _e:
+    param_reset = None
+    print("[!] Parameter reset tool unavailable: %s" % _e)
+
+# Endpoints that use the Cube and must wait while all its parameters are being reset
+PARAM_RESET_BUSY_BLOCKS = (
+    '/api/flash/start', '/api/firmware/update', '/api/calib/imu/start', '/api/calib/compass/start',
+    '/api/calib/reboot', '/api/calib/start', '/api/params/fetch-live', '/api/params/save',
+    '/api/params/apply-preset', '/api/params/import', '/api/gimbal/start', '/api/golden/start',
+)
+
+
+def param_reset_running():
+    try:
+        return param_reset is not None and param_reset.job.is_running()
+    except Exception:
+        return False
+
+
+# GPS quality for the compass calibration card (from the Cockpit link's GPS_RAW_INT)
+GPS_FRESH_SECS = 5.0
+
+
+def gps_quality(fix_type, sats, hdop):
+    """'good' (green): 3D fix, >= 10 satellites and HDOP < 1.5; 'fair' (amber): 3D fix,
+    >= 6 satellites and HDOP < 2.5; 'poor' (red): anything less; 'none': no GPS data."""
+    if fix_type is None and sats is None:
+        return "none"
+    if not fix_type or fix_type < 3 or sats is None or hdop is None:
+        return "poor"
+    if sats >= 10 and hdop < 1.5:
+        return "good"
+    if sats >= 6 and hdop < 2.5:
+        return "fair"
+    return "poor"
+
+
+def compass_gps_status():
+    """Live satellites and HDOP (GPS_RAW_INT satellites_visible, eph / 100) for the compass card."""
+    try:
+        cockpit_mgr.note_demand()        # keep the MAVLink link up while the card polls
+    except Exception:
+        pass
+    t = getattr(cockpit_mgr, "telemetry", None)
+    if t is None:
+        return {"success": True, "fresh": False, "quality": "none", "satellites": None, "hdop": None,
+                "fix_type": None, "fix_label": "No GPS data", "age": None}
+    with t.lock:
+        fix = int(getattr(t, "gps_fix_type", 0) or 0)
+        sats = getattr(t, "satellites", None)
+        hdop = getattr(t, "hdop", None)
+        label = getattr(t, "gps_fix_label", "")
+        gt = float(getattr(t, "gps_time", 0.0) or 0.0)
+    age = (time.time() - gt) if gt else None
+    fresh = age is not None and age < GPS_FRESH_SECS
+    if sats is not None and int(sats) >= 255:
+        sats = None                      # 255 = unknown
+    if hdop is not None and float(hdop) >= 99.0:
+        hdop = None                      # eph 65535 (or no data yet) = unknown
+    if not fresh:
+        return {"success": True, "fresh": False, "quality": "none", "satellites": None, "hdop": None,
+                "fix_type": None, "fix_label": "No GPS data", "age": round(age, 1) if age is not None else None}
+    sats = int(sats) if sats is not None else None
+    hdop = round(float(hdop), 2) if hdop is not None else None
+    return {"success": True, "fresh": True, "quality": gps_quality(fix, sats, hdop), "satellites": sats,
+            "hdop": hdop, "fix_type": fix, "fix_label": label, "age": round(age, 1)}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -606,6 +677,34 @@ class SoloApiHandler(BaseHTTPRequestHandler):
             self._send_json(gimbal_update.get_status())
             return
 
+        # GPS satellites / HDOP for the compass calibration card
+        if path == '/api/calib/gps':
+            self._send_json(compass_gps_status())
+            return
+
+        # Restore all default parameters (Firmware tab): status and the backup it saved
+        if path == '/api/params/reset-defaults/status':
+            if param_reset is None:
+                self._send_error("Parameter reset tool is not installed.", 404)
+                return
+            self._send_json(param_reset.job.get_status())
+            return
+
+        if path == '/api/params/reset-defaults/backup':
+            bp = param_reset.latest_backup_path() if param_reset is not None else None
+            if not bp:
+                self._send_error("No parameter backup has been saved yet.", 404)
+                return
+            with open(bp, 'rb') as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/plain')
+            self.send_header('Content-Disposition', 'attachment; filename="%s"' % os.path.basename(bp))
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         # Calibration State & Logs
         if path == '/api/calib/status':
             self._send_json(calib_mgr.calib_engine.get_state())
@@ -704,6 +803,40 @@ class SoloApiHandler(BaseHTTPRequestHandler):
             self._send_json({"success": True, "message": msg})
         else:
             self._send_error(msg, 409)
+
+    def _handle_param_reset_post(self, body):
+        """Firmware tab: restore every Cube parameter to its firmware default (see bin/param_reset)."""
+        if param_reset is None:
+            self._send_error("Parameter reset tool is not installed.", 404)
+            return
+        try:
+            if cockpit_mgr.is_vehicle_armed():
+                self._send_error("SAFETY INTERLOCK: parameters cannot be reset while the vehicle is ARMED!", 403)
+                return
+        except Exception:
+            pass
+        busy = None
+        if flash_mgr.flash_engine.is_flashing:
+            busy = "Firmware flashing is in progress"
+        elif gimbal_update_running():
+            busy = "A gimbal firmware update is running"
+        elif golden_update_running():
+            busy = "A factory reset partition is being updated"
+        else:
+            try:
+                if calib_mgr.calib_engine.is_running:
+                    busy = "A calibration is running"
+            except Exception:
+                pass
+        if busy:
+            self._send_error("%s. Wait until it has finished." % busy, 409)
+            return
+        ok, msg = param_reset.job.start(confirm=body.get('confirm'))
+        print("[param_reset] requested from the web page: %s" % msg)
+        if ok:
+            self._send_json({"success": True, "message": msg})
+        else:
+            self._send_error(msg, 409 if "already" in msg else 400)
 
     def _handle_gimbal_post(self, path, body):
         if gimbal_update is None:
@@ -831,6 +964,15 @@ class SoloApiHandler(BaseHTTPRequestHandler):
         # Writing a factory reset partition: no firmware install or gimbal update meanwhile
         if path in GOLDEN_BUSY_BLOCKS and golden_update_running():
             self._send_error("A factory reset partition is being updated. Wait until it has finished.", 409)
+            return
+
+        # Restoring all default parameters: no other Cube work meanwhile
+        if path in PARAM_RESET_BUSY_BLOCKS and param_reset_running():
+            self._send_error("All parameters are being reset to defaults. Wait until it has finished.", 409)
+            return
+
+        if path == '/api/params/reset-defaults':
+            self._handle_param_reset_post(body)
             return
 
         # Gimbal firmware update

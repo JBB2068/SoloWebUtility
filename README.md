@@ -10,9 +10,9 @@ A concise, self-contained on-board web server and management portal for the **3D
 
 ### ⚡ Firmware Update
 - **Cube Selector:** Stock Solo Cube (Black) or Green Cube.
-- **ArduCopter Version Control:** Revert to any of the last 3 ArduCopter builds or flash a custom `.apj` uploaded directly from the browser (older builds are archived to `firmware/previous` instead of deleted).
+- **ArduCopter Version Control:** Revert to any of the 3 previous ArduCopter builds or flash a custom `.apj` uploaded directly from the browser. When a newer build is installed or added, the older one moves to `firmware/previous`, which keeps the 3 newest versions per Cube. Nothing older than 4.7.3 is ever kept or offered (ArduPilot's developers warned about the vibration failsafe in 4.7.0-4.7.2). Builds in `firmware/protected` are never pruned.
 - **Scope Selector:** Full Install (Cube + Copter i.MX6 + Controller i.MX6) or Cube Only. Cube-only installs no longer require the extended reboot countdown.
-- **Golden Image:** Ships ArduCopter 4.7.3 (older versions are not kept).
+- **Golden Image:** Ships ArduCopter 4.7.3, the oldest version the utility keeps or offers, for both Cubes with SIYI recording-resolution control and the Solo parameter defaults built in (`arducopter_CubeSolo_4.7.3.apj`, `arducopter_CubeGreen_4.7.3.apj`). Identical protected copies (`firmware/protected/arducopter_Cube*_4.7.3_SIYI-resolution.apj`) are never pruned; the Firmware tab lists each pair once.
 - **Official 3DR sequence** (mirrors `postinstall.sh` from the firmware ZIPs):
   1. `pixhawk.py --load /firmware/arducopter.apj` — Flash Cube → auto-reboot Cube.
   2. `sololink_config --update-prepare sololink` + copy tarball to `/log/updates` + `touch UPDATE RESETSETTINGS` → Reboot Copter i.MX6.

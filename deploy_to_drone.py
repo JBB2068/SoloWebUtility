@@ -433,30 +433,35 @@ def ensure_writable_target(client):
 _APJ_VERSION = re.compile(r"^arducopter_(CubeSolo|CubeGreen)_(\d+)\.(\d+)\.(\d+)\.apj$")
 
 
+MIN_KEPT_VERSION = (4, 7, 3)   # same rule as flash_mgr: nothing older than 4.7.3 is kept (ArduPilot warned
+                               # about the vibration failsafe in 4.7.0-4.7.2)
+
+
 def obsolete_firmware(names, keep):
-    """The Cube builds in `names` (files in /log/firmware) that a build in `keep` replaces: the same board,
-    an older version. Newer builds (made on the Solo by the Firmware tab) and any other file stay."""
-    newest = {}
-    for k in keep:
-        m = _APJ_VERSION.match(k)
-        if m:
-            v = tuple(int(x) for x in m.groups()[1:])
-            newest[m.group(1)] = max(newest.get(m.group(1), v), v)
+    """The Cube builds in `names` (files in /log/firmware or /log/firmware/previous) that must go: stock
+    builds older than 4.7.3. Newer older-than-latest builds stay (the Solo keeps up to 3 previous versions
+    for reverting and moves/prunes them itself, see flash_mgr.tidy_firmware_dir); files in `keep` and any
+    other file stay."""
     out = []
     for n in names:
         m = _APJ_VERSION.match(n)
-        if m and n not in keep and m.group(1) in newest and tuple(int(x) for x in m.groups()[1:]) < newest[m.group(1)]:
+        if m and n not in keep and tuple(int(x) for x in m.groups()[1:]) < MIN_KEPT_VERSION:
             out.append(n)
     return sorted(out)
 
 
 def cleanup_firmware(client, keep):
-    """Clean up after earlier installs: older Cube builds, the previous/ folder (older builds are no
-    longer kept) and the builder's leftover .staging folder. Browser uploads in custom/ are kept.
-    Returns the names removed."""
+    """Clean up after earlier installs: Cube builds older than 4.7.3 (also in previous/, where utility
+    versions before 1.2.12 kept 4.7.0-4.7.2) and the builder's leftover .staging folder. previous/
+    (4.7.3 or newer), protected/ and custom/ are kept. Returns the names removed."""
     _rc, out = ssh_exec(client, "cd %s 2>/dev/null && ls -a 2>/dev/null || true" % LOG_FW_DIR)
     names = [l.strip() for l in (out or "").splitlines() if l.strip()]
-    gone = obsolete_firmware(names, keep) + [d + "/" for d in ("previous", ".staging") if d in names]
+    gone = obsolete_firmware(names, keep)
+    if "previous" in names:
+        _rc, pout = ssh_exec(client, "cd %s/previous 2>/dev/null && ls -a 2>/dev/null || true" % LOG_FW_DIR)
+        pnames = [l.strip() for l in (pout or "").splitlines() if l.strip()]
+        gone += ["previous/" + n for n in obsolete_firmware(pnames, [])]
+    gone += [d + "/" for d in (".staging",) if d in names]
     if gone:
         ssh_exec(client, "cd %s && rm -rf %s 2>/dev/null; true" % (
             LOG_FW_DIR, " ".join("'%s'" % g.rstrip("/") for g in gone)))
@@ -674,11 +679,11 @@ def main():
                 if fn in ("arducopter_solo.apj", "arducopter_green.apj"):
                     continue
                 firmware_files.append(("firmware/%s" % fn, "%s/%s" % (LOG_FW_DIR, fn)))
-    # Older ArduCopter builds kept for reverting (firmware/previous/*.apj)
+    # Older ArduCopter builds kept for reverting (firmware/previous/*.apj, 4.7.3 or newer only)
     local_prev_dir = os.path.join(local_fw_dir, "previous")
     if os.path.isdir(local_prev_dir):
         for fn in sorted(os.listdir(local_prev_dir)):
-            if fn.endswith(".apj"):
+            if fn.endswith(".apj") and not obsolete_firmware([fn], []):
                 firmware_files.append(("firmware/previous/%s" % fn, "%s/previous/%s" % (LOG_FW_DIR, fn)))
     # Builds that are always offered and never deleted (firmware/protected/*.apj, see flash_mgr)
     local_prot_dir = os.path.join(local_fw_dir, "protected")
@@ -699,7 +704,7 @@ def main():
             ("firmware/solocustombuild.yaml",          "%s/solocustombuild.yaml" % LOG_FW_DIR),
         ]
 
-    ssh_exec(client, "mkdir -p %s %s/protected /log/updates /tmp/updates 2>/dev/null || true" % (LOG_FW_DIR, LOG_FW_DIR))
+    ssh_exec(client, "mkdir -p %s %s/protected %s/previous /log/updates /tmp/updates 2>/dev/null || true" % (LOG_FW_DIR, LOG_FW_DIR, LOG_FW_DIR))
     print("\n[*] Uploading Firmware Files to %s..." % LOG_FW_DIR)
     for idx, (loc_rel, rem_path) in enumerate(firmware_files, 1):
         loc = get_local_path(loc_rel)
@@ -710,7 +715,7 @@ def main():
         print("  [%d/%d] %-44s %s" % (idx, len(firmware_files), loc_rel, format_size(size)))
         safe_sftp_put(sftp, loc, rem_path, client=client)
 
-    # Clean up after earlier installs (older Cube builds, previous/, .staging/)
+    # Clean up after earlier installs (Cube builds older than 4.7.3, .staging/); previous/ is kept
     keep = [os.path.basename(rem) for _loc, rem in firmware_files if rem.endswith(".apj")]
     removed = cleanup_firmware(client, keep)
     if removed:

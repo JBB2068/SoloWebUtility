@@ -859,8 +859,9 @@ def apply_param_defaults_to_apj(apj_path, param_file=None, cube_type="solo", log
         return False, str(e)
 
 
-PREVIOUS_DIRNAME = "previous"     # <firmware dir>/previous: no longer used; anything in it is deleted
-MAX_PREVIOUS_VERSIONS = 0         # older builds are not kept (ArduPilot warned about the earlier 4.7.x releases)
+PREVIOUS_DIRNAME = "previous"     # <firmware dir>/previous: older builds kept for reverting (see flash_mgr)
+MAX_PREVIOUS_VERSIONS = 3         # previous versions kept per board; nothing older than 4.7.3 (ArduPilot
+                                  # warned about the vibration failsafe in 4.7.0-4.7.2)
 
 
 def _apj_version_key(fn):
@@ -870,17 +871,30 @@ def _apj_version_key(fn):
     return tuple(int(p) for p in m.group(1).split(".") if p.isdigit())
 
 
+def _cube_type_for_board(board_id):
+    return "green" if board_id == "CubeGreen-solo" else "solo"
+
+
 def prune_previous_firmware(board_id, keep=MAX_PREVIOUS_VERSIONS, firmware_dir=None):
-    """Keep only the `keep` newest archived versions of this board in <firmware>/previous."""
-    prefixes = ["arducopter_CubeGreen_", "arducoptercubegreen-solo-"] if board_id == "CubeGreen-solo" else ["arducopter_CubeSolo_", "arducoptercubesolo-"]
+    """Keep only the `keep` newest archived versions (4.7.3 or newer) of this board in <firmware>/previous.
+    Returns the names deleted."""
+    import flash_mgr
     prev_dir = os.path.join(firmware_dir or FIRMWARE_DIR, PREVIOUS_DIRNAME)
     if not os.path.isdir(prev_dir):
         return []
-    mine = [fn for fn in os.listdir(prev_dir)
-            if fn.lower().endswith(".apj") and any(fn.startswith(p) for p in prefixes)]
-    mine.sort(key=_apj_version_key, reverse=True)
+    cube = _cube_type_for_board(board_id)
+    mine = []
+    for fn in os.listdir(prev_dir):
+        v = flash_mgr.stock_build_version(fn, cube)
+        if v is not None:
+            mine.append((v, fn))
+    mine.sort(reverse=True)
     dropped = []
-    for fn in mine[keep:]:
+    n = 0
+    for v, fn in mine:
+        if flash_mgr.firmware_version_allowed(v) and n < keep:
+            n += 1
+            continue
         try:
             os.remove(os.path.join(prev_dir, fn))
             dropped.append(fn)
@@ -891,13 +905,13 @@ def prune_previous_firmware(board_id, keep=MAX_PREVIOUS_VERSIONS, firmware_dir=N
 
 def clean_old_firmware_files(board_id, new_version):
     """
-    Delete older versioned APJ files of this board (nothing is kept for reverting) and the
-    legacy unversioned duplicates, and empty <firmware>/previous left by earlier versions.
-    Example: arducopter_CubeSolo_4.7.2.apj is deleted when 4.7.3 is staged.
-    Returns the names deleted.
+    After `new_version` of this board is staged: move the older builds (4.7.3 or newer) into
+    <firmware>/previous, keep the 3 newest there, delete anything older than 4.7.3 and the legacy
+    unversioned duplicate. <firmware>/protected and <firmware>/custom are never touched.
+    Example: staging 4.7.4 moves arducopter_CubeSolo_4.7.3.apj to previous/.
+    Returns the names deleted (archived files are not listed).
     """
-    prefixes = ["arducopter_CubeGreen_", "arducoptercubegreen-solo-"] if board_id == "CubeGreen-solo" else ["arducopter_CubeSolo_", "arducoptercubesolo-"]
-    kept_fn = ("arducopter_CubeGreen_%s.apj" if board_id == "CubeGreen-solo" else "arducopter_CubeSolo_%s.apj") % new_version
+    import flash_mgr
     legacy_fn = "arducopter_green.apj" if board_id == "CubeGreen-solo" else "arducopter_solo.apj"
     removed = []
 
@@ -916,19 +930,9 @@ def clean_old_firmware_files(board_id, new_version):
                 removed.append(legacy_fn)
             except Exception:
                 pass
-
-        prev_dir = os.path.join(d, PREVIOUS_DIRNAME)
-        for fn in os.listdir(d):
-            if not fn.lower().endswith(".apj") or fn == kept_fn:
-                continue
-            if any(fn.startswith(p) for p in prefixes):
-                old_path = os.path.join(d, fn)
-                try:
-                    os.remove(old_path)
-                    removed.append(fn)
-                except Exception:
-                    pass
-        prune_previous_firmware(board_id, firmware_dir=d)
+        _archived, gone = flash_mgr.tidy_firmware_dir(d, _cube_type_for_board(board_id),
+                                                      current=parse_version_tuple(new_version))
+        removed.extend(gone)
     return removed
 
 
@@ -937,8 +941,8 @@ def build_and_stage_cube(board_id, ver_info, progress_callback=None, log_fn=None
     Build one Cube with the features from solocustombuild.yaml and stage it as
     /log/firmware/arducopter_<CubeSolo|CubeGreen>_<version>.apj:
       features -> POST /api/v1/builds -> poll -> download archive -> extract .apj
-      -> embed Solo .param defaults with apj_tool -> atomically replace -> remove
-      older versions of this board.
+      -> embed Solo .param defaults with apj_tool -> atomically replace -> move
+      older versions of this board to previous/ (3 kept, none older than 4.7.3).
     The previous firmware is left untouched if any step fails.
     """
     def _log(msg, level="INFO"):
@@ -1021,7 +1025,8 @@ def build_and_stage_cube(board_id, ver_info, progress_callback=None, log_fn=None
 
     removed = clean_old_firmware_files(board_id, version_name)
     if removed:
-        _log("[*] Removed older firmware files (none are kept): %s" % ", ".join(removed), "INFO")
+        _log("[*] Removed older firmware files (only the 3 newest previous versions from 4.7.3 are kept): %s"
+             % ", ".join(removed), "INFO")
 
     return {
         "board": board_id,

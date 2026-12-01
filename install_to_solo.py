@@ -19,6 +19,7 @@ Key Design Points for 3DR Solo:
 """
 
 import os
+import re
 import sys
 import time
 import socket
@@ -510,6 +511,14 @@ def main():
                 if fn in ("arducopter_solo.apj", "arducopter_green.apj"):
                     continue
                 firmware_files.append(("firmware/%s" % fn, "%s/%s" % (LOG_FW_DIR, fn)))
+        # Older ArduCopter builds kept for reverting (firmware/previous/*.apj, 4.7.3 or newer only;
+        # the Solo keeps the 3 newest, see flash_mgr.tidy_firmware_dir)
+        local_prev_dir = os.path.join(local_fw, "previous")
+        if os.path.isdir(local_prev_dir):
+            for fn in sorted(os.listdir(local_prev_dir)):
+                m = re.match(r"^arducopter_(CubeSolo|CubeGreen)_(\d+)\.(\d+)\.(\d+)\.apj$", fn)
+                if m and tuple(int(x) for x in m.groups()[1:]) >= (4, 7, 3):
+                    firmware_files.append(("firmware/previous/%s" % fn, "%s/previous/%s" % (LOG_FW_DIR, fn)))
         # Builds that are always offered and never deleted (firmware/protected/*.apj, see flash_mgr)
         local_prot_dir = os.path.join(local_fw, "protected")
         if os.path.isdir(local_prot_dir):
@@ -530,7 +539,7 @@ def main():
         ]
 
     print("\n[*] Phase 3: Uploading Firmware Files to /log/firmware...")
-    ssh_exec(client, "mkdir -p %s/protected 2>/dev/null || true" % LOG_FW_DIR)
+    ssh_exec(client, "mkdir -p %s/protected %s/previous 2>/dev/null || true" % (LOG_FW_DIR, LOG_FW_DIR))
     for idx, (loc_rel, rem_path) in enumerate(firmware_files, 1):
         loc = get_local_path(loc_rel)
         if not os.path.exists(loc):

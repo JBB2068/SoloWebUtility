@@ -305,23 +305,18 @@ if [ -s "$WORK/fw.bad" ]; then
 fi
 ok "All $FW_COUNT firmware files on the Solo verified."
 
-# Clean up after earlier installs: older Cube builds of the same board, previous/ and .staging/ (same rule
-# as deploy_to_drone.py's obsolete_firmware). Newer builds, custom/ uploads and other files stay.
+# Clean up after earlier installs: Cube builds older than 4.7.3 (also in previous/, where utility versions
+# before 1.2.12 kept 4.7.0-4.7.2) and .staging/ (same rule as deploy_to_drone.py's cleanup_firmware).
+# previous/ (4.7.3 or newer; the Solo keeps the 3 newest itself), protected/, custom/ and other files stay.
 KEEP=$(awk -F'\t' '$1 == "fw" && $4 ~ /^firmware\/[^\/]*\.apj$/ { print substr($4, 10) }' "$MANIFEST" | tr '\n' ' ')
-GONE=$(rsh "cd $LOG_FW_DIR 2>/dev/null && ls -a 2>/dev/null || true" </dev/null | awk -v keep="$KEEP" '
-    function parse(n,   s, P, V) {
-        if (n !~ /^arducopter_(CubeSolo|CubeGreen)_[0-9]+\.[0-9]+\.[0-9]+\.apj$/) return 0
-        s = n; sub(/^arducopter_/, "", s); sub(/\.apj$/, "", s)
-        split(s, P, "_"); split(P[2], V, ".")
-        board = P[1]; ver = V[1] * 1000000 + V[2] * 1000 + V[3]
-        return 1
-    }
-    BEGIN { nk = split(keep, K, " ")
-            for (i = 1; i <= nk; i++) { kept[K[i]] = 1
-                if (parse(K[i]) && (!(board in best) || ver > best[board])) best[board] = ver } }
+GONE=$(rsh "cd $LOG_FW_DIR 2>/dev/null && { ls -a 2>/dev/null; [ -d previous ] && ls -a previous 2>/dev/null | sed 's|^|previous/|'; } || true" </dev/null | awk -v keep="$KEEP" '
+    BEGIN { nk = split(keep, K, " "); for (i = 1; i <= nk; i++) kept[K[i]] = 1 }
     { n = $0; sub(/\r$/, "", n)
-      if (n == "previous" || n == ".staging") { print n; next }
-      if (parse(n) && !(n in kept) && (board in best) && ver < best[board]) print n }')
+      if (n == ".staging") { print n; next }
+      b = n; sub(/^previous\//, "", b)
+      if (b !~ /^arducopter_(CubeSolo|CubeGreen)_[0-9]+\.[0-9]+\.[0-9]+\.apj$/ || (n in kept)) next
+      s = b; sub(/^arducopter_[A-Za-z]+_/, "", s); sub(/\.apj$/, "", s); split(s, V, ".")
+      if (V[1] * 1000000 + V[2] * 1000 + V[3] < 4007003) print n }')
 if [ -n "$GONE" ]; then
     args=""
     while IFS= read -r g; do args="$args $(q "$g")"; done <<EOF

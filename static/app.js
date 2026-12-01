@@ -494,13 +494,15 @@ function setUploadProgressVisible(visible) {
                 var html = '';
                 if (d.latest) {
                     html += '<option value="" data-kind="latest">Latest: ArduCopter ' + esc(d.latest.version)
+                        + (d.latest.features ? ' with ' + esc(d.latest.features) : '')
                         + ' (' + esc(d.latest.file) + ')</option>';
                 } else {
                     html += '<option value="" data-kind="latest">Latest version (none found yet)</option>';
                 }
                 (d.previous || []).forEach(function (c) {
                     html += '<option value="' + esc(c.path) + '" data-kind="previous">Revert to ArduCopter '
-                        + esc(c.version) + ' (' + esc(c.file) + ')</option>';
+                        + esc(c.version) + (c.features ? ' with ' + esc(c.features) : '')
+                        + ' (' + esc(c.file) + ')</option>';
                 });
                 (d.custom || []).forEach(function (c) {
                     html += '<option value="' + esc(c.path) + '" data-kind="custom">Custom: ' + esc(c.file)
@@ -512,8 +514,8 @@ function setUploadProgressVisible(visible) {
                 fwVersionSelect.value = keep || '';
                 if (fwVersionSelect.selectedIndex < 0) { fwVersionSelect.value = ''; }
                 if (fwVersionInfo) {
-                    fwVersionInfo.textContent = 'Older ArduCopter versions are not offered. '
-                        + 'You can also upload your own .apj file.';
+                    fwVersionInfo.textContent = 'Up to 3 previous ArduCopter versions are kept so you can go back '
+                        + '(nothing older than 4.7.3 is kept or offered). You can also upload your own .apj file.';
                 }
             })
             .catch(function () {
@@ -3609,6 +3611,8 @@ function setUploadProgressVisible(visible) {
         loadFirmwareChoices();
         refreshGimbalStatus();
         refreshGoldenStatus();
+        refreshParamResetStatus();
+        startCompassGpsPolling();
 
         // Check calibration status on load
         apiRequest('/api/calib/status')
@@ -3921,6 +3925,162 @@ function setUploadProgressVisible(visible) {
             if (atBottom || running) { term.scrollTop = term.scrollHeight; }
         }
         goldenWasRunning = running;
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Compass calibration card: live GPS satellites and HDOP (GPS_RAW_INT via /api/calib/gps)
+    // ---------------------------------------------------------------------------------
+    var COMPASS_GPS_LOOK = {
+        good: { badge: 'badge badge-success', text: 'GOOD', color: '#22c55e', hint: 'Good GPS: you can start the compass calibration.' },
+        fair: { badge: 'badge badge-warning', text: 'FAIR', color: '#f59e0b', hint: 'Usable, but better with 10+ satellites and HDOP below 1.5. Wait in the open if you can.' },
+        poor: { badge: 'badge badge-danger', text: 'POOR', color: '#ef4444', hint: 'Weak GPS: move into the open, away from buildings and trees, and wait for more satellites.' },
+        none: { badge: 'badge', text: 'No GPS data', color: '', hint: 'Waiting for GPS data from the Cube...' }
+    };
+    var compassGpsTimer = null;
+
+    function updateCompassGps(g) {
+        var row = el('compassGpsRow');
+        if (!row) { return; }
+        var q = (g && COMPASS_GPS_LOOK[g.quality]) ? g.quality : 'none';
+        var look = COMPASS_GPS_LOOK[q];
+        row.setAttribute('data-quality', q);
+        row.style.borderColor = look.color || '';
+        var sats = el('compassGpsSats');
+        var hdop = el('compassGpsHdop');
+        var badge = el('compassGpsBadge');
+        var hint = el('compassGpsHint');
+        var fresh = g && g.fresh;
+        if (sats) {
+            sats.textContent = (fresh && g.satellites !== null && g.satellites !== undefined) ? String(g.satellites) : '--';
+            sats.style.color = look.color || '';
+        }
+        if (hdop) {
+            hdop.textContent = (fresh && g.hdop !== null && g.hdop !== undefined) ? Number(g.hdop).toFixed(2) : '--';
+            hdop.style.color = look.color || '';
+        }
+        if (badge) {
+            badge.className = look.badge;
+            badge.textContent = (q === 'none') ? look.text : (look.text + (g.fix_label ? ' \u00b7 ' + g.fix_label : ''));
+        }
+        if (hint) { hint.textContent = look.hint; }
+    }
+
+    function refreshCompassGps() {
+        if (!el('compassGpsRow')) { return; }
+        apiRequest('/api/calib/gps')
+            .then(function (g) { updateCompassGps(g); })
+            .catch(function () { updateCompassGps(null); });
+    }
+
+    function startCompassGpsPolling() {
+        if (compassGpsTimer || !el('compassGpsRow')) { return; }
+        refreshCompassGps();
+        compassGpsTimer = setInterval(function () {
+            if (document.hidden) { return; }
+            var tab = el('tab-flash');
+            if (tab && !tab.classList.contains('active')) { return; }
+            refreshCompassGps();
+        }, 1500);
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Firmware tab: Restore All Default Parameters (bin/param_reset via /api/params/reset-defaults)
+    // ---------------------------------------------------------------------------------
+    var paramResetPollTimer = null;
+    var paramResetWasRunning = false;
+
+    function updateParamResetUI(st) {
+        if (!st) { return; }
+        var running = !!st.running;
+        var p = Math.max(0, Math.min(100, st.progress || 0));
+        var badge = el('paramResetBadge');
+        if (badge) {
+            if (running) { badge.className = 'badge badge-accent'; badge.textContent = 'RUNNING'; }
+            else if (st.status === 'done') { badge.className = 'badge badge-success'; badge.textContent = 'DEFAULTS RESTORED'; }
+            else if (st.status === 'error') { badge.className = 'badge badge-danger'; badge.textContent = 'ERROR'; }
+            else { badge.className = 'badge'; badge.textContent = 'Ready'; }
+        }
+        var bar = el('paramResetProgressBar');
+        if (bar) { bar.style.width = p + '%'; }
+        var pct = el('paramResetPercentLabel');
+        if (pct) { pct.textContent = p + '%'; }
+        var lbl = el('paramResetStageLabel');
+        if (lbl) { lbl.textContent = st.message || 'Ready'; }
+        var btn = el('btnParamReset');
+        if (btn) {
+            btn.disabled = running;
+            btn.textContent = running ? '\u23f3 Restoring defaults... do not power off' : '\u267b\ufe0f Restore All Default Parameters';
+        }
+        var link = el('paramResetBackupLink');
+        if (link) { link.style.display = st.backup_file ? 'inline-flex' : 'none'; }
+        var done = el('paramResetDoneBanner');
+        if (done) { done.style.display = (!running && st.status === 'done') ? 'flex' : 'none'; }
+        var fail = el('paramResetFailBanner');
+        if (fail) { fail.style.display = (!running && st.status === 'error') ? 'flex' : 'none'; }
+        var failText = el('paramResetFailText');
+        if (failText) { failText.textContent = (st.status === 'error') ? (st.message || '') : ''; }
+        var term = el('paramResetTerminal');
+        if (term && st.logs && st.logs.length) {
+            term.innerHTML = st.logs.map(function (l) {
+                return '<div class="log-line ' + esc(l.level) + '">[' + esc(l.time) + '] ' + esc(l.message) + '</div>';
+            }).join('');
+            term.scrollTop = term.scrollHeight;
+        }
+        if (paramResetWasRunning && !running) {
+            paramResetWasRunning = false;
+            if (st.status === 'done') { showToast('\u2705 Default parameters restored. Recalibrate IMU (Step 3) and compass (Step 4) before flying.'); }
+            else if (st.status === 'error') { showToast('Parameter reset: ' + (st.message || 'failed'), true); }
+        }
+        if (running) { paramResetWasRunning = true; }
+    }
+
+    function refreshParamResetStatus() {
+        if (!el('paramResetCard')) { return; }
+        apiRequest('/api/params/reset-defaults/status')
+            .then(function (st) {
+                updateParamResetUI(st);
+                if (st.running) { startParamResetPolling(); }
+                else if (paramResetPollTimer) { clearInterval(paramResetPollTimer); paramResetPollTimer = null; }
+            }).catch(function () {});
+    }
+
+    function startParamResetPolling() {
+        if (paramResetPollTimer) { return; }
+        paramResetPollTimer = setInterval(function () {
+            if (document.hidden) { return; }
+            refreshParamResetStatus();
+        }, 1500);
+    }
+
+    var btnParamReset = el('btnParamReset');
+    if (btnParamReset) {
+        btnParamReset.addEventListener('click', function () {
+            var answer = window.prompt(
+                'Restore ALL parameters on the Cube to the firmware defaults?\n\n' +
+                '- Your tuning, failsafes, flight modes and gimbal/camera setup are erased.\n' +
+                '- Accelerometer, level and COMPASS calibration are erased: run Step 3 (IMU) and Step 4 (Compass) again before flying.\n' +
+                '- The Cube reboots (once or twice). A backup of the current parameters is saved first.\n' +
+                '- The Solo link settings (SERIAL1, MAV_SYSID) are put back afterwards.\n\n' +
+                'Type RESET to continue:', '');
+            if (answer === null) { return; }
+            if (String(answer).trim().toUpperCase() !== 'RESET') {
+                showToast('Not reset: you need to type RESET to confirm.', true);
+                return;
+            }
+            btnParamReset.disabled = true;
+            apiRequest('/api/params/reset-defaults', 'POST', { confirm: 'RESET' })
+                .then(function () {
+                    var term = el('paramResetTerminal');
+                    if (term) { term.innerHTML = '<div style="color: var(--text-muted);">[System] Starting...</div>'; }
+                    paramResetWasRunning = true;
+                    showToast('\u267b\ufe0f Restoring default parameters. Keep the Solo powered.');
+                    refreshParamResetStatus();
+                    startParamResetPolling();
+                }).catch(function (err) {
+                    btnParamReset.disabled = false;
+                    showToast('Could not start the parameter reset: ' + err.message, true);
+                });
+        });
     }
 
     function refreshGoldenStatus() {

@@ -141,14 +141,15 @@ def _copy_swu_into_rootfs(app_base_dir, rootfs_swu_dir, local_firmware_dir=None)
                 if os.path.isfile(src):
                     _copy_text_or_binary(src, os.path.join(fw_dst_dir, fn))
                     injected_count += 1
-        # Older ArduCopter builds kept for reverting (firmware/previous/*.apj)
+        # Older ArduCopter builds kept for reverting (firmware/previous/*.apj): only 4.7.3 or newer
+        # (ArduPilot warned about 4.7.0-4.7.2); the Solo keeps the 3 newest (flash_mgr.tidy_firmware_dir)
         prev_src_dir = os.path.join(local_firmware_dir, "previous")
         if os.path.isdir(prev_src_dir):
             prev_dst_dir = os.path.join(fw_dst_dir, "previous")
             _makedirs(prev_dst_dir)
             for fn in sorted(os.listdir(prev_src_dir)):
                 src = os.path.join(prev_src_dir, fn)
-                if fn.endswith(".apj") and os.path.isfile(src):
+                if fn.endswith(".apj") and os.path.isfile(src) and _previous_build_allowed(fn):
                     _copy_text_or_binary(src, os.path.join(prev_dst_dir, fn))
                     injected_count += 1
         # Builds that are always offered and never deleted (firmware/protected/*.apj, see flash_mgr)
@@ -163,6 +164,12 @@ def _copy_swu_into_rootfs(app_base_dir, rootfs_swu_dir, local_firmware_dir=None)
                     injected_count += 1
 
     return injected_count
+
+
+def _previous_build_allowed(fn):
+    """firmware/previous/<fn> is baked only if it is a stock Cube build of 4.7.3 or newer."""
+    m = re.match(r"^arducopter_(CubeSolo|CubeGreen)_(\d+)\.(\d+)\.(\d+)\.apj$", fn)
+    return bool(m) and tuple(int(x) for x in m.groups()[1:]) >= (4, 7, 3)
 
 
 def _run_bake_script(args, work_dir, log_func=None):
@@ -359,6 +366,12 @@ def get_source_files_to_check(app_base_dir=BASE_DIR, firmware_dir=FIRMWARE_DIR):
                     continue
                 fp = os.path.join(firmware_dir, fn)
                 if os.path.isfile(fp) and fp not in sources:
+                    sources.append(fp)
+        prev_dir = os.path.join(firmware_dir, "previous")
+        if os.path.isdir(prev_dir):
+            for fn in os.listdir(prev_dir):
+                fp = os.path.join(prev_dir, fn)
+                if fn.endswith(".apj") and os.path.isfile(fp) and _previous_build_allowed(fn) and fp not in sources:
                     sources.append(fp)
         prot_dir = os.path.join(firmware_dir, "protected")
         if os.path.isdir(prot_dir):

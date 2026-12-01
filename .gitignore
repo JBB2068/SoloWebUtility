@@ -10,6 +10,7 @@ __pycache__/
 *.exe
 *.apk
 *.apk.idsig
+*.idsig
 *.zip
 *.tar.gz
 !bin/hdmi_osd/hdmi_osd.tar.gz
@@ -56,6 +57,7 @@ test_*.pdf
 # Dynamic session & sensitive configuration files
 auth.json
 solo_sessions.json
+.env
 
 # IDE and environment files
 .venv/
