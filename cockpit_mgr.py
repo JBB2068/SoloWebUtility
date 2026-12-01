@@ -288,6 +288,7 @@ class TelemetryState(object):
         self.satellites = 0
         self.hdop = 99.99
         self.vdop = 99.99
+        self.gps_time = 0.0               # time.time() of the last GPS_RAW_INT (compass card freshness)
         self.lat = 0.0
         self.lon = 0.0
         self.position_time = 0.0          # time.time() of the last GLOBAL_POSITION_INT
@@ -890,6 +891,7 @@ class LiveMAVLinkClient(threading.Thread):
                     self.state.satellites = sats
                     self.state.hdop = round(eph / 100.0, 2)
                     self.state.vdop = round(epv / 100.0, 2)
+                    self.state.gps_time = time.time()
                     if fix_t >= 2:
                         self.state.lat = lat_e7 / 1e7
                         self.state.lon = lon_e7 / 1e7

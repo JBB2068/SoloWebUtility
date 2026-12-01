@@ -152,11 +152,32 @@ class TestSoloWebUtility(unittest.TestCase):
 
         self.assertTrue(os.path.exists(solo_apj), "arducopter_CubeSolo_4.7.3.apj missing")
         self.assertTrue(os.path.exists(green_apj), "arducopter_CubeGreen_4.7.3.apj missing")
-        # 4.7.3 is the only stock build: no older version is baked in or kept for reverting
+        # Stock builds: 4.7.3 or newer only (ArduPilot warned about 4.7.0-4.7.2); firmware/previous holds
+        # at most 3 older versions per Cube, also none older than 4.7.3. protected/ is never pruned.
+        import flash_mgr
         stock = sorted(f for f in os.listdir(firmware_dir) if f.lower().endswith(".apj"))
-        self.assertEqual(stock, ["arducopter_CubeGreen_4.7.3.apj", "arducopter_CubeSolo_4.7.3.apj"])
         prev_dir = os.path.join(firmware_dir, "previous")
-        self.assertFalse(os.path.isdir(prev_dir) and os.listdir(prev_dir), "firmware/previous must be empty")
+        prev = sorted(os.listdir(prev_dir)) if os.path.isdir(prev_dir) else []
+        for cube in ("solo", "green"):
+            top = [flash_mgr.stock_build_version(f, cube) for f in stock]
+            top = [v for v in top if v is not None]
+            self.assertTrue(top, "no stock %s build in firmware/" % cube)
+            self.assertTrue(all(flash_mgr.firmware_version_allowed(v) for v in top), stock)
+            old = [flash_mgr.stock_build_version(f, cube) for f in prev]
+            old = [v for v in old if v is not None]
+            self.assertTrue(all(flash_mgr.firmware_version_allowed(v) for v in old), prev)
+            self.assertLessEqual(len(old), flash_mgr.MAX_PREVIOUS_CHOICES, prev)
+        self.assertEqual(flash_mgr.MAX_PREVIOUS_CHOICES, 3)
+        self.assertEqual(flash_mgr.MIN_KEPT_VERSION, (4, 7, 3))
+        # Both Cubes ship the SIYI recording-resolution 4.7.3 build: a protected copy that is never pruned,
+        # and the same bytes under the stock name (installers / Open Solo first boot look for that name).
+        import hashlib
+        def md5(p):
+            return hashlib.md5(open(p, "rb").read()).hexdigest()
+        for board in ("CubeSolo", "CubeGreen"):
+            prot = os.path.join(firmware_dir, "protected", "arducopter_%s_4.7.3_SIYI-resolution.apj" % board)
+            self.assertTrue(os.path.isfile(prot), prot)
+            self.assertEqual(md5(prot), md5(os.path.join(firmware_dir, "arducopter_%s_4.7.3.apj" % board)), board)
         self.assertFalse(os.path.exists(legacy_solo), "legacy arducopter_solo.apj must not exist")
         self.assertFalse(os.path.exists(legacy_green), "legacy arducopter_green.apj must not exist")
         self.assertTrue(os.path.exists(tar_gz), "3dr-solo.tar.gz missing")
@@ -906,6 +927,8 @@ class TestSoloWebUtility(unittest.TestCase):
             test_files = [
                 "arducopter_CubeSolo_4.7.1.apj",
                 "arducopter_CubeSolo_4.7.2.apj",
+                "arducopter_CubeSolo_4.7.3.apj",
+                "arducopter_CubeSolo_4.7.4.apj",
                 "arducopter_CubeGreen_4.7.1.apj",
                 "arducopter_CubeGreen_4.7.3.apj",
                 "arducopter_solo.apj",
@@ -919,8 +942,16 @@ class TestSoloWebUtility(unittest.TestCase):
             # Check highest semantic version selection
             best_solo = flash_mgr.get_latest_apj("solo", search_dirs=[tmp_dir])
             self.assertIsNotNone(best_solo)
-            self.assertTrue(best_solo.endswith("arducopter_CubeSolo_4.7.2.apj"),
-                            "Expected 4.7.2 to be chosen over 4.7.1 and legacy solo, got: %s" % best_solo)
+            self.assertTrue(best_solo.endswith("arducopter_CubeSolo_4.7.4.apj"),
+                            "Expected 4.7.4 to be chosen over 4.7.1-4.7.3 and legacy solo, got: %s" % best_solo)
+            # builds older than 4.7.3 are never selected, even when nothing else is there
+            only_old = tempfile.mkdtemp(prefix="apj_old_")
+            try:
+                with open(os.path.join(only_old, "arducopter_CubeSolo_4.7.2.apj"), "wb") as f:
+                    f.write(b"0" * 150000)
+                self.assertIsNone(flash_mgr.get_latest_apj("solo", search_dirs=[only_old]))
+            finally:
+                shutil.rmtree(only_old, ignore_errors=True)
 
             best_green = flash_mgr.get_latest_apj("green", search_dirs=[tmp_dir])
             self.assertIsNotNone(best_green)
@@ -931,14 +962,19 @@ class TestSoloWebUtility(unittest.TestCase):
             orig_fw_dir = arducopter_builder.FIRMWARE_DIR
             try:
                 arducopter_builder.FIRMWARE_DIR = tmp_dir
-                removed = arducopter_builder.clean_old_firmware_files("CubeSolo", "4.7.2")
+                removed = arducopter_builder.clean_old_firmware_files("CubeSolo", "4.7.4")
+                # older than 4.7.3: deleted; 4.7.3: archived in previous/ for reverting
                 self.assertIn("arducopter_CubeSolo_4.7.1.apj", removed)
+                self.assertIn("arducopter_CubeSolo_4.7.2.apj", removed)
                 self.assertIn("arducopter_solo.apj", removed)
+                self.assertNotIn("arducopter_CubeSolo_4.7.3.apj", removed)
                 self.assertFalse(os.path.exists(os.path.join(tmp_dir, "arducopter_CubeSolo_4.7.1.apj")))
+                self.assertFalse(os.path.exists(os.path.join(tmp_dir, "arducopter_CubeSolo_4.7.2.apj")))
                 self.assertFalse(os.path.exists(os.path.join(tmp_dir, "arducopter_solo.apj")))
-                self.assertTrue(os.path.exists(os.path.join(tmp_dir, "arducopter_CubeSolo_4.7.2.apj")))
-                # older builds are deleted, never archived in previous/
-                self.assertFalse(os.path.isdir(os.path.join(tmp_dir, "previous")))
+                self.assertTrue(os.path.exists(os.path.join(tmp_dir, "arducopter_CubeSolo_4.7.4.apj")))
+                self.assertEqual(os.listdir(os.path.join(tmp_dir, "previous")), ["arducopter_CubeSolo_4.7.3.apj"])
+                # the Green Cube's files are untouched by a CubeSolo build
+                self.assertTrue(os.path.exists(os.path.join(tmp_dir, "arducopter_CubeGreen_4.7.1.apj")))
             finally:
                 arducopter_builder.FIRMWARE_DIR = orig_fw_dir
         finally:
@@ -1447,8 +1483,9 @@ class TestSoloWebUtility(unittest.TestCase):
         self.assertFalse(wifi_mgr._has_line("sh: syntax error near ';': ...; echo LAUNCHED", "LAUNCHED"))
         self.assertTrue(wifi_mgr._has_line("root@10.1.1.1's password: \nLAUNCHED\n", "LAUNCHED"))
 
-    def test_20_no_previous_versions_but_custom_firmware(self):
-        """Older builds are deleted when a newer one is staged and never offered for revert; custom .apj uploads are validated."""
+    def test_20_previous_versions_and_custom_firmware(self):
+        """A newer build moves the older one to previous/ (3 kept, none older than 4.7.3, offered for revert);
+        protected builds are never pruned; custom .apj uploads are validated."""
         import json as _json
         import arducopter_builder
         import flash_mgr
@@ -1472,28 +1509,57 @@ class TestSoloWebUtility(unittest.TestCase):
             flash_mgr.get_latest_apj = lambda cube_type, search_dirs=None, log_fn=None: orig_latest(cube_type, search_dirs=[tmp])
             flash_mgr._firmware_roots = lambda: [tmp]
 
-            # Successive builds: each staging step deletes the older ones; nothing goes to previous/
-            os.makedirs(os.path.join(tmp, "previous"))                     # left by an earlier version of the utility
+            # Left by an utility version before 1.2.12: previous/ with builds older than 4.7.3
+            os.makedirs(os.path.join(tmp, "previous"))
             put_prev = os.path.join(tmp, "previous", "arducopter_CubeSolo_4.7.1.apj")
             with open(put_prev, "w") as f:
                 f.write(apj(9))
-            for v in ["4.5.7", "4.6.0", "4.6.3", "4.7.1", "4.7.2"]:
+            # protected build: always offered, never pruned
+            os.makedirs(os.path.join(tmp, "protected"))
+            prot = os.path.join(tmp, "protected", "arducopter_CubeSolo_4.7.3_SIYI-resolution.apj")
+            with open(prot, "w") as f:
+                f.write(apj(9, pad=130000))   # differs from the stock builds below
+            prot_body = open(prot).read()
+
+            # Successive builds: each staging step archives the older one, previous/ keeps the 3 newest
+            for v in ["4.7.2", "4.7.3", "4.7.4", "4.7.5", "4.8.0", "4.8.1"]:
                 put("arducopter_CubeSolo_%s.apj" % v)
                 arducopter_builder.clean_old_firmware_files("CubeSolo", v)
-            put("arducopter_CubeGreen_4.7.2.apj", 140)
+            put("arducopter_CubeGreen_4.7.3.apj", 140)
             top = sorted(f for f in os.listdir(tmp) if f.endswith(".apj"))
-            self.assertEqual(top, ["arducopter_CubeGreen_4.7.2.apj", "arducopter_CubeSolo_4.7.2.apj"])
-            self.assertEqual(os.listdir(os.path.join(tmp, "previous")), [])   # emptied, not filled
+            self.assertEqual(top, ["arducopter_CubeGreen_4.7.3.apj", "arducopter_CubeSolo_4.8.1.apj"])
+            self.assertEqual(sorted(os.listdir(os.path.join(tmp, "previous"))),
+                             ["arducopter_CubeSolo_4.7.4.apj", "arducopter_CubeSolo_4.7.5.apj",
+                              "arducopter_CubeSolo_4.8.0.apj"])   # 4.7.1/4.7.2 deleted, 4.7.3 pruned
+            self.assertTrue(os.path.isfile(prot))
+            self.assertEqual(open(prot).read(), prot_body)
 
-            # a stray older file in previous/ is never offered
+            ch = flash_mgr.list_firmware_choices("solo")
+            self.assertEqual(ch["latest"]["version"], "4.8.1")
+            self.assertEqual([c["version"] for c in ch["previous"]], ["4.8.0", "4.7.5", "4.7.4"])
+            self.assertTrue(all(c["kind"] == "previous" for c in ch["previous"]))
+            self.assertEqual(flash_mgr.list_firmware_choices("green")["previous"], [])
+            self.assertEqual([c["file"] for c in ch["custom"] if c.get("protected")],
+                             ["arducopter_CubeSolo_4.7.3_SIYI-resolution.apj"])
+            # a kept previous version may be flashed; a stray build older than 4.7.3 is never offered
+            p480 = ch["previous"][0]["path"]
+            self.assertEqual(flash_mgr.resolve_firmware_choice("solo", p480), p480)
             with open(put_prev, "w") as f:
                 f.write(apj(9))
-            ch = flash_mgr.list_firmware_choices("solo")
-            self.assertEqual(ch["latest"]["version"], "4.7.2")
-            self.assertEqual(ch["previous"], [])
-            self.assertEqual(flash_mgr.list_firmware_choices("green")["previous"], [])
+            self.assertEqual([c["version"] for c in flash_mgr.list_firmware_choices("solo")["previous"]],
+                             ["4.8.0", "4.7.5", "4.7.4"])
+            self.assertFalse(os.path.exists(put_prev))          # and the listing tidied it away
             with self.assertRaises(ValueError):
                 flash_mgr.resolve_firmware_choice("solo", put_prev)
+
+            # A newer build copied in by hand (not built on the Solo) is tidied the same way on the next listing
+            put("arducopter_CubeSolo_4.8.2.apj")
+            ch = flash_mgr.list_firmware_choices("solo")
+            self.assertEqual(ch["latest"]["version"], "4.8.2")
+            self.assertEqual([c["version"] for c in ch["previous"]], ["4.8.1", "4.8.0", "4.7.5"])
+            self.assertEqual(sorted(f for f in os.listdir(tmp) if f.startswith("arducopter_CubeSolo")),
+                             ["arducopter_CubeSolo_4.8.2.apj"])
+            self.assertTrue(os.path.isfile(prot))
 
             # Custom upload: validated, sanitised, stored in <firmware>/custom
             with self.assertRaises(ValueError):
@@ -1505,8 +1571,9 @@ class TestSoloWebUtility(unittest.TestCase):
             self.assertEqual(os.path.dirname(c["path"]), os.path.join(tmp, "custom"))
             self.assertEqual(c["board_id"], 9)
             ch = flash_mgr.list_firmware_choices("solo")
-            self.assertEqual([x["file"] for x in ch["custom"]], ["my_build.apj"])
-            self.assertTrue(flash_mgr.get_latest_apj("solo").endswith("arducopter_CubeSolo_4.7.2.apj"))
+            self.assertEqual([x["file"] for x in ch["custom"]],
+                             ["arducopter_CubeSolo_4.7.3_SIYI-resolution.apj", "my_build.apj"])
+            self.assertTrue(flash_mgr.get_latest_apj("solo").endswith("arducopter_CubeSolo_4.8.2.apj"))
 
             # Only offered files may be flashed
             self.assertIsNone(flash_mgr.resolve_firmware_choice("solo", None))
@@ -1516,7 +1583,7 @@ class TestSoloWebUtility(unittest.TestCase):
             with self.assertRaises(ValueError):
                 flash_mgr.resolve_firmware_choice("solo", "/etc/passwd")
             with self.assertRaises(ValueError):   # a green build is not offered for the black cube
-                flash_mgr.resolve_firmware_choice("solo", os.path.join(tmp, "arducopter_CubeGreen_4.7.2.apj"))
+                flash_mgr.resolve_firmware_choice("solo", os.path.join(tmp, "arducopter_CubeGreen_4.7.3.apj"))
 
             eng = flash_mgr.FlashManager()
             ok, msg = eng.start_flash("solo", "cube_only", "/etc/passwd")
@@ -5639,12 +5706,15 @@ class TestSoloWebUtility(unittest.TestCase):
         self.assertIn("sys.stdout.flush()", src)
 
     def test_64_installers_clean_up_old_firmware(self):
-        """Each installer leaves /log/firmware tidy: older Cube builds of the same board, previous/ and
-        .staging/ go; newer builds made on the Solo, custom/ uploads and other files stay."""
+        """Each installer leaves /log/firmware tidy: Cube builds older than 4.7.3 (also in previous/) and
+        .staging/ go; previous/ itself, 4.7.3-or-newer older builds (the Solo keeps the 3 newest),
+        custom/ uploads, protected/ and other files stay."""
         import deploy_to_drone
         names = [".", "..", "arducopter_CubeSolo_4.7.2.apj", "arducopter_CubeSolo_4.7.3.apj",
                  "arducopter_CubeSolo_4.7.10.apj", "arducopter_CubeGreen_4.7.2.apj", "arducopter_CubeGreen_4.7.3.apj",
-                 "arducopter_CubeGreen_4.6.9.apj", "custom", "previous", ".staging", "Solo.param", "arducopter_x.apj"]
+                 "arducopter_CubeGreen_4.6.9.apj", "custom", "previous", "protected", ".staging", "Solo.param",
+                 "arducopter_x.apj"]
+        prev_names = [".", "..", "arducopter_CubeSolo_4.7.1.apj", "arducopter_CubeSolo_4.7.4.apj"]
         keep = ["arducopter_CubeSolo_4.7.3.apj", "arducopter_CubeGreen_4.7.3.apj"]
         self.assertEqual(deploy_to_drone.obsolete_firmware(names, keep),
                          ["arducopter_CubeGreen_4.6.9.apj", "arducopter_CubeGreen_4.7.2.apj", "arducopter_CubeSolo_4.7.2.apj"])
@@ -5656,6 +5726,8 @@ class TestSoloWebUtility(unittest.TestCase):
 
         def fake_exec(client, cmd, timeout=None):
             calls.append(cmd)
+            if "/previous" in cmd and "ls -a" in cmd:
+                return 0, "\n".join(prev_names) + "\n"
             return 0, "\n".join(names) + "\n" if "ls -a" in cmd else ""
         real = deploy_to_drone.ssh_exec
         deploy_to_drone.ssh_exec = fake_exec
@@ -5663,22 +5735,30 @@ class TestSoloWebUtility(unittest.TestCase):
             gone = deploy_to_drone.cleanup_firmware(Client(), keep)
         finally:
             deploy_to_drone.ssh_exec = real
-        self.assertEqual(gone[-2:], ["previous/", ".staging/"])
+        self.assertEqual(gone, ["arducopter_CubeGreen_4.6.9.apj", "arducopter_CubeGreen_4.7.2.apj",
+                                "arducopter_CubeSolo_4.7.2.apj", "previous/arducopter_CubeSolo_4.7.1.apj", ".staging/"])
         self.assertIn("rm -rf", calls[-1])
-        self.assertNotIn("custom", calls[-1])
-        self.assertNotIn("4.7.10", calls[-1])
-        self.assertNotIn("4.7.3", calls[-1])
+        for stays in ("custom", "protected", "4.7.10", "4.7.3", "4.7.4", "'previous'"):
+            self.assertNotIn(stays, calls[-1])
 
         with open(os.path.join(BASE_DIR, "deploy_to_drone.py"), "r", encoding="utf-8") as f:
             dsrc = f.read()
-        self.assertNotIn("%s/previous /log/updates", dsrc)              # previous/ is no longer created
+        self.assertIn("%s/previous /log/updates", dsrc)                 # previous/ builds are uploaded again
         self.assertIn("cleanup_firmware(client, keep)", dsrc)
+        with open(os.path.join(BASE_DIR, "install_to_solo.py"), "r", encoding="utf-8") as f:
+            self.assertIn('"firmware/previous/%s"', f.read())
         java = os.path.join(BASE_DIR, "android_installer", "src", "com", "sololink", "webutility", "SoloInstaller.java")
         mac = os.path.join(BASE_DIR, "mac_installer", "install_solo_web_utility.command")
         with open(java, "r", encoding="utf-8") as f:
-            self.assertIn("cleanupOldFirmware(fwFiles);", f.read())
+            jsrc = f.read()
+        self.assertIn("cleanupOldFirmware(fwFiles);", jsrc)
+        self.assertIn("MIN_KEPT_VERSION = new long[]{4, 7, 3}", jsrc)
+        self.assertNotIn('n.equals("previous") || n.equals(".staging")', jsrc)   # previous/ is no longer deleted
         with open(mac, "r", encoding="utf-8") as f:
-            self.assertIn("Removed old firmware files from", f.read())
+            msrc = f.read()
+        self.assertIn("Removed old firmware files from", msrc)
+        self.assertIn("< 4007003) print n", msrc)
+        self.assertNotIn('n == "previous" ||', msrc)
 
     def test_65_rtk_base_corrections(self):
         """RTK base on the phone: the SoloLink Viewer app reads RTCM3 from a u-blox base on the phone's USB
@@ -6434,6 +6514,339 @@ class TestSoloWebUtility(unittest.TestCase):
         self.assertIn("updateGoPro(telem);", js)
         self.assertIn("btnGoPro.hidden = !g.present", js)
 
+    def test_71_restore_all_default_parameters(self):
+        """Firmware tab "Restore All Default Parameters": refused without RESET or while ARMED; a backup is
+        saved first; MAV_CMD_PREFLIGHT_STORAGE param1=2 then a reboot; the Solo link settings (SERIAL1_PROTOCOL 1,
+        SERIAL1_BAUD 921, MAV_SYSID 1) are put back (second reboot only when one was written); wiring and page."""
+        import tempfile
+        sys.path.insert(0, os.path.join(BASE_DIR, "bin", "param_reset"))
+        import param_reset as pr
+
+        class Msg(object):
+            def __init__(self, mtype, **kw):
+                self._t = mtype
+                self.__dict__.update(kw)
+            def get_type(self):
+                return self._t
+            def get_srcSystem(self):
+                return 1
+
+        class Link(object):
+            def __init__(self):
+                self.commands = []
+                self.ack_result = 0
+            def command_long_send(self, ts, tc, cmd, conf, *p):
+                self.commands.append((cmd, p[0]))
+
+        class FakeMav(object):
+            def __init__(self, cube, armed=False):
+                self.cube = cube
+                self.armed = armed
+                self.mav = cube["link"]
+                self.target_system = 1
+                self.target_component = 1
+                self.closed = False
+            def recv_match(self, type=None, blocking=True, timeout=0.5):
+                types = type if isinstance(type, list) else [type]
+                if "HEARTBEAT" in types:
+                    return Msg("HEARTBEAT", autopilot=3, type=2, base_mode=(128 if self.armed else 0) | 1)
+                if "COMMAND_ACK" in types and self.mav.commands and self.mav.commands[-1][0] == pr.MAV_CMD_PREFLIGHT_STORAGE:
+                    return Msg("COMMAND_ACK", command=pr.MAV_CMD_PREFLIGHT_STORAGE, result=self.mav.ack_result)
+                return None
+            def close(self):
+                self.closed = True
+
+        def make_job(cube, armed=False):
+            job = pr.ParamResetJob()
+            job.settle_secs = 0
+            job.ack_timeout = 0.05
+            job.reboots = 0
+            def connect(endpoint=None, timeout=5.0):
+                return FakeMav(cube, armed)
+            def reboot(mav, timeout=90.0, endpoint=None, log_cb=None, progress_cb=None):
+                job.reboots += 1
+                if any(c[0] == pr.MAV_CMD_PREFLIGHT_STORAGE for c in cube["link"].commands) and not cube.get("wiped"):
+                    cube["params"] = dict(cube["defaults"])     # the reset takes effect at boot
+                    cube["wiped"] = True
+                progress_cb("reboot", 50, "Waiting for autopilot heartbeat (5s elapsed)...")
+                return True, FakeMav(cube), "ok"
+            job.connect_fn = connect
+            job.reboot_fn = reboot
+            job.read_fn = lambda mav, name, timeout=2.0: cube["params"].get(name)
+            def write(mav, name, value, timeout=2.0):
+                cube["params"][name] = float(value)
+                return True
+            job.write_fn = write
+            job.fetch_fn = lambda mav, log=None: {"ok": True, "params": dict(cube["params"])}
+            return job
+
+        def new_cube(defaults):
+            return {"link": Link(), "params": {"SERIAL1_PROTOCOL": 1, "SERIAL1_BAUD": 921, "MAV_SYSID": 1,
+                                               "ATC_ANGLE_MAX": 33, "COMPASS_OFS_X": 120.5, "STAT_BOOTCNT": 57},
+                    "defaults": defaults}
+
+        tmp = tempfile.mkdtemp()
+        old_dir = pr.backup_dir
+        pr.backup_dir = lambda: tmp
+        try:
+            solo_defaults = {"SERIAL1_PROTOCOL": 1, "SERIAL1_BAUD": 921, "MAV_SYSID": 1, "ATC_ANGLE_MAX": 30,
+                             "COMPASS_OFS_X": 0, "STAT_BOOTCNT": 1}
+
+            # 1. not confirmed: nothing starts
+            cube = new_cube(solo_defaults)
+            job = make_job(cube)
+            ok, msg = job.start(confirm="")
+            self.assertFalse(ok)
+            self.assertIn("RESET", msg)
+            ok, _ = job.start(confirm="reset please")
+            self.assertFalse(ok)
+            self.assertEqual(cube["link"].commands, [])
+
+            # 2. normal run: backup, reset, one reboot, link settings already right
+            ok, msg = job.start(confirm="reset", wait=True)
+            self.assertTrue(ok, msg)
+            st = job.get_status()
+            self.assertEqual(st["status"], "done", st["message"])
+            self.assertFalse(st["running"])
+            self.assertEqual(st["progress"], 100)
+            self.assertIn((pr.MAV_CMD_PREFLIGHT_STORAGE, 2.0), cube["link"].commands)
+            self.assertEqual(job.reboots, 1)
+            self.assertEqual(cube["params"]["ATC_ANGLE_MAX"], 30)
+            self.assertTrue(st["backup_file"].startswith("param_backup_before_reset_"))
+            text = open(os.path.join(tmp, st["backup_file"])).read()
+            self.assertIn("ATC_ANGLE_MAX 33\n", text)
+            self.assertIn("COMPASS_OFS_X 120.5\n", text)
+            self.assertEqual(pr.latest_backup_path(), os.path.join(tmp, st["backup_file"]))
+            self.assertIn("Recalibrate", st["message"])
+            self.assertTrue(any("compass" in l["message"].lower() and l["level"] == "WARNING" for l in st["logs"]))
+
+            # 3. firmware defaults without the Solo link settings: put back, then a second reboot
+            cube = new_cube({"SERIAL1_PROTOCOL": 2, "SERIAL1_BAUD": 57, "MAV_SYSID": 1, "STAT_BOOTCNT": 1})
+            job = make_job(cube)
+            ok, msg = job.start(confirm="RESET", wait=True)
+            st = job.get_status()
+            self.assertEqual(st["status"], "done", st["message"])
+            self.assertEqual(cube["params"]["SERIAL1_PROTOCOL"], 1)
+            self.assertEqual(cube["params"]["SERIAL1_BAUD"], 921)
+            self.assertEqual(job.reboots, 2)
+
+            # 4. pre-4.7 firmware: MAV_SYSID is SYSID_THISMAV
+            cube = new_cube({"SERIAL1_PROTOCOL": 1, "SERIAL1_BAUD": 921, "SYSID_THISMAV": 3})
+            job = make_job(cube)
+            job.start(confirm="RESET", wait=True)
+            self.assertEqual(job.get_status()["status"], "done", job.get_status()["message"])
+            self.assertEqual(cube["params"]["SYSID_THISMAV"], 1)
+
+            # 5. ARMED: refused, no reset command, no backup needed
+            cube = new_cube(solo_defaults)
+            job = make_job(cube, armed=True)
+            job.start(confirm="RESET", wait=True)
+            st = job.get_status()
+            self.assertEqual(st["status"], "error")
+            self.assertIn("ARMED", st["message"])
+            self.assertEqual(cube["link"].commands, [])
+            self.assertEqual(job.reboots, 0)
+
+            # 6. the Cube refuses the reset: no reboot, nothing changed
+            cube = new_cube(solo_defaults)
+            cube["link"].ack_result = 4
+            job = make_job(cube)
+            job.start(confirm="RESET", wait=True)
+            st = job.get_status()
+            self.assertEqual(st["status"], "error")
+            self.assertIn("Nothing was changed", st["message"])
+            self.assertEqual(job.reboots, 0)
+            self.assertEqual(cube["params"]["ATC_ANGLE_MAX"], 33)
+
+            # 7. no backup: stop before erasing anything
+            cube = new_cube(solo_defaults)
+            job = make_job(cube)
+            job.fetch_fn = lambda mav, log=None: {"ok": False, "params": {}}
+            job.start(confirm="RESET", wait=True)
+            self.assertEqual(job.get_status()["status"], "error")
+            self.assertEqual(cube["link"].commands, [])
+
+            # 8. no MAVLink
+            job = make_job(new_cube(solo_defaults))
+            job.connect_fn = lambda endpoint=None, timeout=5.0: None
+            job.start(confirm="RESET", wait=True)
+            self.assertIn("Could not reach the Cube", job.get_status()["message"])
+        finally:
+            pr.backup_dir = old_dir
+            import shutil as _sh
+            _sh.rmtree(tmp, ignore_errors=True)
+
+        # web app wiring: behind login, ARMED interlock, other Cube jobs kept out both ways
+        swa = open(os.path.join(BASE_DIR, "solo_web_app.py"), encoding="utf-8").read()
+        self.assertGreater(swa.index("if path == '/api/params/reset-defaults':"),
+                           swa.index("if not self._is_authenticated(allow_cookie=False):"))
+        self.assertIn("parameters cannot be reset while the vehicle is ARMED", swa)
+        self.assertIn("'/api/params/reset-defaults',\n)", swa)           # in GIMBAL_BUSY_BLOCKS
+        for p in ("'/api/flash/start'", "'/api/calib/compass/start'", "'/api/golden/start'", "'/api/gimbal/start'"):
+            self.assertIn(p, swa[swa.index("PARAM_RESET_BUSY_BLOCKS = ("):swa.index("def param_reset_running")])
+        self.assertIsNotNone(solo_web_app.param_reset)
+        self.assertFalse(solo_web_app.param_reset_running())
+        # page: one button and card on both copies of the page; the JS asks the user to type RESET
+        for page in ("static/index.html", "templates/index.html"):
+            html = open(os.path.join(BASE_DIR, page), encoding="utf-8").read()
+            for i in ("paramResetCard", "btnParamReset", "paramResetTerminal", "paramResetBackupLink", "paramResetDoneBanner"):
+                self.assertEqual(html.count('id="%s"' % i), 1, (page, i))
+            card = html[html.index('id="paramResetCard"'):]
+            self.assertIn("compass", card[:3000])
+            self.assertIn("reboots", card[:3000])
+            self.assertLess(html.index('id="goldenCard"'), html.index('id="paramResetCard"'))
+            self.assertLess(html.index('id="paramResetCard"'), html.index('id="tab-wifi"'))
+        js = open(os.path.join(BASE_DIR, "static", "app.js"), encoding="utf-8").read()
+        self.assertIn("apiRequest('/api/params/reset-defaults', 'POST', { confirm: 'RESET' })", js)
+        self.assertIn("window.prompt(", js[js.index("var btnParamReset = el('btnParamReset');"):])
+        self.assertIn("refreshParamResetStatus();", js)
+
+    def test_72_compass_card_shows_gps_satellites_and_hdop(self):
+        """Compass calibration card: satellites and HDOP (GPS_RAW_INT satellites_visible, eph / 100) from the
+        Cockpit link at /api/calib/gps, colour-coded good (>= 10 sats, HDOP < 1.5) / fair / poor, stale after 5 s."""
+        import struct as _st
+        import cockpit_mgr as cmg
+
+        q = solo_web_app.gps_quality
+        self.assertEqual(q(3, 12, 0.8), "good")
+        self.assertEqual(q(3, 10, 1.49), "good")
+        self.assertEqual(q(3, 10, 1.5), "fair")
+        self.assertEqual(q(3, 7, 2.0), "fair")
+        self.assertEqual(q(3, 9, 0.9), "fair")
+        self.assertEqual(q(3, 5, 1.0), "poor")
+        self.assertEqual(q(3, 12, 2.6), "poor")
+        self.assertEqual(q(2, 12, 0.9), "poor")       # 2D fix
+        self.assertEqual(q(0, 0, None), "poor")
+        self.assertEqual(q(None, None, None), "none")
+
+        # GPS_RAW_INT decoded from the link sets satellites, HDOP and the time it arrived
+        st = cmg.TelemetryState()
+        cl = cmg.LiveMAVLinkClient(st)
+        payload = _st.pack('<QiiiHHHHBB', 0, 0, 0, 0, 87, 140, 0, 0, 3, 13)
+        hdr = _st.pack('<BBBBBB', 0xfe, len(payload), 0, 1, 1, 24)
+        body = bytearray(hdr[1:] + payload)
+        body.append(24)                                 # GPS_RAW_INT CRC extra
+        cl.parse_mavlink_bytes(hdr + payload + _st.pack('<H', cmg.calc_x25_crc(body)))
+        self.assertEqual(st.satellites, 13)
+        self.assertEqual(st.hdop, 0.87)
+        self.assertAlmostEqual(st.gps_time, time.time(), delta=2.0)
+
+        # /api/calib/gps from the shared telemetry
+        t = cmg.telemetry
+        keep = (t.gps_fix_type, t.gps_fix_label, t.satellites, t.hdop, t.gps_time)
+        try:
+            with t.lock:
+                t.gps_fix_type, t.gps_fix_label, t.satellites, t.hdop, t.gps_time = 3, "3D Fix", 11, 0.9, time.time()
+            g = solo_web_app.compass_gps_status()
+            self.assertTrue(g["fresh"])
+            self.assertEqual((g["satellites"], g["hdop"], g["quality"]), (11, 0.9, "good"))
+            with t.lock:
+                t.satellites, t.hdop = 8, 1.9
+            self.assertEqual(solo_web_app.compass_gps_status()["quality"], "fair")
+            with t.lock:
+                t.hdop = 655.35                         # eph 65535 = unknown
+            g = solo_web_app.compass_gps_status()
+            self.assertIsNone(g["hdop"])
+            self.assertEqual(g["quality"], "poor")
+            with t.lock:
+                t.gps_time = time.time() - 10           # no GPS_RAW_INT for 10 s
+            g = solo_web_app.compass_gps_status()
+            self.assertFalse(g["fresh"])
+            self.assertEqual(g["quality"], "none")
+            self.assertIsNone(g["satellites"])
+        finally:
+            with t.lock:
+                t.gps_fix_type, t.gps_fix_label, t.satellites, t.hdop, t.gps_time = keep
+
+        swa = open(os.path.join(BASE_DIR, "solo_web_app.py"), encoding="utf-8").read()
+        self.assertIn("if path == '/api/calib/gps':", swa)
+        for page in ("static/index.html", "templates/index.html"):
+            html = open(os.path.join(BASE_DIR, page), encoding="utf-8").read()
+            box = html.index('id="compassGpsRow"')
+            self.assertLess(html.index('id="btnStartCompassCalib"'), box)
+            self.assertLess(box, html.index('id="compassProgressWrap"'))
+            for i in ("compassGpsSats", "compassGpsHdop", "compassGpsBadge"):
+                self.assertEqual(html.count('id="%s"' % i), 1, (page, i))
+        js = open(os.path.join(BASE_DIR, "static", "app.js"), encoding="utf-8").read()
+        self.assertIn("apiRequest('/api/calib/gps')", js)
+        self.assertIn("startCompassGpsPolling();", js)
+        for k in ("good:", "fair:", "poor:", "none:"):
+            self.assertIn(k, js[js.index("var COMPASS_GPS_LOOK"):js.index("var compassGpsTimer")])
+
+    def test_73_firmware_tab_and_site_wording_for_previous_versions(self):
+        """The Firmware tab, the manual page, the README and open-solo.com say up to 3 previous versions are
+        kept (none older than 4.7.3); the site's feature card reads "Automated Firmware & Preflight Update"."""
+        for page in ("static/index.html", "templates/index.html"):
+            html = open(os.path.join(BASE_DIR, page), encoding="utf-8").read()
+            self.assertIn("Up to 3 previous ArduCopter versions are kept", html, page)
+            self.assertNotIn("ships with ArduCopter 4.7.2", html, page)
+        js = open(os.path.join(BASE_DIR, "static", "app.js"), encoding="utf-8").read()
+        self.assertIn("Up to 3 previous ArduCopter versions are kept", js)
+        self.assertNotIn("Older ArduCopter versions are not offered", js)
+        self.assertIn('data-kind="previous">Revert to ArduCopter', js)
+        for page in ("docs/index.html", "worker/page.html"):
+            html = open(os.path.join(BASE_DIR, page), encoding="utf-8").read()
+            self.assertIn("<h3>Automated Firmware &amp; Preflight Update</h3>", html, page)
+            self.assertNotIn("<h3>Automated Firmware &amp; Preflight</h3>", html, page)
+            self.assertIn("keeps up to 3 previous versions", html, page)
+            self.assertNotIn("updating to a newer build removes the old one", html, page)
+        readme = open(os.path.join(BASE_DIR, "README.md"), encoding="utf-8").read()
+        self.assertIn("keeps the 3 newest versions per Cube", readme)
+        self.assertNotIn("older versions are not kept", readme)
+
+    def test_74_protected_twin_of_the_stock_build_is_listed_once(self):
+        """A protected build byte-identical to the latest (or a previous) stock build is not offered a second
+        time: the stock entry says it is the SIYI build. Once the stock copy is pruned, the protected one shows."""
+        import json as _json
+        import flash_mgr
+        tmp = tempfile.mkdtemp()
+        saved = (flash_mgr.FIRMWARE_DIR, flash_mgr.BASE_DIR, flash_mgr.PERSISTENT_FW_DIR,
+                 flash_mgr.get_latest_apj, flash_mgr._firmware_roots)
+        body = _json.dumps({"board_id": 9, "image": "B" * 150000, "summary": "CubeGreen-solo"})
+        try:
+            flash_mgr.FIRMWARE_DIR = tmp
+            flash_mgr.BASE_DIR = tmp
+            flash_mgr.PERSISTENT_FW_DIR = os.path.join(tmp, "no_such_dir")
+            orig_latest = saved[3]
+            flash_mgr.get_latest_apj = lambda cube_type, search_dirs=None, log_fn=None: orig_latest(cube_type, search_dirs=[tmp])
+            flash_mgr._firmware_roots = lambda: [tmp]
+            os.makedirs(os.path.join(tmp, "protected"))
+            for fn in ("arducopter_CubeGreen_4.7.3.apj", "protected/arducopter_CubeGreen_4.7.3_SIYI-resolution.apj"):
+                with open(os.path.join(tmp, fn), "w") as f:
+                    f.write(body)
+            ch = flash_mgr.list_firmware_choices("green")
+            self.assertEqual(ch["latest"]["file"], "arducopter_CubeGreen_4.7.3.apj")
+            self.assertEqual(ch["latest"]["features"], "SIYI recording resolution")
+            self.assertEqual(ch["latest"]["same_as"], "arducopter_CubeGreen_4.7.3_SIYI-resolution.apj")
+            self.assertEqual(ch["custom"], [])
+            self.assertEqual(flash_mgr.list_firmware_choices("solo")["custom"], [])
+            # newer builds: 4.7.3 becomes a previous version, still marked; the protected copy stays hidden
+            for v in ("4.7.4", "4.7.5", "4.7.6"):
+                with open(os.path.join(tmp, "arducopter_CubeGreen_%s.apj" % v), "w") as f:
+                    f.write(body.replace("B", "C", 1) + v)
+                ch = flash_mgr.list_firmware_choices("green")
+            self.assertEqual([c["version"] for c in ch["previous"]], ["4.7.5", "4.7.4", "4.7.3"])
+            self.assertEqual(ch["previous"][2]["features"], "SIYI recording resolution")
+            self.assertNotIn("features", ch["latest"])
+            self.assertEqual(ch["custom"], [])
+            # one more: 4.7.3 drops out of previous/, the protected SIYI build is offered on its own
+            with open(os.path.join(tmp, "arducopter_CubeGreen_4.7.7.apj"), "w") as f:
+                f.write(body.replace("B", "D", 1))
+            ch = flash_mgr.list_firmware_choices("green")
+            self.assertEqual([c["version"] for c in ch["previous"]], ["4.7.6", "4.7.5", "4.7.4"])
+            self.assertEqual([c["file"] for c in ch["custom"]], ["arducopter_CubeGreen_4.7.3_SIYI-resolution.apj"])
+            self.assertTrue(ch["custom"][0]["protected"])
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "protected", "arducopter_CubeGreen_4.7.3_SIYI-resolution.apj")))
+        finally:
+            (flash_mgr.FIRMWARE_DIR, flash_mgr.BASE_DIR, flash_mgr.PERSISTENT_FW_DIR,
+             flash_mgr.get_latest_apj, flash_mgr._firmware_roots) = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+        js = open(os.path.join(BASE_DIR, "static", "app.js"), encoding="utf-8").read()
+        self.assertIn("(d.latest.features ? ' with ' + esc(d.latest.features) : '')", js)
+        for page in ("static/index.html", "templates/index.html"):
+            html = open(os.path.join(BASE_DIR, page), encoding="utf-8").read()
+            self.assertIn("arducopter_CubeGreen_4.7.3.apj — ArduCopter 4.7.3 with SIYI recording resolution", html)
 
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromTestCase(TestSoloWebUtility)

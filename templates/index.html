@@ -102,14 +102,14 @@
                                 <input type="radio" name="cubeType" value="solo" checked>
                                 <div class="radio-info">
                                     <span class="radio-title">Stock Solo Cube (Black)</span>
-                                    <span class="radio-desc" id="radioDescSolo">arducopter_CubeSolo_4.7.3.apj — ArduCopter 4.7.3</span>
+                                    <span class="radio-desc" id="radioDescSolo">arducopter_CubeSolo_4.7.3.apj — ArduCopter 4.7.3 with SIYI recording resolution</span>
                                 </div>
                             </label>
                             <label class="radio-card">
                                 <input type="radio" name="cubeType" value="green">
                                 <div class="radio-info">
                                     <span class="radio-title">Green Cube</span>
-                                    <span class="radio-desc" id="radioDescGreen">arducopter_CubeGreen_4.7.3.apj — ArduCopter 4.7.3</span>
+                                    <span class="radio-desc" id="radioDescGreen">arducopter_CubeGreen_4.7.3.apj — ArduCopter 4.7.3 with SIYI recording resolution</span>
                                 </div>
                             </label>
                         </div>
@@ -142,7 +142,7 @@
                         </select>
                         <input type="file" id="fwCustomFile" accept=".apj" style="display: none;">
                         <div class="radio-desc" id="fwVersionInfo" style="font-size: 12px; color: #94a3b8;">
-                            Older versions are kept automatically when a new build is downloaded, so you can revert. You can also upload your own .apj file.
+                            Up to 3 previous ArduCopter versions are kept when a newer build is installed, so you can go back (nothing older than 4.7.3 is kept or offered). You can also upload your own .apj file.
                         </div>
                     </div>
 
@@ -438,6 +438,15 @@
                         </div>
                     </div>
 
+                    <!-- Live GPS quality (GPS_RAW_INT: satellites_visible, HDOP = eph / 100) -->
+                    <div id="compassGpsRow" data-quality="none" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 14px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.2); font-size: 13px; color: var(--text-muted);">
+                        <span style="color: var(--text-main); font-weight: 600;">🛰️ GPS</span>
+                        <span>Satellites: <strong id="compassGpsSats" style="color: var(--text-main);">--</strong></span>
+                        <span>HDOP: <strong id="compassGpsHdop" style="color: var(--text-main);">--</strong></span>
+                        <span class="badge" id="compassGpsBadge">No GPS data</span>
+                        <span id="compassGpsHint" style="font-size: 11px;">Best results: green (10+ satellites, HDOP below 1.5) before you start.</span>
+                    </div>
+
                     <!-- Overall Compass Progress Bar -->
                     <div class="progress-wrap" id="compassProgressWrap" style="margin-bottom: 14px;">
                         <div class="progress-bar-bg" style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
@@ -644,6 +653,57 @@
                     </div>
                     <div class="terminal-body" id="goldenTerminal" style="height: 160px; overflow-y: auto; background: #0c0f14; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-family: monospace; font-size: 11px; color: #a3e635;">
                         <div style="color: var(--text-muted);">[System] Press Check to see what each factory reset partition holds.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Restore all default parameters on the Cube (bin/param_reset/param_reset.py) -->
+            <div class="card card-full" id="paramResetCard" style="margin-top: 20px;">
+                <div class="card-header">
+                    <h2>♻️ Restore All Default Parameters</h2>
+                    <span class="badge" id="paramResetBadge">Ready</span>
+                </div>
+                <p class="card-desc">
+                    Resets every parameter on the Solo's Cube to the defaults of the ArduCopter firmware it runs (the same reset
+                    Mission Planner does). A backup of the current parameters is saved first. The Solo link settings
+                    (SERIAL1 MAVLink1 at 921600, MAV_SYSID 1) are checked afterwards and put back if needed; the Solo frame,
+                    motor and battery defaults come with the CubeSolo firmware. It takes about 2 minutes.
+                </p>
+                <div class="danger-alert" style="margin-bottom: 14px;">
+                    <strong>⚠️ This erases your tuning and calibration.</strong>
+                    <p style="margin: 6px 0 0 0;">
+                        All tuning, failsafes, flight modes, gimbal/camera (SIYI) setup and the <strong>accelerometer, level and compass
+                        calibration</strong> are lost. The Cube reboots (once or twice). Afterwards run <strong>Step 3 (IMU)</strong> and
+                        <strong>Step 4 (Compass)</strong> calibration before flying. Props off, Solo disarmed and on the ground.
+                    </p>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px;">
+                    <button class="btn btn-danger" id="btnParamReset">♻️ Restore All Default Parameters</button>
+                    <a class="btn btn-secondary btn-sm" id="paramResetBackupLink" href="/api/params/reset-defaults/backup" style="display: none;">⬇ Download backup</a>
+                </div>
+                <div class="progress-wrap" style="margin-bottom: 14px;">
+                    <div class="progress-bar-bg" style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+                        <div id="paramResetProgressBar" style="width: 0%; height: 100%; background: var(--accent-blue); transition: width 0.3s ease;"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; margin-top: 6px; color: var(--text-muted);">
+                        <span id="paramResetStageLabel">Ready</span>
+                        <span id="paramResetPercentLabel">0%</span>
+                    </div>
+                </div>
+                <div class="calib-callout-banner success" id="paramResetDoneBanner" style="display: none;">
+                    <strong>✅ All parameters are back to the firmware defaults</strong>
+                    <div>Next: <strong>Step 3</strong> (6-axis IMU calibration) and <strong>Step 4</strong> (compass calibration) above, before flying.</div>
+                </div>
+                <div class="calib-callout-banner reboot-needed" id="paramResetFailBanner" style="display: none;">
+                    <strong>⚠️ Parameter reset did not finish</strong>
+                    <div id="paramResetFailText"></div>
+                </div>
+                <div class="terminal-box" style="margin-top: 12px;">
+                    <div class="terminal-header">
+                        <span>PARAMETER RESET CONSOLE</span>
+                    </div>
+                    <div class="terminal-body" id="paramResetTerminal" style="height: 160px; overflow-y: auto; background: #0c0f14; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-family: monospace; font-size: 11px; color: #a3e635;">
+                        <div style="color: var(--text-muted);">[System] Parameter reset ready.</div>
                     </div>
                 </div>
             </div>
@@ -2217,7 +2277,7 @@ The 3DR Solo Web Utility is a free, open-source on-board management console that
 </tr>
 </tbody>
 </table>
-<p>A one-click toggle in the browser interface selects between the two autopilot firmware images. Both share the same battle-tested Linux rootfs. The utility ships with ArduCopter 4.7.2 for both Cubes, with the Solo's parameter defaults built into the firmware. <strong>Check for Updates</strong> builds a newer stable ArduCopter on ArduPilot's custom build server (custom.ardupilot.org) when one is available; older versions are kept so you can go back, and you can upload your own <code>.apj</code> file.</p>
+<p>A one-click toggle in the browser interface selects between the two autopilot firmware images. Both share the same battle-tested Linux rootfs. The utility ships with ArduCopter 4.7.3 for both Cubes, with the Solo's parameter defaults built into the firmware. <strong>Check for Updates</strong> builds a newer stable ArduCopter on ArduPilot's custom build server (custom.ardupilot.org) when one is available; up to 3 previous versions (never older than 4.7.3) are kept so you can go back, and you can upload your own <code>.apj</code> file.</p>
 <p>The update includes a live terminal output window showing real-time flash progress and a reboot countdown of about 6 minutes that survives page refreshes. Upon completion, the "Preflight Update Required" lock is permanently cleared.</p>
 <blockquote>
 <p><strong>Always update the Solo vehicle firmware and Controller firmware together.</strong> Mismatched firmware versions between Solo and the Controller can cause pairing and flight issues.</p>
