@@ -3082,14 +3082,16 @@ class TestSoloWebUtility(unittest.TestCase):
         self.assertIn("app_ip=find_app_on_shotmanager()", src)
         self.assertIn("armed=is_vehicle_armed(wake=True)", src)
 
-        # pages: SMART SHOTS is the 6th control button (PRECISION the 7th, the SIYI-only CAMERA the 8th);
+        # pages: SMART SHOTS is the 6th control button (PRECISION the 7th, the camera-gimbal-only CAMERA
+        # the 8th, GOPRO the 9th);
         # its row has a button for every shot
         import re as _re
         for page in ("static/index.html", "templates/index.html"):
             html = open(os.path.join(root, page), encoding="utf-8").read()
             top = html[html.index('<section class="tab-content" id="tab-cockpit">'):html.index('<div class="cockpit-body">')]
             row = top[top.index('class="annun-row"', top.index('id="btnUnitToggle"') - 200):top.index('id="smartShotRow"')]
-            self.assertEqual(row.count('class="btn-ctrl'), 8, page)
+            self.assertEqual(row.count('class="btn-ctrl'), 9, page)
+            self.assertIn('id="btnGoPro"', row)
             self.assertIn('id="btnSmartShots"', row)
             shots = set(int(s) for s in _re.findall(r'data-shot="(-?\d+)"', top))
             self.assertEqual(shots, set(s[0] for s in cm.SMART_SHOTS), page)
