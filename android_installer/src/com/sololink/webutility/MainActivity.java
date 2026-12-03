@@ -35,7 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Solo Web Utility v1.2.0 for Android: installs Solo Web Utility on a 3DR Solo from
+ * Solo Web Utility for Android: installs Solo Web Utility on a 3DR Solo from
  * the phone over SoloLink Wi-Fi (same result as the Windows installer). Installer only:
  * the utility is then used in a browser at http://10.1.1.10 and this app can be deleted.
  */
@@ -92,6 +92,17 @@ public class MainActivity extends Activity {
         return b;
     }
 
+    /** "Solo Web Utility v<versionName>", where versionName is the one build.ps1 stamps into the APK,
+     *  so the title always matches the release and never needs editing by hand. */
+    private String appTitle() {
+        try {
+            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            if (v != null && !v.isEmpty()) return "Solo Web Utility v" + v;
+        } catch (Exception ignored) {
+        }
+        return "Solo Web Utility";
+    }
+
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -99,7 +110,7 @@ public class MainActivity extends Activity {
         root.setPadding(dp(16), dp(20), dp(16), dp(16));
 
         TextView title = new TextView(this);
-        title.setText("Solo Web Utility v1.2.0");
+        title.setText(appTitle());
         title.setTextColor(ACCENT);
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
