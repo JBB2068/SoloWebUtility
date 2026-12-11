@@ -1039,9 +1039,27 @@ def bake_web_utility_into_tar(tar_path, app_base_dir=None, log_func=None):
 # FlashManager
 # ---------------------------------------------------------------------------
 
+# 3DR's original /usr/bin/pixhawk.py only looks for the Cube under this name. An ArduPilot Cube
+# shows up as /dev/serial/by-id/usb-ArduPilot_CubeSolo_...-if00, so that script never finds it
+# (create_usb_serial() returns None and --load dies with a TypeError). Open Solo's looks for usb*.
+STOCK_3DR_USB_PATTERN    = "/dev/serial/by-id/usb-3D_Robotics*"
+
+
 def solo_has_open_solo():
-    """True when the Solo runs Open Solo (it has Open Solo's /usr/bin/pixhawk.py)."""
-    return os.path.isfile(OPEN_SOLO_PIXHAWK)
+    """True when the Solo runs Open Solo. A never-updated Solo has a /usr/bin/pixhawk.py too, but
+    it is 3DR's original, which looks for the Cube only as usb-3D_Robotics* and cannot flash an
+    ArduPilot Cube; that one does not count."""
+    if not os.path.isfile(OPEN_SOLO_PIXHAWK):
+        return False
+    try:
+        with open(OPEN_SOLO_PIXHAWK, "rb") as f:
+            src = f.read()
+    except (IOError, OSError):
+        return True
+    m = re.search(br'^dev_pattern_usb\s*=\s*["\']([^"\']*)["\']', src, re.M)
+    if m and m.group(1) == STOCK_3DR_USB_PATTERN.encode("ascii"):
+        return False
+    return True
 
 
 def read_pending_cube_flash():
@@ -1519,10 +1537,9 @@ class FlashManager(object):
                          stdin=devnull, close_fds=True)
 
     def _find_pixhawk(self):
-        for p in PIXHAWK_BINS:
-            if os.path.exists(p):
-                return p
-        return PIXHAWK_BINS[-1]  # bundled fallback
+        if solo_has_open_solo():
+            return OPEN_SOLO_PIXHAWK
+        return PIXHAWK_BINS[-1]  # bundled; never 3DR's original /usr/bin/pixhawk.py
 
     def _run_pixhawk_load(self, pixhawk_bin, timeout=None):
         """Run '<pixhawk.py> --load /firmware/arducopter.apj' in its own process group, log its
@@ -1838,11 +1855,12 @@ class FlashManager(object):
 
                 self._set(progress=25)
 
-                # c) Use system /usr/bin/pixhawk.py --load /firmware/arducopter.apj and verify exit code 0
-                pixhawk_bin = "/usr/bin/pixhawk.py"
-                if not os.path.exists(pixhawk_bin):
-                    pixhawk_bin = self._find_pixhawk()
-                _run_local("chmod a+x /usr/bin/pixhawk.py /usr/bin/uploader.py 2>/dev/null || true")
+                # c) pixhawk.py --load /firmware/arducopter.apj and verify exit code 0: Open Solo's
+                #    /usr/bin/pixhawk.py, else the bundled one (3DR's original cannot find an ArduPilot Cube)
+                pixhawk_bin = self._find_pixhawk()
+                _run_local("chmod a+x %s /usr/bin/uploader.py 2>/dev/null || true" % pixhawk_bin)
+                if pixhawk_bin != OPEN_SOLO_PIXHAWK:
+                    self.log("[*] This Solo still runs 3DR's original software: flashing with the bundled pixhawk.py.", "INFO")
 
                 # The Cube's version is unknown from here until it reports again (header shows "checking")
                 try:

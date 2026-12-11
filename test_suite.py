@@ -6850,6 +6850,36 @@ class TestSoloWebUtility(unittest.TestCase):
             html = open(os.path.join(BASE_DIR, page), encoding="utf-8").read()
             self.assertIn("arducopter_CubeGreen_4.7.3.apj — ArduCopter 4.7.3 with SIYI recording resolution", html)
 
+    def test_75_stock_3dr_pixhawk_py_is_not_open_solo(self):
+        """A never-updated Solo has 3DR's original /usr/bin/pixhawk.py, which only looks for the Cube
+        as /dev/serial/by-id/usb-3D_Robotics* and dies in create_usb_serial() (os.path.exists(None))
+        on an ArduPilot Cube. It must not count as Open Solo: Full Install parks the Cube update, and
+        Cube Only flashes with the bundled pixhawk.py instead."""
+        import tempfile
+        import flash_mgr
+        tmp = tempfile.mkdtemp()
+        saved = flash_mgr.OPEN_SOLO_PIXHAWK
+        try:
+            px = os.path.join(tmp, "pixhawk.py")
+            flash_mgr.OPEN_SOLO_PIXHAWK = px
+            self.assertFalse(flash_mgr.solo_has_open_solo())
+            with open(px, "w") as f:
+                f.write('# /dev/serial/by-id/usb-3D_Robotics_PX4_FMU_v2.x_0-if00\n'
+                        'dev_pattern_usb = "/dev/serial/by-id/usb-3D_Robotics*"\n')
+            self.assertFalse(flash_mgr.solo_has_open_solo())
+            fm = flash_mgr.FlashManager()
+            self.assertEqual(fm._find_pixhawk(), os.path.join(flash_mgr.BIN_DIR, "pixhawk.py"))
+            with open(px, "w") as f:
+                f.write('dev_pattern_usb = "/dev/serial/by-id/usb*"\n')
+            self.assertTrue(flash_mgr.solo_has_open_solo())
+            self.assertEqual(fm._find_pixhawk(), px)
+        finally:
+            flash_mgr.OPEN_SOLO_PIXHAWK = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+        pipe = open(os.path.join(BASE_DIR, "flash_mgr.py"), encoding="utf-8").read()
+        self.assertNotIn('pixhawk_bin = "/usr/bin/pixhawk.py"', pipe)
+        self.assertIn("pixhawk_bin = self._find_pixhawk()", pipe)
+
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromTestCase(TestSoloWebUtility)
     runner = unittest.TextTestRunner(stream=sys.stdout, verbosity=2)
