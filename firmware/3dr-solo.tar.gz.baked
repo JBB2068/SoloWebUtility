@@ -1,4 +1,4 @@
-image 41a5b81f59530470cc1f554b403a59cd
+image d1f3362d2e17899b1949d723fab53513
 ecbd052cf4cf20692fa8b09b3769b8ab  (recipe) tools/bake_squashfs.sh
 2baed77a8919d189bdc48c784f618dbf  app.py
 bf917a2df697b6ea7ac4a148456287c7  arducopter_builder.py
@@ -33,7 +33,7 @@ f0e5f52ffc2e83218f5e2460ebfa48d0  compat.py
 79b1c6534b0da4bc3549faaebbd9680d  firmware/protected/arducopter_CubeGreen_4.7.3_SIYI-resolution.apj
 56934b05a0b99fbed75e3769e460d926  firmware/protected/arducopter_CubeSolo_4.7.3_SIYI-resolution.apj
 983faaec81bd094442d94ea19096fd98  firmware/solocustombuild.yaml
-88e809a438fc6cc8dc1051386d5bc8fb  flash_mgr.py
+9f4a7a542626102b5147a0dd8e5db0f7  flash_mgr.py
 a232e546eb38e1f8992c0e52c38f7c8d  modules/__init__.py
 e01e79ba02d94dd9a1aecef626ec21ce  modules/auth.py
 51c4382fd8aaf270b64438dd72c6656e  modules/calib_mgr.py
@@ -71,7 +71,7 @@ d885525923669a1bc521355fc44f248f  static/Solo_Web_Utility_Owners_Manual.pdf
 4cb5f4fec562fa8a2a9cf97c00518a6c  static/app.js
 af80eb2e6d7a14ba3bbf00f6bc15f946  static/cockpit.css
 5b095bb0675be6570ae4604a3f7fefe7  static/cockpit.js
-04b132eff387c22d9d3fc2b124f77031  static/index.html
+47817740e3cb175cdee8e9135626188c  static/index.html
 075c6c464b218fa88d56eb974bdd98e6  static/jmuxer.min.js
 1202946825a3d95924b77c5ae9e01b3b  static/landing_pad.html
 77b5e040b3d61b5fa237821fa306bf0b  static/log-viewer/api.js
@@ -82,7 +82,7 @@ a881728bfc21df921c9e5d73ebc0cda0  static/log-viewer/flight-panel.js
 4dac3400f6fb791bf765236bfe1b2677  static/log-viewer/log-viewer.js
 690300913e7c27db898a00ef89f0ded9  static/log-viewer/log-worker.js
 83ecb3b518d1ee91e6edb91372a814ee  static/log-viewer/tlog.js
-60986f4442c65f2e2dd4a1c3e7ea6a29  static/manual.html
+93d4065f69a3a85f6d1244db3451c9df  static/manual.html
 9023bd57f2757cf82a06849c72bc9db1  static/padfinder.js
 ebbca36ab43032d53d1f225e7a4c80d0  static/solo_drone_manual.html
 d022df64c87d6939a0203ab09a50b4ba  static/solo_icon.png
@@ -90,9 +90,9 @@ d4c5749deda789b47c7e72a46bfd0e61  static/solo_icon_512.png
 fe111c6d1e64ce591b3446f84b7a3c84  static/sololink_viewer.apk.bin
 e11b1295b9d40d3cd182992526d40a7a  static/spotfinder.js
 437a2bf0ac2f53db77069b8d6bea9372  static/style.css
-04b132eff387c22d9d3fc2b124f77031  templates/index.html
+47817740e3cb175cdee8e9135626188c  templates/index.html
 9ba0e69ed82438d5b621c2d6f7de2149  templates/updates.html
-f8fce11ece02d9e1b0b469d8c931d08c  version.json
+34612c98d9321cac2cc69a3b44db3fc7  version.json
 ba65e63da86b93d1ed42e0132ae649d5  version_mgr.py
 213496a3823c54db7a5b656776f66c5a  webcore.py
 a85f2d4f485912b64751985af54d76df  wifi_mgr.py
