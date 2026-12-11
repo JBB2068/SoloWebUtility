@@ -1,5 +1,5 @@
-# Builds "Solo Web Utility v1.3.1 Installer.apk": the phone installer for Solo Web Utility.
-# Output: ..\release\dist\Solo Web Utility v1.3.1 Installer.apk
+# Builds "Solo Web Utility v1.3.2 Installer.apk": the phone installer for Solo Web Utility.
+# Output: ..\release\dist\Solo Web Utility v1.3.2 Installer.apk
 # Needs: Android SDK (build-tools + platform), a JDK (javac, jar), Python 3.
 $ErrorActionPreference = "Stop"
 
@@ -7,9 +7,9 @@ $AppDir  = $PSScriptRoot
 $RootDir = Split-Path -Parent $AppDir
 Set-Location $AppDir
 
-$ApkName     = "Solo Web Utility v1.3.1 Installer.apk"
-$VersionName = "1.3.1"
-$VersionCode = "10301"
+$ApkName     = "Solo Web Utility v1.3.2 Installer.apk"
+$VersionName = "1.3.2"
+$VersionCode = "10302"
 
 # --- Tools -------------------------------------------------------------------------
 $SdkDir = $env:ANDROID_HOME
