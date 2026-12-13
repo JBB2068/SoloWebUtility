@@ -1239,24 +1239,3 @@
 .hud-card #rtkSetupNote:active {
     background: rgba(16, 185, 129, 0.45) !important;
 }
-
-/* HDMI OSD view (📺 OSD): the controller's HDMI overlay layout drawn over the video.
-   It replaces the horizon and tapes, the side HUD and the messages bar while it is on. */
-.hdmi-osd-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 5;
-    display: none;
-    pointer-events: none;
-}
-#tab-cockpit.hdmi-osd-on .hdmi-osd-canvas {
-    display: block;
-}
-#tab-cockpit.hdmi-osd-on #pfdCanvas,
-#tab-cockpit.hdmi-osd-on .hud-panel,
-#tab-cockpit.hdmi-osd-on .osd-msg-bar {
-    display: none !important;
-}

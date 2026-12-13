@@ -479,8 +479,7 @@ class TelemetryState(object):
                     "lon": self.lon,
                     "alt_msl": round(self.alt_msl, 1),
                     "distance_to_home": round(self.distance_to_home, 1),
-                    "bearing_to_home": round(self.bearing_to_home, 1),
-                    "home_set": bool(self.home_set)
+                    "bearing_to_home": round(self.bearing_to_home, 1)
                 },
                 "nav": {
                     "distance_to_home": round(self.distance_to_home, 1),
