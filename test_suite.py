@@ -3083,14 +3083,14 @@ class TestSoloWebUtility(unittest.TestCase):
         self.assertIn("armed=is_vehicle_armed(wake=True)", src)
 
         # pages: SMART SHOTS is the 6th control button (PRECISION the 7th, the camera-gimbal-only CAMERA
-        # the 8th, GOPRO the 9th);
+        # the 8th, GOPRO the 9th, the HDMI OSD view the 10th);
         # its row has a button for every shot
         import re as _re
         for page in ("static/index.html", "templates/index.html"):
             html = open(os.path.join(root, page), encoding="utf-8").read()
             top = html[html.index('<section class="tab-content" id="tab-cockpit">'):html.index('<div class="cockpit-body">')]
             row = top[top.index('class="annun-row"', top.index('id="btnUnitToggle"') - 200):top.index('id="smartShotRow"')]
-            self.assertEqual(row.count('class="btn-ctrl'), 9, page)
+            self.assertEqual(row.count('class="btn-ctrl'), 10, page)
             self.assertIn('id="btnGoPro"', row)
             self.assertIn('id="btnSmartShots"', row)
             shots = set(int(s) for s in _re.findall(r'data-shot="(-?\d+)"', top))
@@ -6879,6 +6879,26 @@ class TestSoloWebUtility(unittest.TestCase):
         pipe = open(os.path.join(BASE_DIR, "flash_mgr.py"), encoding="utf-8").read()
         self.assertNotIn('pixhawk_bin = "/usr/bin/pixhawk.py"', pipe)
         self.assertIn("pixhawk_bin = self._find_pixhawk()", pipe)
+
+    def test_76_cockpit_hdmi_osd_view(self):
+        """The Cockpit's 📺 OSD button draws the controller's HDMI overlay layout (hdmi_osd.c) over the
+        video from the telemetry the page polls. The home arrow needs to know whether home is set, and
+        the REC panel is sized to its text so a long resolution name never runs into the timer."""
+        import cockpit_mgr
+        st = cockpit_mgr.TelemetryState()
+        self.assertIs(st.to_dict()["gps"]["home_set"], False)
+        st.home_set = True
+        self.assertIs(st.to_dict()["gps"]["home_set"], True)
+        js = open(os.path.join(BASE_DIR, "static", "cockpit.js"), encoding="utf-8").read()
+        for needle in ("function drawHdmiOsd(", "'solo_hdmi_osd'", "if (!hdmiOsdOn) drawPFD(currentTelem);",
+                       "'GROUND SPEED'", "'ALTITUDE'", "'HOME'", "'HDG'", "textWidth('M14', tm)"):
+            self.assertIn(needle, js)
+        css = open(os.path.join(BASE_DIR, "static", "cockpit.css"), encoding="utf-8").read()
+        self.assertIn("#tab-cockpit.hdmi-osd-on #pfdCanvas", css)
+        for page in (("static", "index.html"), ("templates", "index.html")):
+            html = open(os.path.join(BASE_DIR, *page), encoding="utf-8").read()
+            self.assertIn('id="btnHdmiOsd"', html)
+            self.assertIn('id="hdmiOsdCanvas"', html)
 
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromTestCase(TestSoloWebUtility)

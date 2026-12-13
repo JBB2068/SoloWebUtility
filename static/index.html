@@ -1344,6 +1344,7 @@
                             aria-expanded="false" aria-controls="cameraRow" hidden>📷 CAMERA ▾</button>
                     <button id="btnGoPro" class="btn-ctrl" type="button" title="GoPro in the Solo gimbal: photo, record, mode and video settings"
                             aria-expanded="false" aria-controls="goproRow" hidden>🎥 GOPRO ▾</button>
+                    <button id="btnHdmiOsd" class="btn-ctrl" type="button" aria-pressed="false" title="HDMI OSD view: the same panels as the controller's HDMI screen, in place of the horizon and side HUD">📺 OSD</button>
                 </div>
 
                 <!-- Smart Shots row (opened by the SMART SHOTS button). The shot manager runs the
@@ -1462,6 +1463,9 @@
 
                     <!-- Primary Flight Display HUD Canvas Overlay -->
                     <canvas id="pfdCanvas"></canvas>
+
+                    <!-- HDMI OSD view: the controller's HDMI overlay layout over the video (📺 OSD button) -->
+                    <canvas id="hdmiOsdCanvas" class="hdmi-osd-canvas" aria-hidden="true"></canvas>
                 </main>
 
                 <!-- MAVLink OSD messages bar: latest vehicle STATUSTEXT over the video.
