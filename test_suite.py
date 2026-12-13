@@ -6291,7 +6291,8 @@ class TestSoloWebUtility(unittest.TestCase):
         # settings file round trip and limits
         s = cm._osd_parse_settings("enabled=0\nopacity=5\nsize=large\nunits=imperial\njunk\nmessages=0\nmsg_secs=99\n")
         self.assertEqual(s, {"enabled": False, "opacity": 10, "size": "large", "units": "imperial",
-                             "messages": False, "msg_secs": 60})
+                             "messages": False, "msg_secs": 60, "speed_unit": "auto", "dist_unit": "auto",
+                             "temp_unit": "auto", "panels": "dark", "cpu_temp": True})
         self.assertEqual(cm._osd_parse_settings(cm._osd_settings_text(s)), s)
         self.assertEqual(cm._osd_parse_settings("size=huge\nopacity=x"), cm.OSD_DEFAULTS)
 
@@ -6330,7 +6331,8 @@ class TestSoloWebUtility(unittest.TestCase):
             import base64
             b64 = [w for w in cmd.split() if len(w) > 20 and w.endswith("=")][0]
             self.assertEqual(base64.b64decode(b64).decode("ascii"),
-                             "enabled=1\nopacity=55\nsize=large\nunits=imperial\nmessages=1\nmsg_secs=15\n")
+                             "enabled=1\nopacity=55\nsize=large\nunits=imperial\nmessages=1\nmsg_secs=15\n"
+                             "speed_unit=auto\ndist_unit=auto\ntemp_unit=auto\npanels=dark\ncpu_temp=1\n")
             n = len(calls)
             for bad in ({"size": "huge"}, {"opacity": "x"}, {"units": "nautical"}, {"msg_secs": "x"}):
                 r = cm.hdmi_osd_set(bad)
@@ -6365,6 +6367,7 @@ class TestSoloWebUtility(unittest.TestCase):
         class St(object):
             camera_resolution = None
         feed = cockpit_mgr.OsdFeed(Cam(), St())
+        feed.cpu_temp_file = None                       # no CPU temperature (tested in test_76)
         self.assertIsNone(feed.packet())                # nothing known: nothing sent
         feed.state.camera_resolution = 2160
         self.assertEqual(feed.packet(), "rec=0;res=4K")
@@ -6491,6 +6494,7 @@ class TestSoloWebUtility(unittest.TestCase):
         class St(object):
             camera_resolution = 1080
         feed = cmg.OsdFeed(Cam(), St(), cam)
+        feed.cpu_temp_file = None
         self.assertEqual(feed.packet(), "rec=0;res=4K")
         g.mode = 1
         g.beat()
@@ -6879,6 +6883,145 @@ class TestSoloWebUtility(unittest.TestCase):
         pipe = open(os.path.join(BASE_DIR, "flash_mgr.py"), encoding="utf-8").read()
         self.assertNotIn('pixhawk_bin = "/usr/bin/pixhawk.py"', pipe)
         self.assertIn("pixhawk_bin = self._find_pixhawk()", pipe)
+
+    def test_76_hdmi_overlay_v08_and_on_screen_menu(self):
+        """HDMI overlay v0.8 (Solo-NG's overlay, Solo side only): new settings (speed/distance/temp
+        units, panel shade, CPU temp), the Solo CPU temperature on the feed, and the on-screen menu
+        opened with Preset 1 long hold: OSD look, ArduPilot parameter editor with save, Status, and
+        it closes when the vehicle arms."""
+        import types
+        import tempfile
+        import controller_mgr as cm
+        import cockpit_mgr
+        import osd_menu as om
+
+        self.assertEqual(open(os.path.join(cm.OSD_BUNDLE_DIR, "VERSION")).read().strip(), "0.8")
+        tf = tarfile.open(cm.OSD_BUNDLE, "r:gz")
+        try:
+            src = tf.extractfile("./hdmi_osd.c").read().decode("utf-8", "replace")
+        finally:
+            tf.close()
+        for k in ("speed_unit", "dist_unit", "temp_unit", "panels", "cpu_temp", "MENU"):
+            self.assertIn(k, src)
+
+        # settings file round trip, bad values fall back to defaults
+        s = cm._osd_parse_settings("speed_unit=kmh\ndist_unit=ft\ntemp_unit=f\npanels=blue\ncpu_temp=0\n")
+        self.assertEqual((s["speed_unit"], s["dist_unit"], s["temp_unit"], s["panels"], s["cpu_temp"]),
+                         ("kmh", "ft", "f", "blue", False))
+        self.assertEqual(cm._osd_parse_settings(cm._osd_settings_text(s)), s)
+        bad = cm._osd_parse_settings("speed_unit=furlong\npanels=pink\n")
+        self.assertEqual((bad["speed_unit"], bad["panels"]), ("auto", "dark"))
+        for page in ("static/index.html", "templates/index.html"):
+            html = open(os.path.join(BASE_DIR, page), encoding="utf-8").read()
+            for i in ("selOsdSpeedUnit", "selOsdDistUnit", "selOsdTempUnit", "selOsdPanels", "chkOsdCpuTemp"):
+                self.assertEqual(html.count('id="%s"' % i), 1, "%s %s" % (page, i))
+
+        # Solo CPU temperature on the feed
+        class Cam(object):
+            recording = False
+        class St(object):
+            camera_resolution = None
+        feed = cockpit_mgr.OsdFeed(Cam(), St())
+        tmp = tempfile.mkdtemp()
+        try:
+            feed.cpu_temp_file = os.path.join(tmp, "temp")
+            with open(feed.cpu_temp_file, "w") as f:
+                f.write("78123\n")
+            self.assertEqual(feed.packet(), "cpu=78")
+            feed.state.camera_resolution = 2160
+            self.assertEqual(feed.packet(), "rec=0;res=4K;cpu=78")
+            with open(feed.cpu_temp_file, "w") as f:
+                f.write("junk")
+            self.assertEqual(feed.packet(), "rec=0;res=4K")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        self.assertEqual(cockpit_mgr.CHECKED_CRC_EXTRA.get(65), 118)
+        self.assertEqual(cockpit_mgr.CHECKED_CRC_EXTRA.get(35), 244)
+
+        # the menu, driven with fake telemetry, controller and parameter manager
+        now = [time.time()]
+        class T(object):
+            armed = False; flight_mode = "LOITER"; last_vehicle_heartbeat = now[0]; battery_remaining = 82
+            voltage = 16.1; satellites = 14; gps_fix_label = "3D Fix"; packet_rate = 10.0
+            rc_sticks = (1500, 1500, now[0])
+        class MC(object):
+            def __init__(self):
+                self.sent = []
+            def send_command_long(self, c, p):
+                self.sent.append((c, p))
+        class OF(object):
+            def cpu_temp(self):
+                return 78.0
+        cmod = types.SimpleNamespace(telemetry=T(), mav_client=MC(), osd_feed=OF(), keep=[],
+                                     note_demand=lambda: None)
+        cmod.add_keepalive = lambda f: cmod.keep.append(f)
+        class Ctl(object):
+            s = dict(cm.OSD_DEFAULTS)
+            def hdmi_osd_status(self):
+                return {"installed": True, "settings": dict(self.s)}
+            def hdmi_osd_set(self, s):
+                self.s = dict(s)
+                return {"success": True, "settings": dict(s)}
+        class Mgr(object):
+            params = {"RTL_ALT": 1500.0, "RTL_LOIT_TIME": 5000, "LAND_SPEED": 50, "WPNAV_SPEED": 500.0,
+                      "LOIT_SPEED": 1250.0, "PILOT_SPEED_UP": 250, "PILOT_SPEED_DN": 0, "ANGLE_MAX": 3000,
+                      "FENCE_ENABLE": 0, "FENCE_ALT_MAX": 100.0, "FENCE_RADIUS": 300.0, "FS_THR_ENABLE": 1,
+                      "BATT_LOW_VOLT": 14.0, "BATT_FS_LOW_ACT": 2, "ATC_RAT_RLL_P": 0.15}
+            last_batch_result = {}
+            def fetch_live_mavlink(self):
+                return True, "ok"
+            def set_batch_params(self, d):
+                self.params.update(d)
+                self.last_batch_result = {"confirmed": dict(d), "failed": {}}
+                return True, "ok"
+        pm = types.SimpleNamespace(mgr=Mgr())
+        svc = om.MenuService(cmod, Ctl(), pm)
+        svc._start_job = lambda k, a: svc._job(k, a)      # run jobs in line
+        svc.menu.runner = svc._start_job
+        drawn = []
+        svc.draw = lambda t: (drawn.append(svc.menu.render(t)), setattr(svc, "dirty", False))
+        def stick(r, p):
+            cmod.telemetry.rc_sticks = (r, p, now[0]); svc.step(now[0]); now[0] += 0.05
+            cmod.telemetry.rc_sticks = (1500, 1500, now[0]); svc.step(now[0]); now[0] += 0.05
+        def btn(b, e=om.EV_CLICK_RELEASE):
+            svc.on_button(b, e, now[0]); svc.step(now[0]); now[0] += 0.05
+        UP, DOWN, RIGHT = (1500, 1100), (1500, 1900), (1900, 1500)
+
+        btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
+        self.assertTrue(svc.menu.is_open)
+        self.assertTrue(svc.menu.render(now[0]).startswith("MENU"))
+        self.assertIn((511, [65, om.RC_INTERVAL_US]), cmod.mav_client.sent)
+        btn(om.BTN_A)                                     # OSD look
+        stick(*DOWN); stick(*DOWN)                        # Speed
+        stick(*RIGHT); stick(*RIGHT)                      # auto -> m/s -> km/h
+        self.assertEqual(svc.controller.s["speed_unit"], "kmh")
+        btn(om.BTN_B); stick(*DOWN); btn(om.BTN_A)        # ArduPilot parameters
+        stick(*RIGHT)                                     # RTL altitude 15 -> 16 m
+        self.assertEqual(svc.menu.staged, {"RTL_ALT": 1600})
+        for _ in range(len(svc.menu.items())):            # down to Save
+            if svc.menu.items()[svc.menu.sel].label == "Save to vehicle":
+                break
+            stick(*DOWN)
+        self.assertEqual(svc.menu.items()[svc.menu.sel].label, "Save to vehicle")
+        btn(om.BTN_A)
+        self.assertEqual(pm.mgr.params["RTL_ALT"], 1600)
+        self.assertFalse(svc.menu.staged)
+        cmod.telemetry.armed = True
+        svc.step(now[0])
+        self.assertFalse(svc.menu.is_open)                # arming closes it
+        self.assertEqual(drawn[-1], "MENU\nOFF")
+        self.assertEqual(cmod.mav_client.sent[-1], (511, [65, 0]))
+        btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
+        self.assertFalse(svc.menu.is_open)                # never opens while armed
+
+        # shipped and started like the other Solo-side files
+        for f in ("deploy_to_drone.py", "bake_into_firmware.py", "flash_mgr.py", "install_to_solo.py"):
+            self.assertIn("osd_menu.py", open(os.path.join(BASE_DIR, f), encoding="utf-8").read(), f)
+        self.assertIn("osd_menu.start(cockpit_mgr, controller_mgr, param_mgr)",
+                      open(os.path.join(BASE_DIR, "solo_web_app.py"), encoding="utf-8").read())
+        menu_src = open(os.path.join(BASE_DIR, "osd_menu.py"), encoding="utf-8").read()
+        import re
+        self.assertIsNone(re.search(r"(^|[\s(=,\[])[fF][\"']", menu_src))   # no f-strings: Python 2.7 on the Solo
 
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromTestCase(TestSoloWebUtility)

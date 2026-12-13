@@ -1417,6 +1417,13 @@ def run_server(port=PORT):
     except Exception as e:
         print("[!] Warning: Could not start cockpit services: %s" % e)
 
+    # HDMI settings menu on the controller's HDMI output (Preset 1 long hold, osd_menu.py)
+    try:
+        import osd_menu
+        osd_menu.start(cockpit_mgr, controller_mgr, param_mgr)
+    except Exception as e:
+        print("[!] Warning: Could not start the HDMI menu: %s" % e)
+
     # A gimbal update that died (power loss, crash) may have left the Cube's gimbal driver off
     try:
         if gimbal_update is not None and gimbal_update.recover_on_startup():
