@@ -147,7 +147,8 @@ def diagnose_post_update_state(client):
     print("\n[*] Diagnosing post-update environment on Solo Copter...")
     rc_swu, count_str = ssh_exec(
         client,
-        "if [ -d /usr/bin/SoloWebUtility2 ]; then ls -1 /usr/bin/SoloWebUtility2 2>/dev/null | wc -l; else echo 0; fi"
+        "if [ -d /usr/bin/SoloWebUtility2 ]; then ls -1 /usr/bin/SoloWebUtility2 2>/dev/null | wc -l; else echo 0; fi",
+        timeout=20
     )
     swu_count = 0
     try:
@@ -157,13 +158,19 @@ def diagnose_post_update_state(client):
 
     rc_log, log_out = ssh_exec(
         client,
-        "cat /log/solowebutility.log /tmp/solo_web*.log /log/solo_web*.log 2>/dev/null || true"
+        # tail only: the log is appended on every boot and can grow to megabytes, and a long
+        # output stalls the SSH channel (the exit status is read before stdout). The other
+        # names are symlinks to it, so they are skipped.
+        "for f in /log/solowebutility.log /tmp/solo_web*.log /log/solo_web*.log; do "
+        "[ -f \"$f\" ] && [ ! -L \"$f\" ] && tail -c 16000 \"$f\"; done 2>/dev/null || true",
+        timeout=20
     )
     log_text = log_out.strip()
 
     rc_ps, ps_out = ssh_exec(
         client,
-        "ps | grep -E 'solo_web_app|SoloWebUtility2' | grep -v grep || true"
+        "ps | grep -E 'solo_web_app|SoloWebUtility2' | grep -v grep || true",
+        timeout=20
     )
     is_running = bool(ps_out.strip())
 

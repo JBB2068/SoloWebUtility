@@ -874,6 +874,7 @@ class MenuService(threading.Thread):
     def run(self):
         import select
         log("up: buttons from %s:%d, drawing to %s:%d" % (CONTROLLER_IP, BUTTON_PORT, CONTROLLER_IP, OSD_EXTRAS_PORT))
+        last_err, last_err_t = "", 0.0
         while True:
             now = time.time()
             try:
@@ -887,7 +888,10 @@ class MenuService(threading.Thread):
                     time.sleep(0.05)
                 self.step(time.time())
             except Exception as e:               # never let the menu stop the utility
-                log("error: %s" % e)
+                msg = "error: %s" % e
+                if msg != last_err or time.time() - last_err_t > 300:
+                    log(msg)                     # the same error at most every 5 minutes
+                    last_err, last_err_t = msg, time.time()
                 time.sleep(1.0)
 
 
