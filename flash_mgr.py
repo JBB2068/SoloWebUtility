@@ -922,7 +922,7 @@ def bake_web_utility_into_tar(tar_path, app_base_dir=None, log_func=None):
         "app.py", "webcore.py", "compat.py", "param_fetch.py",
         "auth.py", "change_password.py", "presets.py", "param_mgr.py", "wifi_mgr.py",
         "flash_mgr.py", "pair_mgr.py", "calib_mgr.py", "controller_mgr.py",
-        "cockpit_mgr.py", "version_mgr.py", "arducopter_builder.py", "version.json"
+        "cockpit_mgr.py", "osd_menu.py", "version_mgr.py", "arducopter_builder.py", "version.json"
     ]
     TREE_DIRS = ["modules", "templates", "static", "bin"]
     SKIP_EXTS = (".pyc", ".pyo", ".apk", ".idsig")

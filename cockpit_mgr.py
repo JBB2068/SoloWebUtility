@@ -155,7 +155,8 @@ CHECKED_CRC_EXTRA = {0: HEARTBEAT_CRC_EXTRA, AUTOPILOT_VERSION_MSGID: AUTOPILOT_
                      STATUSTEXT_MSGID: STATUSTEXT_CRC_EXTRA, PARAM_VALUE_MSGID: PARAM_VALUE_CRC_EXTRA,
                      COMMAND_ACK_MSGID: COMMAND_ACK_CRC_EXTRA, GOPRO_HEARTBEAT_MSGID: GOPRO_HEARTBEAT_CRC_EXTRA,
                      GOPRO_GET_RESPONSE_MSGID: GOPRO_GET_RESPONSE_CRC_EXTRA,
-                     GOPRO_SET_RESPONSE_MSGID: GOPRO_SET_RESPONSE_CRC_EXTRA}
+                     GOPRO_SET_RESPONSE_MSGID: GOPRO_SET_RESPONSE_CRC_EXTRA,
+                     35: 244, 65: 118}    # RC_CHANNELS_RAW / RC_CHANNELS: the HDMI menu's stick
 
 # OSD messages bar: only real vehicle STATUSTEXT messages (never the utility's own notes)
 OSD_HISTORY_MAX = 20      # kept on the server
@@ -304,6 +305,7 @@ class TelemetryState(object):
         
         # Link quality
         self.rssi = 100
+        self.rc_sticks = None             # (roll, pitch, time) from RC_CHANNELS(_RAW): osd_menu
         self.remrssi = 100
         self.rxerrors = 0
         self.fixed = 0
@@ -1010,6 +1012,15 @@ class LiveMAVLinkClient(threading.Thread):
                 elif msgid == 35 and len(payload) >= 22:
                     rssi = ord(payload[21:22]) if sys.version_info[0] < 3 else payload[21]
                     self.state.rssi = int(rssi * 100.0 / 255.0)
+                    if compid == 1:
+                        roll, pitch = struct.unpack('<HH', payload[4:8])
+                        self.state.rc_sticks = (roll, pitch, now)
+
+                # RC_CHANNELS (65): the right stick for the HDMI menu (osd_menu)
+                elif msgid == 65 and len(payload) >= 8 and compid == 1:
+                    roll, pitch = struct.unpack('<HH', payload[4:8])
+                    if 800 < roll < 2200 and 800 < pitch < 2200:
+                        self.state.rc_sticks = (roll, pitch, now)
 
             except Exception:
                 pass
@@ -3342,8 +3353,10 @@ def mavlink_wanted():
 # Extras for the controller's HDMI telemetry overlay (hdmi_osd, see controller_mgr)
 # MAVLink1 on the controller doesn't carry the camera state, so twice a second the
 # recording state and resolution go to hdmi_osd as one small UDP text packet:
-#   rec=0|1;res=4K|2K|1080p;rect=<seconds recording>;msg=<short message>
-# Nothing listens when the overlay isn't installed; the packets are then dropped.
+#   rec=0|1;res=4K|2K|1080p;rect=<seconds recording>;cpu=<Solo CPU deg C>;msg=<short message>
+# (the rec/res part only while a camera is known; cpu= feeds the CPU temperature panel,
+# hdmi_osd 0.8+, older versions ignore it). Nothing listens when the overlay isn't
+# installed; the packets are then dropped.
 # ---------------------------------------------------------------------------
 OSD_FEED_ADDR = ("10.1.1.1", 14591)
 
@@ -3356,6 +3369,7 @@ def _osd_res_name(height):
 
 class OsdFeed(threading.Thread):
     PERIOD = 0.5
+    CPU_TEMP_FILE = "/sys/class/thermal/thermal_zone0/temp"   # i.MX6 CPU, millidegrees C
 
     def __init__(self, camera, state, gopro=None):
         super(OsdFeed, self).__init__()
@@ -3367,7 +3381,21 @@ class OsdFeed(threading.Thread):
         self.msg_until = 0
         self._rec_since = None
         self._errors = 0
+        self.cpu_temp_file = self.CPU_TEMP_FILE
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    def cpu_temp(self):
+        """The Solo's CPU temperature in deg C, or None where there is none."""
+        if not self.cpu_temp_file:
+            return None
+        try:
+            with open(self.cpu_temp_file, "r") as f:
+                v = float(f.read().strip())
+        except (IOError, OSError, ValueError):
+            return None
+        if v > 1000:
+            v = v / 1000.0
+        return v if -40 < v < 150 else None
 
     def show(self, text, secs=5):
         """Put a short message on the HDMI overlay for a few seconds."""
@@ -3388,11 +3416,16 @@ class OsdFeed(threading.Thread):
             self._rec_since = now
         if not rec:
             self._rec_since = None
-        if not rec and not res and now >= self.msg_until:
+        cpu = self.cpu_temp()
+        if not rec and not res and now >= self.msg_until and cpu is None:
             return None
-        parts = ["rec=%d" % rec, "res=%s" % res]
+        parts = []
+        if rec or res or now < self.msg_until:
+            parts += ["rec=%d" % rec, "res=%s" % res]
         if rec:
             parts.append("rect=%d" % int(now - self._rec_since))
+        if cpu is not None:
+            parts.append("cpu=%.0f" % cpu)
         if now < self.msg_until:
             parts.append("msg=%s" % self.msg)
         return ";".join(parts)

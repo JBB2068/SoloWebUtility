@@ -347,6 +347,7 @@ def main():
         ("calib_mgr.py",                      "%s/calib_mgr.py" % target_dir),
         ("controller_mgr.py",                 "%s/controller_mgr.py" % target_dir),
         ("cockpit_mgr.py",                    "%s/cockpit_mgr.py" % target_dir),
+        ("osd_menu.py",                       "%s/osd_menu.py" % target_dir),
         ("version_mgr.py",                    "%s/version_mgr.py" % target_dir),
         ("version.json",                      "%s/version.json" % target_dir),
         ("static/index.html",                 "%s/static/index.html" % target_dir),

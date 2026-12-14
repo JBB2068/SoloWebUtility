@@ -1229,7 +1229,7 @@
                             </div>
                             <span class="badge" id="osdStatusBadge">Checking...</span>
                         </div>
-                        <p class="card-desc" style="margin-bottom: 10px;">Shows flight mode, battery, GPS, altitude, speed, home and REC over the video on the controller's HDMI output. Changes apply on the monitor within a second.</p>
+                        <p class="card-desc" style="margin-bottom: 10px;">Shows flight mode, battery, GPS, altitude, speed, home, REC and the Solo's CPU temperature over the video on the controller's HDMI output. Changes apply on the monitor within a second.</p>
 
                         <div class="toggle-card" style="margin-bottom: 12px;">
                             <div class="toggle-info">
@@ -1267,6 +1267,36 @@
                                     <button type="button" class="btn btn-secondary btn-sm" data-osd-units="imperial">ft, mph</button>
                                 </div>
                             </div>
+                        </div>
+
+                        <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px;">
+                            <div>
+                                <div class="toggle-title" style="margin-bottom: 4px;">Speed</div>
+                                <select class="form-input" id="selOsdSpeedUnit" style="width: auto; padding: 4px 8px;" aria-label="Speed unit" title="Speed unit on the overlay"><option value="auto">As units</option><option value="ms">m/s</option><option value="kmh">km/h</option><option value="mph">mph</option><option value="kn">knots</option></select>
+                            </div>
+                            <div>
+                                <div class="toggle-title" style="margin-bottom: 4px;">Distance</div>
+                                <select class="form-input" id="selOsdDistUnit" style="width: auto; padding: 4px 8px;" aria-label="Distance unit" title="Altitude and home distance unit"><option value="auto">As units</option><option value="m">metres</option><option value="ft">feet</option></select>
+                            </div>
+                            <div>
+                                <div class="toggle-title" style="margin-bottom: 4px;">Temperature</div>
+                                <select class="form-input" id="selOsdTempUnit" style="width: auto; padding: 4px 8px;" aria-label="Temperature unit" title="CPU temperature unit"><option value="auto">As units</option><option value="c">&deg;C</option><option value="f">&deg;F</option></select>
+                            </div>
+                            <div>
+                                <div class="toggle-title" style="margin-bottom: 4px;">Panels</div>
+                                <select class="form-input" id="selOsdPanels" style="width: auto; padding: 4px 8px;" aria-label="Panel style" title="Panel background behind the text"><option value="dark">Dark</option><option value="grey">Grey</option><option value="blue">Blue</option><option value="none">None (text only)</option></select>
+                            </div>
+                        </div>
+
+                        <div class="toggle-card" style="margin-bottom: 12px;">
+                            <div class="toggle-info">
+                                <span class="toggle-title">Solo CPU temperature</span>
+                                <span class="toggle-desc">Small panel under the flight mode. Turns amber at 85 &deg;C, red at 93 &deg;C.</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="chkOsdCpuTemp">
+                                <span class="slider round"></span>
+                            </label>
                         </div>
 
                         <div class="toggle-card" style="margin-bottom: 12px; gap: 12px; flex-wrap: wrap;">

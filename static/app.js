@@ -2840,6 +2840,10 @@ function setUploadProgressVisible(visible) {
         if (b) { b.textContent = text; b.className = 'badge ' + cls; }
     }
 
+    // Solo-NG look (overlay 0.8): [select id, settings key, default]
+    var OSD_SELECTS = [['selOsdSpeedUnit', 'speed_unit', 'auto'], ['selOsdDistUnit', 'dist_unit', 'auto'],
+                       ['selOsdTempUnit', 'temp_unit', 'auto'], ['selOsdPanels', 'panels', 'dark']];
+
     function osdMarkGroup(attr, value) {
         document.querySelectorAll('[' + attr + ']').forEach(function (b) {
             var on = b.getAttribute(attr) === value;
@@ -2850,7 +2854,8 @@ function setUploadProgressVisible(visible) {
 
     function osdRender(d) {
         osdState = d;
-        var s = d.settings || { enabled: true, opacity: 65, size: 'medium', units: 'metric', messages: true, msg_secs: 8 };
+        var s = d.settings || { enabled: true, opacity: 65, size: 'medium', units: 'metric', messages: true, msg_secs: 8,
+                                speed_unit: 'auto', dist_unit: 'auto', temp_unit: 'auto', panels: 'dark', cpu_temp: true };
         var usable = !!(d.reachable && d.installed) && !osdBusy;
         if (!d.reachable) {
             osdSetBadge('⚪ Controller not reachable', 'badge-warning');
@@ -2880,6 +2885,12 @@ function setUploadProgressVisible(visible) {
             }
             sm.value = secs; sm.disabled = !usable || s.messages === false;
         }
+        OSD_SELECTS.forEach(function (p) {
+            var se = el(p[0]);
+            if (se) { se.value = s[p[1]] || p[2]; se.disabled = !usable; }
+        });
+        var ct = el('chkOsdCpuTemp');
+        if (ct) { ct.checked = s.cpu_temp !== false; ct.disabled = !usable; }
         osdMarkGroup('data-osd-size', s.size);
         osdMarkGroup('data-osd-units', s.units);
         document.querySelectorAll('[data-osd-size],[data-osd-units]').forEach(function (b) { b.disabled = !usable; });
@@ -2967,6 +2978,14 @@ function setUploadProgressVisible(visible) {
         if (cm) { cm.addEventListener('change', function () { osdSave({ messages: cm.checked }); }); }
         var sm = el('selOsdMsgSecs');
         if (sm) { sm.addEventListener('change', function () { osdSave({ msg_secs: parseInt(sm.value, 10) }); }); }
+        OSD_SELECTS.forEach(function (p) {
+            var se = el(p[0]);
+            if (se) {
+                se.addEventListener('change', function () { var c = {}; c[p[1]] = se.value; osdSave(c); });
+            }
+        });
+        var ct = el('chkOsdCpuTemp');
+        if (ct) { ct.addEventListener('change', function () { osdSave({ cpu_temp: ct.checked }); }); }
         var br = el('btnOsdRefresh');
         if (br) { br.addEventListener('click', osdRefresh); }
         var bi = el('btnOsdInstall');

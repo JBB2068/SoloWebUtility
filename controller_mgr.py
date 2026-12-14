@@ -389,8 +389,17 @@ OSD_SETTINGS = OSD_DIR + "/settings.conf"
 OSD_CABLE = "/sys/devices/soc0/soc.1/20e0000.hdmi_video/cable_state"
 OSD_SIZES = ("small", "medium", "large")
 OSD_UNITS = ("metric", "imperial")
+# Solo-NG look (hdmi_osd 0.8): units per quantity ("auto" follows units), panel shade, CPU panel
+OSD_SPEED_UNITS = ("auto", "ms", "kmh", "mph", "kn")
+OSD_DIST_UNITS = ("auto", "m", "ft")
+OSD_TEMP_UNITS = ("auto", "c", "f")
+OSD_PANELS = ("dark", "grey", "blue", "none")
 OSD_DEFAULTS = {"enabled": True, "opacity": 65, "size": "medium", "units": "metric",
-                "messages": True, "msg_secs": 8}
+                "messages": True, "msg_secs": 8,
+                "speed_unit": "auto", "dist_unit": "auto", "temp_unit": "auto",
+                "panels": "dark", "cpu_temp": True}
+OSD_CHOICES = {"speed_unit": OSD_SPEED_UNITS, "dist_unit": OSD_DIST_UNITS,
+               "temp_unit": OSD_TEMP_UNITS, "panels": OSD_PANELS}
 OSD_MSG_SECS = (3, 60)   # how long an autopilot message stays on the messages bar
 
 
@@ -431,13 +440,19 @@ def _osd_parse_settings(text):
                 s["msg_secs"] = max(OSD_MSG_SECS[0], min(OSD_MSG_SECS[1], int(v)))
             except ValueError:
                 pass
+        elif k in OSD_CHOICES and v in OSD_CHOICES[k]:
+            s[k] = v
+        elif k == "cpu_temp":
+            s["cpu_temp"] = v not in ("0", "")
     return s
 
 
 def _osd_settings_text(s):
-    return "enabled=%d\nopacity=%d\nsize=%s\nunits=%s\nmessages=%d\nmsg_secs=%d\n" % (
+    return ("enabled=%d\nopacity=%d\nsize=%s\nunits=%s\nmessages=%d\nmsg_secs=%d\n"
+            "speed_unit=%s\ndist_unit=%s\ntemp_unit=%s\npanels=%s\ncpu_temp=%d\n") % (
         1 if s["enabled"] else 0, s["opacity"], s["size"], s["units"],
-        1 if s["messages"] else 0, s["msg_secs"])
+        1 if s["messages"] else 0, s["msg_secs"],
+        s["speed_unit"], s["dist_unit"], s["temp_unit"], s["panels"], 1 if s["cpu_temp"] else 0)
 
 
 def _osd_err(msg):
@@ -482,7 +497,8 @@ def hdmi_osd_status():
 
 
 def hdmi_osd_set(settings):
-    """Write the live settings (enabled, opacity 10-100, size, units, messages, msg_secs).
+    """Write the live settings (enabled, opacity 10-100, size, units, messages, msg_secs,
+    speed_unit, dist_unit, temp_unit, panels, cpu_temp).
     Applies within a second."""
     s = dict(OSD_DEFAULTS)
     settings = settings or {}
@@ -506,6 +522,13 @@ def hdmi_osd_set(settings):
             s["msg_secs"] = max(OSD_MSG_SECS[0], min(OSD_MSG_SECS[1], int(settings["msg_secs"])))
     except (TypeError, ValueError):
         return _osd_err("Message time must be a number of seconds.")
+    for k, allowed in OSD_CHOICES.items():
+        if k in settings:
+            if settings[k] not in allowed:
+                return _osd_err("%s must be one of: %s." % (k, ", ".join(allowed)))
+            s[k] = settings[k]
+    if "cpu_temp" in settings:
+        s["cpu_temp"] = bool(settings["cpu_temp"])
     if not check_ssh_reachability(CONTROLLER_IP, 22, timeout=1.5):
         return _osd_err("The controller is not reachable (is it on and paired?).")
     import wifi_mgr
