@@ -205,7 +205,7 @@ def build_pages():
         Page("params", "ArduPilot parameters"),
         Page("status", "Status"),
         Action("Close", "close")])
-    pages["osd"] = ("OSD look", list(OSD_ROWS) + [Action("Hide OSD", "osd_off", "turn on in the utility")])
+    pages["osd"] = ("OSD look", list(OSD_ROWS) + [Action("Hide OSD", "osd_off", "hold Preset 1 to show")])
     pages["params"] = ("ArduPilot parameters", list(PARAMS) + [
         Page("params_all", "All parameters"),
         Action("Save to vehicle", "save")])
@@ -343,6 +343,14 @@ class Menu(object):
         if kind == "osd_get":
             if ok:
                 self.osd = result
+                if self.is_open and not result.get("enabled", True):
+                    # hidden with "Hide OSD": opening the menu (Preset 1 hold) shows it again,
+                    # since hdmi_osd draws nothing, menu included, while it is switched off
+                    new = dict(result)
+                    new["enabled"] = True
+                    if self.job("osd_set", new):
+                        self.osd = new
+                        self.say("OSD on again", "g", now)
             elif self.page == "osd":
                 self.say("Overlay: %s" % result, "b", now)
         elif kind == "osd_set":

@@ -1,4 +1,4 @@
-image c1ed7eb3cdca9ab911463389ec734d9f
+image f5f496cc3a30de4f2b17f0b09039c505
 ecbd052cf4cf20692fa8b09b3769b8ab  (recipe) tools/bake_squashfs.sh
 2baed77a8919d189bdc48c784f618dbf  app.py
 bf917a2df697b6ea7ac4a148456287c7  arducopter_builder.py
@@ -57,7 +57,7 @@ d863c79e88b3ab2044f66e5255eba1c0  modules/telemetry.py
 ae03075f8a4fb22bf8441392e77a924e  modules/version.py
 e67c881288cbf73bc48cbdfe63f07c62  modules/video.py
 2bab2c4e10494bdcf487586970e3e61e  modules/wifi.py
-c214daefdd26c3c31c508f9162306a87  osd_menu.py
+939bda5d02312b531d35b9f05f1a9600  osd_menu.py
 d4d2517d66a0c06d7c8239b9351bd06e  pair_mgr.py
 5ca4e57719b104037e0ab61587e26355  param_fetch.py
 5fb507cf10ed2d495d8cd0aa33f26202  param_mgr.py

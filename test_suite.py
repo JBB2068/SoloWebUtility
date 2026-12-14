@@ -7013,6 +7013,21 @@ class TestSoloWebUtility(unittest.TestCase):
         self.assertEqual(cmod.mav_client.sent[-1], (511, [65, 0]))
         btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
         self.assertFalse(svc.menu.is_open)                # never opens while armed
+        # Hide OSD switches the overlay off (menu included); Preset 1 hold brings it back
+        cmod.telemetry.armed = False
+        cmod.telemetry.last_vehicle_heartbeat = time.time()
+        btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
+        self.assertTrue(svc.menu.is_open)
+        svc.menu.go("osd", now[0])
+        svc.menu.sel = len(svc.menu.items()) - 1
+        self.assertEqual(svc.menu.items()[svc.menu.sel].label, "Hide OSD")
+        btn(om.BTN_A)                                     # Hide OSD
+        self.assertFalse(svc.controller.s["enabled"])
+        svc.step(now[0])
+        self.assertFalse(svc.menu.is_open)
+        btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
+        self.assertTrue(svc.menu.is_open)
+        self.assertTrue(svc.controller.s["enabled"])
 
         # shipped and started like the other Solo-side files
         for f in ("deploy_to_drone.py", "bake_into_firmware.py", "flash_mgr.py", "install_to_solo.py"):
