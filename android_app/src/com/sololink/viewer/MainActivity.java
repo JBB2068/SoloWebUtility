@@ -58,7 +58,6 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
 
     private static final String TAG = "SoloLinkViewer";
-    private static final String TARGET_URL = "http://10.1.1.10";
     private static final String SSID_PREFIX = "sololink_";
     private static final String WIFI_PASSKEY = "sololink";
     private static final int PERMISSION_REQ_CODE = 101;
@@ -87,6 +86,7 @@ public class MainActivity extends Activity {
     private boolean isRegisteredReceiver = false;
     private boolean isConnecting = false;
     private boolean isPageLoaded = false;
+    private int loadCount = 0;                 // only the newest search for the website may load a page
     private long backPressedTime = 0;
     private String matchedSsid = null;
     private Runnable pageRetryRunnable;
@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
 
         // Check if device is already connected to SoloLink Wi-Fi
         if (checkIfAlreadyConnectedToSoloLink()) {
-            updateStatus("Connected to SoloLink!", "Loading web console at " + TARGET_URL + "...", true);
+            updateStatus("Connected to SoloLink!", "Looking for the web console...", true);
             bindToCurrentWifiAndLoadPage();
             // No Wi-Fi scan needed, but Follow still needs the phone's precise location
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -407,7 +407,7 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && request.isForMainFrame()) {
-                    handlePageLoadError("Error loading " + TARGET_URL + ": " + error.getDescription());
+                    handlePageLoadError("Error loading " + request.getUrl() + ": " + error.getDescription());
                 }
             }
 
@@ -422,7 +422,7 @@ public class MainActivity extends Activity {
         Log.w(TAG, "handlePageLoadError: " + errMsg);
         if (!isPageLoaded) {
             updateStatus("Waiting for Solo Web Server...",
-                    "Connected to SoloLink, but 10.1.1.10 is not responding yet.\nRetrying in 3 seconds...", true);
+                    "Connected to SoloLink, but the website is not responding yet.\nRetrying in 3 seconds...", true);
             statusOverlay.setVisibility(View.VISIBLE);
 
             if (pageRetryRunnable != null) {
@@ -439,9 +439,28 @@ public class MainActivity extends Activity {
     }
 
     private void loadSoloWeb() {
-        Log.i(TAG, "Loading URL: " + TARGET_URL);
-        updateStatus("Loading Solo Interface...", TARGET_URL, true);
-        webView.loadUrl(TARGET_URL);
+        // the Controller's address first, the Solo's when the Controller has no website (WebAddress)
+        final int mine = ++loadCount;
+        updateStatus("Loading Solo Interface...", "Looking for the web console...", true);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String address = WebAddress.pick(WebAddress.TIMEOUT_MS, WebAddress.CONTROLLER, WebAddress.SOLO);
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mine != loadCount || isFinishing() || isDestroyed()) return;
+                        if (address == null) {
+                            handlePageLoadError("no website at the Controller or the Solo");
+                            return;
+                        }
+                        Log.i(TAG, "Loading URL: " + address);
+                        updateStatus("Loading Solo Interface...", address, true);
+                        webView.loadUrl(address);
+                    }
+                });
+            }
+        }, "web-address").start();
     }
 
     private boolean checkPermissions() {
@@ -657,7 +676,7 @@ public class MainActivity extends Activity {
                         @Override
                         public void run() {
                             updateStatus("Connected to SoloLink!",
-                                    "Network bound. Loading 10.1.1.10...", true);
+                                    "Network bound. Looking for the web console...", true);
                             loadSoloWeb();
                         }
                     });

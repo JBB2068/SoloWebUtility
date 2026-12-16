@@ -5,7 +5,7 @@
     <string name="status_connecting">Connecting to SoloLink...</string>
     <string name="status_connected">Connected to SoloLink! Loading web interface...</string>
     <string name="status_failed">Could not connect to SoloLink</string>
-    <string name="status_waiting_server">Waiting for Solo Web Server at 10.1.1.10...</string>
+    <string name="status_waiting_server">Waiting for Solo Web Server...</string>
     <string name="btn_retry">Retry</string>
     <string name="btn_wifi_settings">Wi-Fi Settings</string>
 </resources>

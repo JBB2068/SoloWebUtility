@@ -6,8 +6,8 @@
 # Do NOT use build.ps1 here: that older script packs assets\ and overwrites the Installer APK.
 $ErrorActionPreference = "Stop"
 
-$VersionCode = 6
-$VersionName = "1.6"
+$VersionCode = 7
+$VersionName = "1.7"
 
 $AppDir = $PSScriptRoot
 Set-Location $AppDir

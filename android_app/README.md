@@ -1,6 +1,6 @@
 # SoloLink Viewer Android App
 
-A lightweight, dedicated Android APK (~33 KB) built to automatically connect to 3DR Solo drone Wi-Fi networks and display the web utility console (`http://10.1.1.10`) in full screen without loading an external browser.
+A lightweight, dedicated Android APK (~33 KB) built to automatically connect to 3DR Solo drone Wi-Fi networks and display the web utility console (at the Controller, `http://10.1.1.1`, when it has the website, else at the Solo, `http://10.1.1.10`) in full screen without loading an external browser.
 
 ## Features
 
@@ -12,17 +12,17 @@ A lightweight, dedicated Android APK (~33 KB) built to automatically connect to 
 
 2. **Dedicated Network Socket Binding (`bindProcessToNetwork`)**:
    - Because 3DR Solo drone Wi-Fi does not provide an external internet connection, modern Android devices normally drop the Wi-Fi or route HTTP requests through cellular data.
-   - SoloLink Viewer explicitly binds the application process to the Solo Wi-Fi network interface, ensuring all WebView and socket requests reliably reach `10.1.1.10`.
+   - SoloLink Viewer explicitly binds the application process to the Solo Wi-Fi network interface, ensuring all WebView and socket requests reliably reach `10.1.1.1` and `10.1.1.10`.
 
 3. **Fullscreen In-App WebView**:
    - Immersive sticky full screen (hides status bar and navigation bar).
    - Screen wake lock enabled (keeps screen awake while flying / working).
    - In-app WebView client: keeps all links inside the app without launching external browser intents.
-   - Cleartext HTTP traffic explicitly enabled for `10.1.1.10` via network security configuration.
+   - Cleartext HTTP traffic explicitly enabled for `10.1.1.1` and `10.1.1.10` via network security configuration.
    - Hardware accelerated with full JavaScript, DOM storage, and HTML5 video support.
 
 4. **Boot Handling & Auto-Retry**:
-   - If Solo is still booting up Linux or starting the web server when Wi-Fi connects, the app detects connection errors and automatically retries every 3 seconds until `http://10.1.1.10` is ready.
+   - If Solo is still booting up Linux or starting the web server when Wi-Fi connects, the app detects connection errors and automatically retries every 3 seconds until the website is ready.
 
 ## APK Location
 
