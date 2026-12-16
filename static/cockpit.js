@@ -3059,9 +3059,10 @@
             }
 
             // Flight Mode Pill & Buttons
+            const modeKey = m => m.toUpperCase().replace(/[^A-Z0-9]/g, '');
             modePill.textContent = flightMode;
             document.querySelectorAll('.mode-btn-group .btn-cmd').forEach(btn => {
-                if (btn.textContent.trim().toUpperCase() === flightMode.toUpperCase()) {
+                if (modeKey(btn.textContent) === modeKey(flightMode)) {     // ALT HOLD = ALT_HOLD
                     btn.classList.add('active');
                 } else {
                     btn.classList.remove('active');

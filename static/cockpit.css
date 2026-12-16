@@ -1215,10 +1215,35 @@
 }
 
 
+/* Flight modes along the bottom, under the video. Arm / disarm stays off the web page. */
+.cockpit-body {
+    height: calc(100% - 46px) !important;
+}
 .bottom-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 46px;
+    justify-content: center;
+}
+.bottom-bar #btnArm {
     display: none !important;
 }
-
+.bottom-bar .mode-btn-group {
+    gap: 8px;
+}
+.bottom-bar .btn-cmd {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 12px;
+    white-space: nowrap;
+    touch-action: manipulation;
+}
+@media (max-width: 480px) {
+    .bottom-bar .mode-btn-group { gap: 4px; }
+    .bottom-bar .btn-cmd { padding: 0 7px; font-size: 11px; letter-spacing: 0; }
+}
 /* RTK base: the HUD panels ignore taps (pointer-events: none above), so the SET UP BASE
    button and the survey choice turn them back on for themselves and get a visible button look. */
 .hud-card #btnRtkSetup,
