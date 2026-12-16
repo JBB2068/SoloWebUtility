@@ -501,7 +501,7 @@
         permission: ['ALLOW USB', 'Allow the SoloLink Viewer app to use the base receiver (Android asks once).'],
         denied: ['USB NOT ALLOWED', 'Android did not allow the app to use the base. Unplug it and plug it in again, then tap OK.'],
         error: ['BASE ERROR', 'The app could not read the base receiver.'],
-        blocked: ['ALLOW USB IN CHROME', 'Chrome only allows USB on secure pages: allow http://10.1.1.10 in chrome://flags.'],
+        blocked: ['ALLOW USB IN CHROME', 'Chrome only allows USB on secure pages: allow ' + location.origin + ' in chrome://flags.'],
         waiting: ['NO RTCM YET', 'The base is connected but sends no RTCM corrections. Press SET UP BASE (Mission Planner does the same ' +
             'when it connects), or turn on RTCM3 output on USB in u-center and save it in the receiver.']
     };
@@ -544,7 +544,7 @@
         btnRtkSetup.addEventListener('click', function(e) {
             e.stopPropagation();
             if (!window.SoloViewerRtk || typeof window.SoloViewerRtk.setupBase !== 'function') {
-                rtkSetupResult = 'Needs SoloLink Viewer 1.6 or newer (http://10.1.1.10/sololink_viewer.apk).';
+                rtkSetupResult = 'Needs SoloLink Viewer 1.6 or newer (' + location.origin + '/sololink_viewer.apk).';
             } else {
                 let res = '';
                 try {
@@ -828,7 +828,7 @@
     async function rtkWebConnect() {
         if (!window.isSecureContext) {
             rtkWebStatus('blocked', 'Chrome only allows USB on secure pages. Open chrome://flags, search for ' +
-                '"Insecure origins treated as secure", add http://10.1.1.10, set it to Enabled and relaunch Chrome.');
+                '"Insecure origins treated as secure", add ' + location.origin + ', set it to Enabled and relaunch Chrome.');
             return;
         }
         const api = rtkWebApi();

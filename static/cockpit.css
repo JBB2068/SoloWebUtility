@@ -1244,6 +1244,15 @@
     .bottom-bar .mode-btn-group { gap: 4px; }
     .bottom-bar .btn-cmd { padding: 0 7px; font-size: 11px; letter-spacing: 0; }
 }
+/* RTK help text (allow USB in Chrome, ...): wrapped, not across the whole HUD, and not in capitals */
+.hud-card #rtkMsgsVal {
+    display: inline-block;
+    max-width: 260px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-transform: none !important;
+}
 /* RTK base: the HUD panels ignore taps (pointer-events: none above), so the SET UP BASE
    button and the survey choice turn them back on for themselves and get a visible button look. */
 .hud-card #btnRtkSetup,
