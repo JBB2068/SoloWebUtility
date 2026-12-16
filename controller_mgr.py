@@ -394,12 +394,14 @@ OSD_SPEED_UNITS = ("auto", "ms", "kmh", "mph", "kn")
 OSD_DIST_UNITS = ("auto", "m", "ft")
 OSD_TEMP_UNITS = ("auto", "c", "f")
 OSD_PANELS = ("dark", "grey", "blue", "none")
+OSD_BATT_TYPES = ("auto", "lipo", "liion")   # 0.9: battery percent from the Cube, or from the voltage
+OSD_MAX_CELLS = 14
 OSD_DEFAULTS = {"enabled": True, "opacity": 65, "size": "medium", "units": "metric",
                 "messages": True, "msg_secs": 8,
                 "speed_unit": "auto", "dist_unit": "auto", "temp_unit": "auto",
-                "panels": "dark", "cpu_temp": True}
+                "panels": "dark", "cpu_temp": True, "batt_type": "auto", "batt_cells": 0}
 OSD_CHOICES = {"speed_unit": OSD_SPEED_UNITS, "dist_unit": OSD_DIST_UNITS,
-               "temp_unit": OSD_TEMP_UNITS, "panels": OSD_PANELS}
+               "temp_unit": OSD_TEMP_UNITS, "panels": OSD_PANELS, "batt_type": OSD_BATT_TYPES}
 OSD_MSG_SECS = (3, 60)   # how long an autopilot message stays on the messages bar
 
 
@@ -444,15 +446,22 @@ def _osd_parse_settings(text):
             s[k] = v
         elif k == "cpu_temp":
             s["cpu_temp"] = v not in ("0", "")
+        elif k == "batt_cells":
+            try:
+                s["batt_cells"] = int(v) if 0 <= int(v) <= OSD_MAX_CELLS else 0
+            except ValueError:
+                pass
     return s
 
 
 def _osd_settings_text(s):
     return ("enabled=%d\nopacity=%d\nsize=%s\nunits=%s\nmessages=%d\nmsg_secs=%d\n"
-            "speed_unit=%s\ndist_unit=%s\ntemp_unit=%s\npanels=%s\ncpu_temp=%d\n") % (
+            "speed_unit=%s\ndist_unit=%s\ntemp_unit=%s\npanels=%s\ncpu_temp=%d\n"
+            "batt_type=%s\nbatt_cells=%d\n") % (
         1 if s["enabled"] else 0, s["opacity"], s["size"], s["units"],
         1 if s["messages"] else 0, s["msg_secs"],
-        s["speed_unit"], s["dist_unit"], s["temp_unit"], s["panels"], 1 if s["cpu_temp"] else 0)
+        s["speed_unit"], s["dist_unit"], s["temp_unit"], s["panels"], 1 if s["cpu_temp"] else 0,
+        s["batt_type"], s["batt_cells"])
 
 
 def _osd_err(msg):
@@ -498,7 +507,7 @@ def hdmi_osd_status():
 
 def hdmi_osd_set(settings):
     """Write the live settings (enabled, opacity 10-100, size, units, messages, msg_secs,
-    speed_unit, dist_unit, temp_unit, panels, cpu_temp).
+    speed_unit, dist_unit, temp_unit, panels, cpu_temp, batt_type, batt_cells 0-14).
     Applies within a second."""
     s = dict(OSD_DEFAULTS)
     settings = settings or {}
@@ -529,6 +538,13 @@ def hdmi_osd_set(settings):
             s[k] = settings[k]
     if "cpu_temp" in settings:
         s["cpu_temp"] = bool(settings["cpu_temp"])
+    try:
+        cells = int(settings.get("batt_cells", 0))
+    except (TypeError, ValueError):
+        cells = -1
+    if not 0 <= cells <= OSD_MAX_CELLS:
+        return _osd_err("Battery cells must be 0 (automatic) to %d." % OSD_MAX_CELLS)
+    s["batt_cells"] = cells
     if not check_ssh_reachability(CONTROLLER_IP, 22, timeout=1.5):
         return _osd_err("The controller is not reachable (is it on and paired?).")
     import wifi_mgr

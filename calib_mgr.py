@@ -1219,6 +1219,85 @@ class CalibrationManager(object):
         t.start()
         return True, "6-Axis Accelerometer Calibration initiated."
 
+    def start_level(self, endpoint=None, timeout=15.0):
+        """
+        Level the horizon (MAV_CMD_PREFLIGHT_CALIBRATION, param5 = 2): the autopilot takes the
+        Solo's attitude now as level and saves it as AHRS_TRIM. One COMMAND_ACK says if it worked.
+        """
+        if self.is_running:
+            return False, "A calibration or reboot task is already in progress."
+
+        self.is_running = True
+        self.status = "level_running"
+        self.progress = 10
+        self.current_step = "level"
+        self.message = "Levelling: keep the Solo flat and completely still..."
+        self.log_buffer = []
+        self.cancel_event.clear()
+
+        def _finish(status, message, level):
+            with self.lock:
+                self.is_running = False
+                self.status = status
+                self.progress = 100 if status == "level_completed" else 0
+                self.message = message
+            self.log(message, level)
+
+        def _worker():
+            mav = None
+            try:
+                self.log("Levelling the horizon: the Solo must stand flat and still.", "HEADER")
+                mav = get_mavlink_connection(endpoint=endpoint, timeout=5.0)
+                if not mav:
+                    _finish("error", "Could not establish MAVLink connection to autopilot.", "ERROR")
+                    return
+                start = time.time()
+                next_tx, last_hb, tries, text = 0.0, 0.0, 0, ""
+                while time.time() - start < timeout:
+                    now = time.time()
+                    if self.cancel_event.is_set():
+                        _finish("canceled", "Level calibration canceled.", "WARNING")
+                        return
+                    if now >= next_tx and tries < 3:
+                        _send_cmd(mav, MAV_CMD_PREFLIGHT_CALIBRATION, 0, 0, 0, 0, 2)
+                        tries += 1
+                        next_tx = now + 5.0        # the ACK comes after the levelling itself
+                    if now - last_hb >= 1.0:
+                        _gcs_heartbeat(mav)
+                        last_hb = now
+                    msg = mav.recv_match(type=['COMMAND_ACK', 'STATUSTEXT'], blocking=True, timeout=0.5)
+                    if not msg:
+                        continue
+                    if msg.get_type() == 'STATUSTEXT':
+                        text = _text_of(msg) or text
+                        self.log("Autopilot: %s" % text, "INFO")
+                        continue
+                    if getattr(msg, 'command', 0) != MAV_CMD_PREFLIGHT_CALIBRATION:
+                        continue
+                    res = getattr(msg, 'result', MAV_RESULT_ACCEPTED)
+                    if res == MAV_RESULT_IN_PROGRESS:
+                        continue
+                    if res == MAV_RESULT_ACCEPTED:
+                        _finish("level_completed", "Level saved.", "SUCCESS")
+                    else:
+                        _finish("error", "Level calibration refused (%s)%s. Keep the Solo flat, still and disarmed." % (
+                            RESULT_NAMES.get(res, res), (": " + text) if text else ""), "ERROR")
+                    return
+                _finish("error", "The autopilot did not answer the level calibration.", "ERROR")
+            except Exception as ex:
+                _finish("error", "Error: %s" % str(ex), "ERROR")
+            finally:
+                if mav:
+                    try:
+                        mav.close()
+                    except Exception:
+                        pass
+
+        t = threading.Thread(target=_worker)
+        t.daemon = True
+        t.start()
+        return True, "Level calibration started."
+
     def start_compass(self, wait_completion=True, timeout=600.0, endpoint=None):
         """
         Execute Step 2: Compass Calibration ONLY.

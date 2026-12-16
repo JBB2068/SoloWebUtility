@@ -8,21 +8,26 @@ Solo: it runs here in the utility on the Solo, and the controller keeps its stoc
   Input   - controller buttons: the stock stm32 daemon's button events, TCP 10.1.1.1:5016
             (a second client next to the stock app), 12 bytes <u64 ts><u8 id><u8 event><u16 mask>
           - right stick: RC_CHANNELS (65) / RC_CHANNELS_RAW (35) from the Cube on the utility's
-            telemetry link (cockpit_mgr). While the menu is open the Cube is asked for
+            telemetry link (cockpit_mgr); moving the left stick closes the menu. While the menu is open the Cube is asked for
             RC_CHANNELS at 20 Hz (MAV_CMD_SET_MESSAGE_INTERVAL); on close back to its default.
   Drawing - hdmi_osd 0.8+ on the controller: the page as "MENU" text to UDP 10.1.1.1:14591
             (menu_feed in hdmi_osd.c), on every change and once a second while open.
   Writes  - OSD look: controller_mgr.hdmi_osd_set (the overlay's settings.conf, at once)
           - ArduPilot parameters: param_mgr (MAVFTP / PARAM_VALUE read, PARAM_SET with echo check)
+          - A / B button actions, camera button, zoom wheel, menu button: controls_mgr
+          - Calibration: calib_mgr's engine, the same one the Calibration page uses
 
-  Preset 1 long hold (~3 s)   open / close, only while the vehicle is disarmed
+  Preset 1 long hold (~3 s)   open / close, only while the vehicle is disarmed (or Preset 2:
+                              "Menu button" on the Camera and menu page)
   right stick up / down       move between rows (held: repeats)
   right stick left / right    change the value (on a page or action row: right = open, left = back)
   A click                     open a page, run an action, next value
   B click                     back; on the first page: close (unsaved changes: the first B warns)
+  Pause click                 save, on a page with changes to save
+  camera button click         menu closed: start / stop the SIYI's recording (controls_mgr)
 
 Safety: the menu only opens while the vehicle is known to be disarmed and closes at once when
-it arms, on Fly or Home, or after MENU_IDLE_S without input. With the vehicle disarmed the
+it arms, on Fly or Home, when the left stick moves, or after MENU_IDLE_S without input. With the vehicle disarmed the
 right stick does nothing on the stock Solo, and A / B / presets keep their stock meaning
 (the stock app ignores shots on the ground). Parameters are never written while armed.
 Python 2.7 (the Solo) and 3 (tests).
@@ -31,6 +36,8 @@ import socket
 import struct
 import threading
 import time
+
+import controls_mgr
 
 CONTROLLER_IP = "10.1.1.1"
 BUTTON_PORT = 5016
@@ -47,9 +54,12 @@ OPEN_WAIT_S = 4.0         # s to wait for a heartbeat when the telemetry link wa
 RC_INTERVAL_US = 50000    # RC_CHANNELS at 20 Hz while open
 INVERT_Y = False          # stick forward = lower pitch PWM (ArduPilot RC2)
 
-BTN_FLY, BTN_RTL, BTN_PAUSE, BTN_A, BTN_B, BTN_PRESET1 = 1, 2, 3, 4, 5, 6
+LEFT_CLOSE = 250          # us: throttle / yaw this far off centre closes the menu
+
+BTN_FLY, BTN_RTL, BTN_PAUSE, BTN_A, BTN_B, BTN_PRESET1, BTN_PRESET2, BTN_CAMERA = 1, 2, 3, 4, 5, 6, 7, 8
 EV_PRESS, EV_CLICK_RELEASE, EV_LONG_HOLD = 0, 2, 5
-MENU_BUTTON = BTN_PRESET1
+MENU_BUTTON_IDS = {"preset1": BTN_PRESET1, "preset2": BTN_PRESET2}
+MENU_BUTTON_NAMES = {"preset1": "Preset 1", "preset2": "Preset 2"}
 
 DEG = u"°"
 
@@ -64,7 +74,9 @@ def log(msg):
 # ------------------------------------------------------------------ menu model (from Solo-NG)
 
 class Choice(object):
-    """A setting with a fixed list of values. where "osd": the overlay's settings, written at once."""
+    """A setting with a fixed list of values. where "osd": the overlay's settings, written at once;
+    "ctl": camera button / zoom wheel / menu button (controls_mgr), at once; "btn": an A / B button
+    action, kept until Save."""
 
     def __init__(self, key, label, options, where="osd"):
         self.key, self.label, self.options, self.where = key, label, options, where
@@ -76,7 +88,9 @@ class Choice(object):
         for val, name in self.options:
             if val == v:
                 return name
-        return v if v not in (None, "") else "--"
+        if self.where == "btn" and v == "s5":
+            return "Follow shot"              # only the Solo app can set it
+        return str(v) if v not in (None, "") else "--"
 
 
 class Action(object):
@@ -193,8 +207,24 @@ OSD_ROWS = [
                                 ("none", "None (text only)")]),
     Choice("opacity", "Opacity", [(p, "%d %%" % p) for p in range(10, 101, 5)]),
     Choice("cpu_temp", "Solo CPU panel", [(True, "On"), (False, "Off")]),
+    Choice("batt_type", "Battery percent", [("auto", "Flight controller"), ("lipo", "LiPo voltage"),
+                                            ("liion", "Li-ion voltage")]),
+    Choice("batt_cells", "Battery cells", [(0, "Auto")] + [(n, "%dS" % n) for n in range(1, 15)]),
     Choice("messages", "Messages bar", [(True, "On"), (False, "Off")]),
 ]
+
+BUTTON_CHOICES = [Choice(k, label, controls_mgr.CLICK_OPTIONS if k in controls_mgr.CLICK_KEYS
+                         else controls_mgr.HOLD_OPTIONS, where="btn") for k, label in controls_mgr.BUTTON_ROWS]
+CONTROL_ROWS = [
+    Choice("cam_button", "Camera button records (SIYI)", [(True, "On"), (False, "Off")], where="ctl"),
+    Choice("zoom_wheel", "Wheel zooms (SIYI)", [(True, "On"), (False, "Off")], where="ctl"),
+    Choice("zoom_reverse", "Zoom direction", [(False, "Normal"), (True, "Reversed")], where="ctl"),
+    Choice("menu_button", "Menu button (hold)", [("preset1", "Preset 1"), ("preset2", "Preset 2")], where="ctl")]
+
+# calib_mgr position 1-6: (row, what to do)
+CAL_SIDES = {1: ("Level", "Stand it level"), 2: ("Left side", "Put it on its LEFT side"),
+             3: ("Right side", "Put it on its RIGHT side"), 4: ("Nose down", "Point the nose DOWN"),
+             5: ("Nose up", "Point the nose UP"), 6: ("On its back", "Lay it on its BACK")}
 
 
 def build_pages():
@@ -203,9 +233,14 @@ def build_pages():
     pages["main"] = ("Solo settings", [
         Page("osd", "OSD look"),
         Page("params", "ArduPilot parameters"),
+        Page("buttons", "A / B buttons"),
+        Page("controls", "Camera and menu"),
+        Page("cal", "Calibration"),
         Page("status", "Status"),
         Action("Close", "close")])
-    pages["osd"] = ("OSD look", list(OSD_ROWS) + [Action("Hide OSD", "osd_off", "hold Preset 1 to show")])
+    pages["osd"] = ("OSD look", list(OSD_ROWS) + [Action("Hide OSD", "osd_off", lambda m: "hold %s to show" % m.btn_name())])
+    pages["buttons"] = ("A / B buttons", list(BUTTON_CHOICES) + [Action("Save to the Solo", "save_buttons")])
+    pages["controls"] = ("Camera and menu", list(CONTROL_ROWS))
     pages["params"] = ("ArduPilot parameters", list(PARAMS) + [
         Page("params_all", "All parameters"),
         Action("Save to vehicle", "save")])
@@ -225,8 +260,14 @@ class Menu(object):
     parameter link) goes to the runner as jobs: run(kind, arg) starts it in a thread and
     the result comes back through done(kind, ok, result)."""
 
-    def __init__(self, src, runner):
+    def __init__(self, src, runner, controls=None, cal=None):
         self.src = src            # vehicle state (see VehicleSource)
+        self.controls = controls  # controls_mgr.Controls, or None
+        self.cal = cal            # CalibSource, or None
+        self.btn = None           # the A / B actions as last read (None = not yet)
+        self.want_btn = False     # read them as soon as the running job is done
+        self.reboot_armed = False # "Reboot autopilot" was pressed once
+        self.cal_phase = ""
         self.runner = runner      # fn(kind, arg): start a background job
         self.pages = build_pages()
         self.is_open = False
@@ -241,7 +282,7 @@ class Menu(object):
         self.osd = None           # the overlay's settings as last read (None = not yet)
         self.params = {}          # name -> value (from param_mgr)
         self.params_t = 0.0       # when the table was read
-        self.busy = ""            # the job running: "", "osd_get", "osd_set", "fetch", "save"
+        self.busy = ""            # the job running: "", "osd_get", "osd_set", "fetch", "save", "btn_get", "btn_set"
         self.dyn = {}             # generated pages: "params_all", "pg:<PREFIX>"
         self.want_close = False
 
@@ -253,9 +294,78 @@ class Menu(object):
             return None if v is None else v / scale
         if it.where == "osd":
             return None if self.osd is None else self.osd.get(it.key)
+        if it.where == "ctl":
+            return None if self.controls is None else self.controls.get(it.key)
+        if it.where == "btn":
+            if it.key in self.staged:
+                return self.staged[it.key]
+            return None if self.btn is None else self.btn.get(it.key)
         return None
 
+    def btn_name(self):
+        return MENU_BUTTON_NAMES[self.controls.get("menu_button") if self.controls else "preset1"]
+
+    # -- calibration (the page follows the engine, so it is built anew every time)
+    def cal_running(self):
+        return self.cal is not None and bool(self.cal.state().get("is_running"))
+
+    def cal_page(self):
+        if self.cal is None:
+            return ("Calibration", [Info("Calibration", lambda m: "not available")])
+        st = self.cal.state()
+        status = st.get("status") or "ready"
+        if not st.get("is_running"):
+            rows = [Action("Level the horizon", "cal_level"), Action("IMU, 6 sides", "cal_imu"),
+                    Action("Compass", "cal_mag"), Action("Reboot autopilot", "cal_reboot")]
+            phase = "idle"
+            if status != "ready":
+                result = ("failed" if status == "error" else "cancelled" if status == "canceled" else "done")
+                rows.append(Info("Last calibration", lambda m: result))
+        elif status in ("imu_waiting", "imu_sampling"):
+            n = int(st.get("pos_index") or 1)
+            phase = status
+            side = Info("Side %d of 6" % n, lambda m: CAL_SIDES.get(n, ("?", ""))[0])
+            rows = [side, Action("Cancel", "cal_cancel")]
+            if status == "imu_waiting":
+                rows.insert(0, Action("It is in place: measure", "cal_next"))
+        else:
+            phase = "running"
+            rows = []
+            pct, fit = st.get("compass_progress") or {}, st.get("compass_fitness") or {}
+            if st.get("step") == "compass":
+                for cid in sorted(pct):
+                    rows.append(Info("Compass %d" % (int(cid) + 1), lambda m, c=cid: "%d %%%s" % (
+                        pct[c], (", fitness %.1f" % fit[c]) if isinstance(fit.get(c), (int, float)) else "")))
+            if not rows:
+                rows = [Info("Working", lambda m: "%d %%" % int(st.get("progress") or 0))]
+            rows.append(Action("Cancel", "cal_cancel"))
+        if phase != self.cal_phase:
+            # a running calibration ended: stand on the result, so one more A starts nothing
+            ended = phase == "idle" and self.cal_phase not in ("", "idle")
+            self.cal_phase = phase
+            if self.page == "cal":
+                self.sel, self.top = (len(rows) - 1 if ended else 0), 0
+        return ("Calibration", rows)
+
+    def cal_status(self):
+        """(text, colour) for the status line of the Calibration page."""
+        st = self.cal.state() if self.cal is not None else {}
+        status = st.get("status") or "ready"
+        if status == "ready":
+            return "Vehicle disarmed, props off when you pick it up", ""
+        if status == "imu_waiting" and st.get("is_running"):
+            return "%s, hold it still, press A" % CAL_SIDES.get(int(st.get("pos_index") or 1), ("", "Place it"))[1], "w"
+        if status == "imu_sampling":
+            return "Hold still: measuring", ""
+        if status == "compass_running" and st.get("compass_progress"):
+            return "Turn it slowly: point each side down once", ""
+        col = "b" if status == "error" else "" if st.get("is_running") or status == "canceled" else "g"
+        msg = st.get("message") or ""
+        return (msg if len(msg) <= 64 else msg[:61] + "..."), col      # what fits on the line
+
     def page_def(self, page):
+        if page == "cal":
+            return self.cal_page()
         if page in self.pages:
             return self.pages[page]
         if page not in self.dyn:
@@ -263,7 +373,9 @@ class Menu(object):
         return self.dyn[page]
 
     def items(self):
-        return self.page_def(self.page)[1]
+        items = self.page_def(self.page)[1]
+        self.sel = min(self.sel, len(items) - 1)      # the Calibration page changes by itself
+        return items
 
     def make_param_page(self, page):
         if page == "params_all":
@@ -321,8 +433,9 @@ class Menu(object):
         self.is_open = True
         self.want_close = False
         self.page, self.stack, self.sel, self.top = "main", [], 0, 0
-        self.staged, self.warned = {}, False
+        self.staged, self.warned, self.reboot_armed = {}, False, False
         self.status = ("", "")
+        self.btn, self.want_btn = None, False         # another app may have changed them
         self.job("osd_get", None)
 
     def close(self):
@@ -366,6 +479,17 @@ class Menu(object):
                 self.say("Read %d parameters" % len(self.params), "g", now)
             else:
                 self.say(result or "Vehicle not answering", "b", now)
+        elif kind in ("btn_get", "btn_set"):
+            got, msg = result
+            if got:
+                self.btn = dict(self.btn or {}, **got)
+            elif self.btn is None:
+                self.btn = {}
+            if kind == "btn_set" and ok:
+                self.staged = {}
+                self.say(msg or "Saved on the Solo", "g", now)
+            elif msg:
+                self.say(msg, "b" if kind == "btn_set" else "w", now)
         elif kind == "save":
             confirmed, failed, msg = result
             for n in confirmed:
@@ -378,17 +502,21 @@ class Menu(object):
                          "g", now)
             else:
                 self.say(msg or "Not saved", "b", now)
+        if self.want_btn and not self.busy:
+            self.want_btn = not self.job("btn_get", None)
 
     def move(self, d):
         n = len(self.items())
         self.sel = (self.sel + d) % n
-        self.warned = False
+        self.warned = self.reboot_armed = False
 
     def go(self, page, now=None):
         now = now or time.time()
         self.stack.append((self.page, self.sel, self.top))
         self.page, self.sel, self.top = page, 0, 0
-        self.staged, self.warned = {}, False
+        self.staged, self.warned, self.reboot_armed = {}, False, False
+        if page == "buttons" and self.btn is None:
+            self.want_btn = not self.job("btn_get", None)
         if page in ("params", "params_all"):
             self.dyn.pop("params_all", None)
             if not self.params_t or now - self.params_t > 300:
@@ -400,6 +528,13 @@ class Menu(object):
             self.job("osd_get", None)
 
     def back(self, now):
+        if self.page == "cal" and self.cal_running():
+            if self.warned:
+                self.act_cal_cancel(now)
+            else:
+                self.warned = True
+                self.say("Calibration running: B again cancels it", "w", now)
+            return
         if self.staged and not self.warned:
             self.warned = True
             self.say("Not saved: B again to drop the changes", "w", now)
@@ -433,6 +568,9 @@ class Menu(object):
             return
         if not isinstance(it, Choice):
             return
+        if it.where != "osd":
+            self.change_control(it, d, now)
+            return
         if self.osd is None:
             self.say("Overlay settings not read yet", "w", now)
             return
@@ -447,6 +585,31 @@ class Menu(object):
             self.say("%s: %s" % (it.label, it.show(nv)), "g", now)
         else:
             self.say("Busy: try again", "w", now)
+
+    def change_control(self, it, d, now):
+        cur = self.value(it)
+        if cur is None:
+            self.say("%s: not read from the Solo" % it.label, "w", now)
+            return
+        vals = it.names()
+        i = vals.index(cur) if cur in vals else (0 if d > 0 else len(vals) - 1) - d
+        nv = vals[(i + d) % len(vals)]
+        if it.where == "btn":
+            self.warned = False
+            if self.btn.get(it.key) == nv:
+                self.staged.pop(it.key, None)
+            else:
+                self.staged[it.key] = nv
+            return
+        ok, msg = self.controls.set({it.key: nv})
+        self.say("%s: %s" % (it.label, it.show(nv)) if ok else msg, "g" if ok else "b", now)
+
+    def save_key(self, now):
+        """Pause: the page's Save, wherever the selection is."""
+        for it in self.items():
+            if isinstance(it, Action) and it.fn in ("save", "save_buttons"):
+                getattr(self, "act_" + it.fn)(now)
+                return
 
     def select(self, now):
         it = self.items()[self.sel]
@@ -485,6 +648,56 @@ class Menu(object):
         else:
             self.say("Busy: try again", "w", now)
 
+    def act_save_buttons(self, now):
+        if not self.staged:
+            self.say("Nothing changed", "", now)
+        elif self.src.armed():
+            self.say("Vehicle armed: not saved", "b", now)
+        elif self.job("btn_set", dict(self.staged)):
+            self.say("Saving on the Solo...", "", now)
+        else:
+            self.say("Busy: try again", "w", now)
+
+    def cal_start(self, kind, now):
+        if self.src.armed():
+            self.say("Vehicle armed: disarm first", "b", now)
+            return
+        if self.src.heartbeat_age() > 3:
+            self.say("No vehicle heartbeat", "b", now)
+            return
+        ok, msg = self.cal.start(kind)
+        if ok:
+            self.status = ("", "")
+        else:
+            self.say(msg, "b", now)
+
+    def act_cal_level(self, now):
+        self.cal_start("level", now)
+
+    def act_cal_imu(self, now):
+        self.cal_start("imu", now)
+
+    def act_cal_mag(self, now):
+        self.cal_start("mag", now)
+
+    def act_cal_reboot(self, now):
+        if not self.reboot_armed:
+            self.reboot_armed = True
+            self.say("A again reboots the autopilot", "w", now)
+            return
+        self.reboot_armed = False
+        self.cal_start("reboot", now)
+
+    def act_cal_next(self, now):
+        ok, msg = self.cal.next()
+        if not ok:
+            self.say(msg, "w", now)
+
+    def act_cal_cancel(self, now):
+        self.warned = False
+        self.cal.cancel()
+        self.say("Cancelling...", "w", now)
+
     # -- drawing (text for hdmi_osd, see menu_feed in hdmi_osd.c)
     def render(self, now=None):
         now = now or time.time()
@@ -506,7 +719,7 @@ class Menu(object):
                 fl += "a"
             elif isinstance(it, Action):
                 fl += "a"
-                val = it.value
+                val = it.value(self) if callable(it.value) else it.value
             elif isinstance(it, Info):
                 fl += "d" if i != self.sel else ""
                 try:
@@ -522,6 +735,8 @@ class Menu(object):
             elif isinstance(it, Choice):
                 v = self.value(it)
                 fl += "d" if v is None else "e"
+                if it.where == "btn" and it.key in self.staged:
+                    fl += "c"
                 val = it.show(v)
             if i == self.top and self.top > 0:
                 fl += "u"
@@ -533,14 +748,19 @@ class Menu(object):
         if msg and now < self.status_t:
             lines.append(u"S\t%s\t%s" % (clean(msg), col))
         elif self.staged:
-            lines.append(u"S\tChanged: Save to vehicle to keep it\tw")
+            lines.append(u"S\tChanged: %s to keep it (or Pause)\tw" % (
+                "Save to the Solo" if self.page == "buttons" else "Save to vehicle"))
+        elif self.page == "cal":
+            lines.append(u"S\t%s\t%s" % tuple(clean(x) for x in self.cal_status()))
+        elif self.busy == "btn_get" and self.page == "buttons":
+            lines.append(u"S\tReading from the Solo...\t")
         elif self.busy == "fetch":
             lines.append(u"S\tReading parameters...\t")
         it = items[self.sel]
         if isinstance(it, (Choice, Param)):
             hint = "Stick: move / change   A: next value   B: back"
         elif not self.stack:
-            hint = "Stick: move   A: open   B or hold Preset 1: close"
+            hint = "Stick: move   A: open   B or hold %s: close" % self.btn_name()
         else:
             hint = "Stick: move   A: select   B: back"
         lines.append(u"H\t%s" % hint)
@@ -554,7 +774,7 @@ def clean(s):
             s = s.decode("utf-8")
         except (AttributeError, UnicodeDecodeError):
             pass
-    return s.replace(u"\t", u" ").replace(u"\n", u" ")
+    return s.replace(u"\t", u" ").replace(u"\n", u" ").replace(u"\u2014", u"-")
 
 
 class Stick(object):
@@ -646,6 +866,28 @@ class VehicleSource(object):
         return "roll %d, pitch %d" % (s[0], s[1])
 
 
+class CalibSource(object):
+    """calib_mgr's engine for the menu. cube_busy() -> True: something else is using the Cube."""
+
+    def __init__(self, engine, cube_busy):
+        self.engine, self.cube_busy = engine, cube_busy
+
+    def state(self):
+        return self.engine.get_state()
+
+    def start(self, kind):
+        if self.cube_busy():
+            return False, "The Cube is busy: try again later"
+        return {"level": self.engine.start_level, "imu": self.engine.start_imu,
+                "mag": self.engine.start_compass, "reboot": self.engine.start_reboot}[kind]()
+
+    def next(self):
+        return self.engine.continue_imu()
+
+    def cancel(self):
+        return self.engine.cancel()
+
+
 class ButtonClient(object):
     """The stock stm32 daemon's button events (TCP 5016 on the controller), reconnecting."""
     MSG = struct.Struct("<QBBH")
@@ -705,14 +947,18 @@ class ButtonClient(object):
 class MenuService(threading.Thread):
     """Runs the menu: buttons, sticks, the open / close rules and drawing."""
 
-    def __init__(self, cm, controller=None, params=None):
+    def __init__(self, cm, controller=None, params=None, controls=None, engine=None):
         super(MenuService, self).__init__()
         self.daemon = True
         self.cm = cm                          # cockpit_mgr
         self.controller = controller          # controller_mgr (OSD settings)
         self.pm = params                      # param_mgr
         self.src = VehicleSource(cm)
-        self.menu = Menu(self.src, self._start_job)
+        self.controls = controls              # controls_mgr.Controls (None: without the extras)
+        self.cube_busy = lambda: False        # set by solo_web_app: gimbal update, parameter reset
+        cal = CalibSource(engine, self._cube_busy) if engine is not None else None
+        self.menu = Menu(self.src, self._start_job, controls, cal)
+        self.left0 = None                     # throttle, yaw when the menu opened
         self.stick = Stick(INVERT_Y)
         self.buttons = ButtonClient()
         self.out = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -724,6 +970,13 @@ class MenuService(threading.Thread):
         self.next_rc_req = 0.0
         self.dirty = False
         cm.add_keepalive(lambda: self.menu.is_open or time.time() < self.open_pending + OPEN_WAIT_S)
+
+    def _cube_busy(self):
+        flashing = getattr(self.cm, "_flash_running", lambda: False)()
+        return bool(flashing or getattr(self.cm.mav_client, "paused", False) or self.cube_busy())
+
+    def menu_button(self):
+        return MENU_BUTTON_IDS[self.controls.get("menu_button") if self.controls else "preset1"]
 
     # -- background jobs (SSH to the controller, the parameter link)
     def _start_job(self, kind, arg):
@@ -738,6 +991,8 @@ class MenuService(threading.Thread):
             ok, res = False, str(e)
             if kind == "save":
                 res = ({}, list(arg or {}), str(e))
+            elif kind in ("btn_get", "btn_set"):
+                res = ({}, str(e))
         with self.lock:
             self.results.append((kind, ok, res))
 
@@ -763,6 +1018,16 @@ class MenuService(threading.Thread):
             if ok and not confirmed and not failed:
                 confirmed = dict(arg)
             return ok, (confirmed, failed, msg)
+        if kind in ("btn_get", "btn_set"):
+            if self.controls is None:
+                return False, ({}, "Not available")
+            if kind == "btn_get":
+                got, err = self.controls.buttons_get()
+                return not err, (got, err)
+            if self.src.armed():
+                return False, ({}, "Vehicle armed: not saved")
+            ok, got, msg = self.controls.buttons_set(arg)
+            return ok, (got, msg)
         return False, "unknown job"
 
     # -- drawing / the Cube
@@ -785,6 +1050,7 @@ class MenuService(threading.Thread):
     def do_open(self, now):
         self.menu.open(now)
         self.stick = Stick(INVERT_Y)
+        self.left0 = None
         self.last_input = now
         self.rc_rate(True)
         self.next_rc_req = now + 5.0
@@ -800,17 +1066,21 @@ class MenuService(threading.Thread):
         self.draw(now)
 
     def on_button(self, bid, ev, now):
-        if bid == MENU_BUTTON and ev == EV_CLICK_RELEASE and self.menu.is_open:
-            self.do_close("Preset 1", now)       # a click closes too (as Solo-NG)
+        if self.controls is not None and self.controls.solong:
+            return                               # Solo-NG's own menu on the controller does it all
+        if bid == self.menu_button() and ev == EV_CLICK_RELEASE and self.menu.is_open:
+            self.do_close("menu button", now)    # a click closes too (as Solo-NG)
             return
-        if bid == MENU_BUTTON and ev == EV_LONG_HOLD:
+        if bid == self.menu_button() and ev == EV_LONG_HOLD:
             if self.menu.is_open:
-                self.do_close("Preset 1", now)
+                self.do_close("menu button", now)
             else:
                 self.cm.note_demand()            # wake the telemetry link if it was idle
                 self.open_pending = now
             return
         if not self.menu.is_open:
+            if bid == BTN_CAMERA and ev == EV_CLICK_RELEASE and self.controls is not None:
+                self.controls.camera_click()
             return
         if bid in (BTN_FLY, BTN_RTL) and ev == EV_PRESS:
             self.do_close("Fly / Home", now)
@@ -824,6 +1094,17 @@ class MenuService(threading.Thread):
         elif bid == BTN_B:
             self.menu.back(now)
             self.dirty = True
+        elif bid == BTN_PAUSE:
+            self.menu.save_key(now)
+            self.dirty = True
+
+    def left_moved(self, now):
+        left = getattr(self.cm.telemetry, "rc_left", None)
+        if not left or now - left[2] >= STICK_STALE:
+            return False
+        if self.left0 is None:
+            self.left0 = left[:2]
+        return any(abs(left[i] - 1500) > LEFT_CLOSE and abs(left[i] - self.left0[i]) > 50 for i in (0, 1))
 
     def step(self, now):
         """One pass of the loop, after the inputs were read."""
@@ -842,6 +1123,11 @@ class MenuService(threading.Thread):
             if self.src.armed():
                 self.do_close("armed", now)
                 return
+            if self.left_moved(now):
+                self.do_close("left stick", now)
+                return
+            if self.menu.cal_running():
+                self.last_input = now            # a compass calibration takes minutes without a button
             if now - self.last_input > MENU_IDLE_S:
                 self.do_close("idle", now)
                 return
@@ -878,7 +1164,12 @@ class MenuService(threading.Thread):
         while True:
             now = time.time()
             try:
+                was = self.buttons.sock
                 self.buttons.connect(now)
+                if self.controls is not None:
+                    if was is None and self.buttons.sock is not None:
+                        self.controls.buttons_connected(now)
+                    self.controls.poll(now)
                 if self.buttons.sock is not None:
                     r = select.select([self.buttons], [], [], 0.05)[0]
                     if r:
@@ -901,7 +1192,8 @@ _service = []
 def start(cm, controller, params):
     """Start the menu (once). cm = cockpit_mgr, controller = controller_mgr, params = param_mgr."""
     if not _service:
-        s = MenuService(cm, controller, params)
+        import calib_mgr
+        s = MenuService(cm, controller, params, controls_mgr.current(), calib_mgr.calib_engine)
         s.start()
         _service.append(s)
     return _service[0]

@@ -306,6 +306,7 @@ class TelemetryState(object):
         # Link quality
         self.rssi = 100
         self.rc_sticks = None             # (roll, pitch, time) from RC_CHANNELS(_RAW): osd_menu
+        self.rc_left = None               # (throttle, yaw, time): moving the left stick closes the menu
         self.remrssi = 100
         self.rxerrors = 0
         self.fixed = 0
@@ -1013,14 +1014,19 @@ class LiveMAVLinkClient(threading.Thread):
                     rssi = ord(payload[21:22]) if sys.version_info[0] < 3 else payload[21]
                     self.state.rssi = int(rssi * 100.0 / 255.0)
                     if compid == 1:
-                        roll, pitch = struct.unpack('<HH', payload[4:8])
+                        roll, pitch, thr, yaw = struct.unpack('<HHHH', payload[4:12])
                         self.state.rc_sticks = (roll, pitch, now)
+                        self.state.rc_left = (thr, yaw, now)
 
                 # RC_CHANNELS (65): the right stick for the HDMI menu (osd_menu)
                 elif msgid == 65 and len(payload) >= 8 and compid == 1:
                     roll, pitch = struct.unpack('<HH', payload[4:8])
                     if 800 < roll < 2200 and 800 < pitch < 2200:
                         self.state.rc_sticks = (roll, pitch, now)
+                    if len(payload) >= 12:
+                        thr, yaw = struct.unpack('<HH', payload[8:12])
+                        if 800 < thr < 2200 and 800 < yaw < 2200:
+                            self.state.rc_left = (thr, yaw, now)
 
             except Exception:
                 pass
@@ -2812,6 +2818,31 @@ class GimbalCamera(object):
             self.recording = bool(on)
         self._log("Camera: recording started" if on else "Camera: recording stopped", 6)
         return True, ("Recording." if on else "Recording stopped.")
+
+    def toggle_recording(self, tries=3):
+        """The controller's camera button: start or stop recording. Sent again until the Cube answers;
+        the recording state only changes once it accepted. The messages fit the HDMI overlay."""
+        err = self._require_siyi()
+        if err:
+            return False, "No camera"
+        with self.lock:
+            on = not self.recording
+        cmd = MAV_CMD_VIDEO_START_CAPTURE if on else MAV_CMD_VIDEO_STOP_CAPTURE
+        result = None
+        for _ in range(tries):
+            sent = time.time()
+            self.client.send_command_long(cmd, [0.0, 0.0])
+            result = self._ack(cmd, sent)
+            if result is not None:
+                break
+        if result is None:
+            return False, "Camera not answering"
+        if result != MAV_RESULT_ACCEPTED:
+            return False, "No camera" if result == 3 else "Camera refused"
+        with self.lock:
+            self.recording = on
+        self._log("Camera: recording started" if on else "Camera: recording stopped", 6)
+        return True, "Recording." if on else "Recording stopped."
 
     def center(self):
         """Level and straight ahead (MAVLink targeting). Moving the paddle takes the gimbal back."""

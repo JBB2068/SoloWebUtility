@@ -46,6 +46,10 @@ A concise, self-contained on-board web server and management portal for the **3D
 ### 🎮 Controller Setup
 - **Hardware Button Mapping:** Customize A, B, and Pause buttons on the 3DR Artoo Controller directly via `/usr/bin/extSettings.conf`.
 - **Preconfigured Profiles & Live Sync:** Select standard flight behaviors or custom trigger actions, with direct live sync over SSH to the Controller.
+- **A / B Clicks:** what a click on A or B does (flight mode or Smart Shot), read from and saved to the Solo's shot manager. Only while disarmed and with Solex closed, because the shot manager takes one app at a time.
+- **Camera Button and Zoom Wheel (SIYI):** a click on the camera button starts or stops recording, and the wheel between the presets sets the zoom. A GoPro in the stock gimbal is left to the Solo's shot manager. Each can be switched off.
+- **HDMI Overlay and On-Screen Menu:** flight data over the video on the controller's HDMI output, with the battery percent from the flight controller or worked out from the pack voltage (LiPo or Li-ion, 1 to 14 cells). Hold Preset 1 (or Preset 2) for about 3 seconds while disarmed to open the menu: OSD look, ArduPilot parameters, A / B buttons, camera and menu settings, calibration and status. The right stick moves, A selects, B goes back, Pause saves, and the left stick or arming closes it. The menu needs overlay 0.9 or newer for the battery settings (press Update on the card).
+- **With Solo-NG on the controller:** while Solo-NG's own on-screen menu runs there, the utility's menu, camera button and zoom wheel stay off so nothing happens twice.
 
 ### 📖 User Manual
 - **Built-in Reference:** Complete on-board system manual and documentation accessible offline directly from the drone.
@@ -102,7 +106,7 @@ A concise, self-contained on-board web server and management portal for the **3D
 
 1. **Firmware Update Tab** → Select cube type → Full Install → Start.
 2. Wait for the reboot sequence to complete.
-3. **Calibrations** (on the Firmware tab) → IMU Calibration → Compass Calibration.
+3. **Calibrations** (on the Firmware tab, or in the HDMI menu) → IMU Calibration → Compass Calibration. **Level Horizon** corrects a Solo that drifts in a hover or shows a tilted horizon.
 
 ---
 

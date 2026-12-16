@@ -1399,6 +1399,7 @@ function setUploadProgressVisible(visible) {
     var btnStartImuCalib       = el('btnStartImuCalib');
     var btnCancelImuCalib      = el('btnCancelImuCalib');
     var btnRebootPixhawk       = el('btnRebootPixhawk');
+    var btnStartLevelCalib     = el('btnStartLevelCalib');
     var imuPromptBox           = el('imuPromptBox');
     var imuPromptText          = el('imuPromptText');
     var btnContinueImuCalib    = el('btnContinueImuCalib');
@@ -1547,6 +1548,18 @@ function setUploadProgressVisible(visible) {
             }
         }
 
+        // --- Level horizon (one step, in the IMU card) ---
+        if (btnStartLevelCalib) { btnStartLevelCalib.disabled = isRunning; }
+        if (step === 'level') {
+            if (imuProgressBar) imuProgressBar.style.width = p + '%';
+            if (imuPercentLabel) imuPercentLabel.textContent = p + '%';
+            if (imuStageLabel) imuStageLabel.textContent = state.message || '';
+            if (imuStatusBadge) {
+                imuStatusBadge.textContent = isRunning ? 'LEVELLING' : (st === 'level_completed' ? 'LEVEL SAVED' : (st === 'error' ? 'ERROR' : 'READY'));
+                imuStatusBadge.className = 'badge' + (isRunning ? ' badge-accent' : (st === 'level_completed' ? ' badge-success' : (st === 'error' ? ' badge-danger' : '')));
+            }
+        }
+
         // --- Reboot Pixhawk UI ---
         if (step === 'reboot' || st.indexOf('reboot') !== -1) {
             if (btnRebootPixhawk) {
@@ -1687,6 +1700,8 @@ function setUploadProgressVisible(visible) {
                         clearInterval(calibPollInterval);
                         if (state.status === 'imu_completed') {
                             showToast('✅ IMU calibration complete & autopilot rebooted! You may now calibrate the compass.');
+                        } else if (state.status === 'level_completed') {
+                            showToast('📏 Level saved.');
                         } else if (state.status === 'reboot_completed') {
                             showToast('🔄 Autopilot reboot complete! You may now calibrate compass.');
                         } else if (state.status === 'compass_completed') {
@@ -1716,6 +1731,22 @@ function setUploadProgressVisible(visible) {
                     btnStartImuCalib.textContent = '▶ Start 6-Axis Calibration';
                     if (btnCancelImuCalib) btnCancelImuCalib.style.display = 'none';
                     showToast('Failed to start calibration: ' + err.message, true);
+                });
+        });
+    }
+
+    if (btnStartLevelCalib) {
+        btnStartLevelCalib.addEventListener('click', function () {
+            if (!confirm('Level the horizon now?\n\nStand the Solo flat and still on a level surface, disarmed. ' +
+                         'The autopilot saves its attitude now as level.')) { return; }
+            btnStartLevelCalib.disabled = true;
+            apiRequest('/api/calib/level/start', 'POST', {})
+                .then(function () {
+                    showToast('📏 Levelling: keep the Solo still.');
+                    startCalibPolling();
+                }).catch(function (err) {
+                    btnStartLevelCalib.disabled = false;
+                    showToast('Could not start the level calibration: ' + err.message, true);
                 });
         });
     }
@@ -2842,7 +2873,8 @@ function setUploadProgressVisible(visible) {
 
     // Solo-NG look (overlay 0.8): [select id, settings key, default]
     var OSD_SELECTS = [['selOsdSpeedUnit', 'speed_unit', 'auto'], ['selOsdDistUnit', 'dist_unit', 'auto'],
-                       ['selOsdTempUnit', 'temp_unit', 'auto'], ['selOsdPanels', 'panels', 'dark']];
+                       ['selOsdTempUnit', 'temp_unit', 'auto'], ['selOsdPanels', 'panels', 'dark'],
+                       ['selOsdBattType', 'batt_type', 'auto'], ['selOsdBattCells', 'batt_cells', '0']];   // overlay 0.9
 
     function osdMarkGroup(attr, value) {
         document.querySelectorAll('[' + attr + ']').forEach(function (b) {
@@ -2855,7 +2887,8 @@ function setUploadProgressVisible(visible) {
     function osdRender(d) {
         osdState = d;
         var s = d.settings || { enabled: true, opacity: 65, size: 'medium', units: 'metric', messages: true, msg_secs: 8,
-                                speed_unit: 'auto', dist_unit: 'auto', temp_unit: 'auto', panels: 'dark', cpu_temp: true };
+                                speed_unit: 'auto', dist_unit: 'auto', temp_unit: 'auto', panels: 'dark', cpu_temp: true,
+                                batt_type: 'auto', batt_cells: 0 };
         var usable = !!(d.reachable && d.installed) && !osdBusy;
         if (!d.reachable) {
             osdSetBadge('⚪ Controller not reachable', 'badge-warning');
@@ -2889,6 +2922,9 @@ function setUploadProgressVisible(visible) {
             var se = el(p[0]);
             if (se) { se.value = s[p[1]] || p[2]; se.disabled = !usable; }
         });
+        // the cell count only matters when the percent comes from the voltage
+        var bc = el('selOsdBattCells');
+        if (bc && (s.batt_type || 'auto') === 'auto') { bc.disabled = true; }
         var ct = el('chkOsdCpuTemp');
         if (ct) { ct.checked = s.cpu_temp !== false; ct.disabled = !usable; }
         osdMarkGroup('data-osd-size', s.size);
@@ -3009,6 +3045,95 @@ function setUploadProgressVisible(visible) {
         var tab = el('navTabController');
         if (tab) { tab.addEventListener('click', osdRefresh); }
         osdRefresh();
+    }
+
+    // A / B clicks, camera button, zoom wheel and menu button (Controller tab, controls_mgr on the Solo)
+    var EXTRAS_SWITCHES = [['chkCamButton', 'cam_button'], ['chkZoomWheel', 'zoom_wheel'], ['chkZoomReverse', 'zoom_reverse']];
+    var EXTRAS_CLICKS = [['selClickA', 'A_CLICK'], ['selClickB', 'B_CLICK']];
+
+    function extrasRenderSettings(s) {
+        EXTRAS_SWITCHES.forEach(function (p) {
+            var c = el(p[0]);
+            if (c) { c.checked = !!s[p[1]]; c.disabled = false; }
+        });
+        var mb = el('selMenuButton');
+        if (mb) { mb.value = s.menu_button || 'preset1'; mb.disabled = false; }
+    }
+
+    function extrasRender(d) {
+        var actions = d.actions || {};
+        var known = 0;
+        extrasRenderSettings(d.settings || {});
+        EXTRAS_CLICKS.forEach(function (p) {
+            var se = el(p[0]);
+            if (!se) { return; }
+            var cur = actions[p[1]];
+            se.innerHTML = '';
+            (d.options || []).forEach(function (o) {
+                var op = document.createElement('option');
+                op.value = o[0]; op.textContent = o[1]; se.appendChild(op);
+            });
+            if (cur === undefined || !se.querySelector('option[value="' + cur + '"]')) {
+                // not read, or an action only the Solo app can set
+                var x = document.createElement('option');
+                x.value = ''; x.textContent = cur === undefined ? '--' : (cur === 's5' ? 'Follow shot' : cur);
+                se.insertBefore(x, se.firstChild);
+                se.value = '';
+            } else {
+                se.value = cur;
+            }
+            se.disabled = cur === undefined;
+            if (cur !== undefined) { known++; }
+        });
+        var b = el('btnClicksSave');
+        if (b) { b.disabled = !known; }
+        var info = 'A click on A or B switches the flight mode or starts a Smart Shot. Short and long holds are set on the cards below.';
+        if (d.warning) { info += ' Clicks not read: ' + d.warning; }
+        if (d.solong) { info += ' Solo-NG on the controller runs its own menu, camera button and zoom wheel, so the switches here do nothing now.'; }
+        var inf = el('extrasInfo');
+        if (inf) { inf.textContent = info; }
+    }
+
+    function extrasRefresh() {
+        if (!el('extrasCard')) { return Promise.resolve(); }
+        return apiRequest('/api/controller/extras').then(extrasRender).catch(function (err) {
+            var inf = el('extrasInfo');
+            if (inf) { inf.textContent = 'Could not read the button settings: ' + err.message; }
+        });
+    }
+
+    function extrasSave(change) {
+        apiRequest('/api/controller/extras/settings', 'POST', change)
+            .then(function (res) { extrasRenderSettings(res.settings); })
+            .catch(function (err) { showToast('Not saved: ' + err.message, true); extrasRefresh(); });
+    }
+
+    function initControllerExtras() {
+        if (!el('extrasCard')) { return; }
+        EXTRAS_SWITCHES.forEach(function (p) {
+            var c = el(p[0]);
+            if (c) { c.addEventListener('change', function () { var ch = {}; ch[p[1]] = c.checked; extrasSave(ch); }); }
+        });
+        var mb = el('selMenuButton');
+        if (mb) { mb.addEventListener('change', function () { extrasSave({ menu_button: mb.value }); }); }
+        var b = el('btnClicksSave');
+        if (b) {
+            b.addEventListener('click', function () {
+                var ch = {}, n = 0;
+                EXTRAS_CLICKS.forEach(function (p) {
+                    var se = el(p[0]);
+                    if (se && !se.disabled && se.value) { ch[p[1]] = se.value; n++; }
+                });
+                if (!n) { showToast('Pick an action first.', true); return; }
+                b.disabled = true;
+                apiRequest('/api/controller/extras/clicks', 'POST', ch)
+                    .then(function (res) { showToast(res.message || 'Saved on the Solo.'); })
+                    .catch(function (err) { showToast('Not saved: ' + err.message, true); })
+                    .then(extrasRefresh);
+            });
+        }
+        var tab = el('navTabController');
+        if (tab) { tab.addEventListener('click', extrasRefresh); }
     }
 
     function initControllerSetup() {
@@ -3627,6 +3752,7 @@ function setUploadProgressVisible(visible) {
         refreshWifiStatus();
         initControllerSetup();
         initHdmiOsd();
+        initControllerExtras();
         loadFirmwareChoices();
         refreshGimbalStatus();
         refreshGoldenStatus();
