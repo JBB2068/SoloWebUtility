@@ -11,6 +11,7 @@ import json
 import time
 import unittest
 import threading
+import socket
 import shutil
 import tempfile
 import tarfile
@@ -6980,6 +6981,29 @@ class TestSoloWebUtility(unittest.TestCase):
         svc.menu.runner = svc._start_job
         drawn = []
         svc.draw = lambda t: (drawn.append(svc.menu.render(t)), setattr(svc, "dirty", False))
+        # the controller's own menu (Solo-NG package) goes first; no answer = this one opens
+        ask = svc.controller_has_menu
+        ctl = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        ctl.bind(("127.0.0.1", 0))
+        self.assertFalse(ask(ctl.getsockname()))
+        ctl.settimeout(1)
+        while True:                                       # the four unanswered questions
+            try:
+                self.assertEqual(ctl.recvfrom(64)[0], b"menu?")
+                ctl.settimeout(0.1)
+            except socket.timeout:
+                break
+        ctl.settimeout(3)
+        def answer():
+            d, a = ctl.recvfrom(64)
+            ctl.sendto(b"menu own", a)
+        t = threading.Thread(target=answer); t.start()
+        self.assertTrue(ask(ctl.getsockname()))
+        t.join(); ctl.close()
+        svc.controller_has_menu = lambda: True
+        svc.on_button(om.BTN_PRESET1, om.EV_LONG_HOLD, now[0]); svc.step(now[0])
+        self.assertFalse(svc.menu.is_open)
+        svc.controller_has_menu = lambda: False
         def stick(r, p):
             cmod.telemetry.rc_sticks = (r, p, now[0]); svc.step(now[0]); now[0] += 0.05
             cmod.telemetry.rc_sticks = (1500, 1500, now[0]); svc.step(now[0]); now[0] += 0.05

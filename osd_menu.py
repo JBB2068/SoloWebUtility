@@ -21,6 +21,9 @@ Solo: it runs here in the utility on the Solo, and the controller keeps its stoc
   A click                     open a page, run an action, next value
   B click                     back; on the first page: close (unsaved changes: the first B warns)
 
+With the Solo-NG package on the controller, its own menu (same button, more pages) opens instead:
+this one asks first (controller_has_menu) and stays closed.
+
 Safety: the menu only opens while the vehicle is known to be disarmed and closes at once when
 it arms, on Fly or Home, or after MENU_IDLE_S without input. With the vehicle disarmed the
 right stick does nothing on the stock Solo, and A / B / presets keep their stock meaning
@@ -35,6 +38,7 @@ import time
 CONTROLLER_IP = "10.1.1.1"
 BUTTON_PORT = 5016
 OSD_EXTRAS_PORT = 14591
+CTRL_MENU_PORT = 14674    # Solo-NG on the controller: "menu?" -> "menu own" when it has its own menu
 
 VISIBLE = 9               # rows on screen (hdmi_osd draws up to 11)
 STICK_ON = 330            # us from centre: a stick "press"
@@ -791,6 +795,22 @@ class MenuService(threading.Thread):
         log("closed: %s" % why)
         self.draw(now)
 
+    def controller_has_menu(self, addr=(CONTROLLER_IP, CTRL_MENU_PORT)):
+        """True when the Solo-NG package on the controller opens its own menu on this button."""
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            for _ in range(4):
+                s.settimeout(0.2)
+                try:
+                    s.sendto(b"menu?", addr)
+                    if s.recvfrom(64)[0] == b"menu own":
+                        return True
+                except (socket.error, OSError):
+                    pass
+            return False
+        finally:
+            s.close()
+
     def on_button(self, bid, ev, now):
         if bid == MENU_BUTTON and ev == EV_CLICK_RELEASE and self.menu.is_open:
             self.do_close("Preset 1", now)       # a click closes too (as Solo-NG)
@@ -798,7 +818,10 @@ class MenuService(threading.Thread):
         if bid == MENU_BUTTON and ev == EV_LONG_HOLD:
             if self.menu.is_open:
                 self.do_close("Preset 1", now)
+            elif self.controller_has_menu():
+                log("not opened: the controller has its own menu")
             else:
+                now = time.time()
                 self.cm.note_demand()            # wake the telemetry link if it was idle
                 self.open_pending = now
             return
