@@ -275,7 +275,7 @@
             e.stopPropagation();
             this.textContent = '⏳ RESTARTING...';
             this.classList.add('active');
-            fetch('/api/video/restart', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: '{}' })
+            fetch(videoBase + '/api/video/restart', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: '{}' })
                 .then(r => { if (r.status === 401) { authRequired(); } return r.json(); })
                 .then(() => {
                     setTimeout(() => {
@@ -3357,6 +3357,29 @@
         return document.visibilityState === 'visible' && !!cockpit && cockpit.classList.contains('active');
     }
 
+    // The Controller already has the Solo's video. When its video server (cockpit_video, from
+    // the Controller package) runs, the video comes straight from there instead of going back
+    // to the Solo first. It checks the same login. Without it, or when it has no video, the
+    // Solo sends the video as before, and the Controller is tried again a minute later.
+    const CONTROLLER_VIDEO = 'http://10.1.1.1:8090';
+    const CONTROLLER_RETRY_MS = 60000;
+    const CONTROLLER_ANSWER_MS = 2500;
+    let videoBase = '';             // '' = the server this page came from
+    let controllerRetryAt = 0;
+    let controllerEmpty = 0;        // streams in a row that started but brought no video
+
+    function pickVideoBase() {
+        const onSoloLink = location.hostname === '10.1.1.10' || location.hostname === '10.1.1.1';
+        videoBase = onSoloLink && Date.now() >= controllerRetryAt ? CONTROLLER_VIDEO : '';
+        return videoBase;
+    }
+
+    function controllerFailed() {
+        controllerRetryAt = Date.now() + CONTROLLER_RETRY_MS;
+        controllerEmpty = 0;
+        console.log('[Video] No video from the Controller, using the Solo');
+    }
+
     let videoAbort = null;          // AbortController of the running /api/video/h264 fetch
     let lastVideoByteTime = 0;
     const VIDEO_STALL_MS = 3000;    // no bytes for this long: drop the connection and reconnect
@@ -3377,10 +3400,16 @@
             const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
             videoAbort = ctrl;
             lastVideoByteTime = Date.now();
+            const base = pickVideoBase();
+            let answered = false, gotVideo = false;
+            const answerTimer = base && ctrl ? setTimeout(() => ctrl.abort(), CONTROLLER_ANSWER_MS) : 0;
             try {
                 const vopts = { cache: 'no-store', headers: authHeaders() };
                 if (ctrl) vopts.signal = ctrl.signal;
-                const response = await fetch('/api/video/h264', vopts);
+                const response = await fetch(base + '/api/video/h264', vopts);
+                clearTimeout(answerTimer);
+                answered = response.ok || response.status === 401;
+                if (!answered && base) continue;    // the Controller can't: the Solo, at once
                 if (response.status === 401) {
                     authRequired();
                     await new Promise(r => setTimeout(r, 3000));
@@ -3396,6 +3425,7 @@
                     if (done) break;
                     if (value && value.length > 0) {
                         lastVideoByteTime = Date.now();
+                        gotVideo = true;
                         if (jmuxer) {
                             jmuxer.feed({ video: value });
                         }
@@ -3407,9 +3437,15 @@
                 if (!(err && err.name === 'AbortError')) {
                     console.warn('[Video] Stream fetch error, reconnecting...', err);
                 }
-                await new Promise(r => setTimeout(r, 1000));
+                await new Promise(r => setTimeout(r, base && !answered ? 50 : 1000));
             } finally {
+                clearTimeout(answerTimer);
                 if (videoAbort === ctrl) videoAbort = null;
+                if (gotVideo) {
+                    controllerEmpty = 0;
+                } else if (base && videoWanted()) {
+                    if (!answered || ++controllerEmpty >= 2) controllerFailed();
+                }
             }
         }
     }
