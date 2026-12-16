@@ -52,7 +52,8 @@ APP_GONE_SECS = 3.0             # app must be gone this long before the utility 
 
 def find_app_on_shotmanager(port=SOLO_SHOTMGR_PORT, proc_file="/proc/net/tcp"):
     """IP of a device with an ESTABLISHED TCP connection to the Solo's shot manager, or None.
-    Local (127.x) connections and the Solo's own address are ignored."""
+    Local (127.x) connections, the Solo's own address and the Controller's (its HDMI menu, settings
+    page and Cockpit ask the shot manager too, and take no video) are ignored."""
     try:
         f = open(proc_file)
         try:
@@ -73,7 +74,7 @@ def find_app_on_shotmanager(port=SOLO_SHOTMGR_PORT, proc_file="/proc/net/tcp"):
         if lport != port or len(rhex) != 8:
             continue
         ip = ".".join(str(int(rhex[i:i + 2], 16)) for i in (6, 4, 2, 0))   # little-endian
-        if ip.startswith("127.") or ip in ("0.0.0.0", "10.1.1.10"):
+        if ip.startswith("127.") or ip in ("0.0.0.0", "10.1.1.10", "10.1.1.1"):
             continue
         return ip
     return None

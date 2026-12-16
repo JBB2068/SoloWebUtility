@@ -205,6 +205,28 @@ def compass_gps_status():
 UNINSTALL_DIRS = ["/usr/bin/SoloWebUtility2", "/log/SoloWebUtility2", "/home/root/SoloWebUtility2"]
 
 
+def busy_now():
+    """What must not be interrupted by replacing, removing or restarting this program, or None.
+    GET /api/busy gives it to the drone package's installer, which the Controller starts."""
+    if flash_mgr.flash_engine.is_flashing:
+        return "Firmware flashing is in progress"
+    if gimbal_update_running():
+        return "A gimbal firmware update is running"
+    if golden_update_running():
+        return "A factory reset partition is being updated"
+    try:
+        if param_reset is not None and param_reset.job.is_running():
+            return "A parameter reset is running"
+    except Exception:
+        pass
+    try:
+        if calib_mgr.calib_engine.is_running:
+            return "A calibration is running"
+    except Exception:
+        pass
+    return None
+
+
 def uninstall_utility(inittab="/etc/inittab", rc_local="/etc/rc.local", dirs=None, teardown=True):
     """Remove the start-up entries now; delete the program folders and stop this server a moment later
     (after the HTTP answer has gone out). Firmware packages in /log/firmware and the logs are kept.
@@ -482,6 +504,10 @@ class SoloApiHandler(BaseHTTPRequestHandler):
         # 2. Public API Status & Version
         if path == '/api/status':
             self._send_json(get_system_status())
+            return
+
+        if path == '/api/busy':
+            self._send_json({"busy": busy_now()})
             return
 
         if path == '/api/pair/status':
