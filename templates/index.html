@@ -352,6 +352,7 @@
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                             <button class="btn btn-primary" id="btnStartImuCalib">▶ Start 6-Axis Calibration</button>
                             <button class="btn btn-secondary" id="btnCancelImuCalib" style="display: none;">⏹ Cancel</button>
+                            <button class="btn btn-secondary" id="btnStartLevelCalib" title="Solo flat and still on a level surface, disarmed. Saves its attitude now as level.">📏 Level Horizon</button>
                             <button class="btn btn-secondary" id="btnRebootPixhawk">🔄 Reboot Autopilot (Pixhawk)</button>
                         </div>
                     </div>
@@ -1286,6 +1287,14 @@
                                 <div class="toggle-title" style="margin-bottom: 4px;">Panels</div>
                                 <select class="form-input" id="selOsdPanels" style="width: auto; padding: 4px 8px;" aria-label="Panel style" title="Panel background behind the text"><option value="dark">Dark</option><option value="grey">Grey</option><option value="blue">Blue</option><option value="none">None (text only)</option></select>
                             </div>
+                            <div>
+                                <div class="toggle-title" style="margin-bottom: 4px;">Battery percent</div>
+                                <select class="form-input" id="selOsdBattType" style="width: auto; padding: 4px 8px;" aria-label="Battery percent source" title="Flight controller: the Cube's own percent. LiPo / Li-ion: worked out from the pack voltage, shown with a ~"><option value="auto">Flight controller</option><option value="lipo">LiPo voltage</option><option value="liion">Li-ion voltage</option></select>
+                            </div>
+                            <div>
+                                <div class="toggle-title" style="margin-bottom: 4px;">Battery cells</div>
+                                <select class="form-input" id="selOsdBattCells" style="width: auto; padding: 4px 8px;" aria-label="Battery cells in series" title="Cells in series, for LiPo and Li-ion. Auto works it out from the voltage"><option value="0">Auto</option><option value="1">1S</option><option value="2">2S</option><option value="3">3S</option><option value="4">4S</option><option value="5">5S</option><option value="6">6S</option><option value="7">7S</option><option value="8">8S</option><option value="9">9S</option><option value="10">10S</option><option value="11">11S</option><option value="12">12S</option><option value="13">13S</option><option value="14">14S</option></select>
+                            </div>
                         </div>
 
                         <div class="toggle-card" style="margin-bottom: 12px;">
@@ -1323,6 +1332,67 @@
                             <button type="button" class="btn btn-secondary btn-sm" id="btnOsdRefresh" title="Read the overlay state from the controller">🔄 Refresh</button>
                             <button type="button" class="btn btn-primary btn-sm" id="btnOsdInstall" title="Copy the overlay to the controller and start it at boot">⬇️ Install on Controller</button>
                             <button type="button" class="btn btn-secondary btn-sm" id="btnOsdRemove" title="Stop the overlay and remove it from the controller's start-up">🗑️ Remove</button>
+                        </div>
+                    </div>
+
+                    <!-- A / B clicks, camera button, zoom wheel and menu button (controls_mgr) -->
+                    <div class="card" id="extrasCard">
+                        <div class="card-header" style="margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span>🎛️</span>
+                                <strong>A / B Click, Camera Button and Zoom Wheel</strong>
+                            </div>
+                        </div>
+                        <p class="card-desc" id="extrasInfo" style="margin-bottom: 10px;"></p>
+
+                        <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; align-items: flex-end;">
+                            <div>
+                                <div class="toggle-title" style="margin-bottom: 4px;">A click</div>
+                                <select class="form-input" id="selClickA" style="width: auto; padding: 4px 8px;" aria-label="A click action" disabled></select>
+                            </div>
+                            <div>
+                                <div class="toggle-title" style="margin-bottom: 4px;">B click</div>
+                                <select class="form-input" id="selClickB" style="width: auto; padding: 4px 8px;" aria-label="B click action" disabled></select>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" id="btnClicksSave" disabled>💾 Save clicks</button>
+                        </div>
+
+                        <div class="toggle-card" style="margin-bottom: 12px;">
+                            <div class="toggle-info">
+                                <span class="toggle-title">Camera button records</span>
+                                <span class="toggle-desc">A click starts or stops recording on a SIYI camera. A GoPro in the stock gimbal already records on the click.</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="chkCamButton" disabled>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-card" style="margin-bottom: 12px;">
+                            <div class="toggle-info">
+                                <span class="toggle-title">Wheel zooms</span>
+                                <span class="toggle-desc">The wheel between the presets sets the zoom of a SIYI camera. Other cameras are left alone.</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="chkZoomWheel" disabled>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-card" style="margin-bottom: 12px;">
+                            <div class="toggle-info">
+                                <span class="toggle-title">Reverse the zoom wheel</span>
+                                <span class="toggle-desc">Turn the wheel the other way to zoom in.</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="chkZoomReverse" disabled>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+
+                        <div>
+                            <div class="toggle-title" style="margin-bottom: 4px;">HDMI menu button</div>
+                            <select class="form-input" id="selMenuButton" style="width: auto; padding: 4px 8px;" aria-label="HDMI menu button" title="Hold it about 3 seconds while disarmed to open the settings menu on the HDMI output" disabled><option value="preset1">Hold Preset 1</option><option value="preset2">Hold Preset 2</option></select>
                         </div>
                     </div>
 

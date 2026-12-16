@@ -6292,7 +6292,8 @@ class TestSoloWebUtility(unittest.TestCase):
         s = cm._osd_parse_settings("enabled=0\nopacity=5\nsize=large\nunits=imperial\njunk\nmessages=0\nmsg_secs=99\n")
         self.assertEqual(s, {"enabled": False, "opacity": 10, "size": "large", "units": "imperial",
                              "messages": False, "msg_secs": 60, "speed_unit": "auto", "dist_unit": "auto",
-                             "temp_unit": "auto", "panels": "dark", "cpu_temp": True})
+                             "temp_unit": "auto", "panels": "dark", "cpu_temp": True,
+                             "batt_type": "auto", "batt_cells": 0})
         self.assertEqual(cm._osd_parse_settings(cm._osd_settings_text(s)), s)
         self.assertEqual(cm._osd_parse_settings("size=huge\nopacity=x"), cm.OSD_DEFAULTS)
 
@@ -6332,9 +6333,11 @@ class TestSoloWebUtility(unittest.TestCase):
             b64 = [w for w in cmd.split() if len(w) > 20 and w.endswith("=")][0]
             self.assertEqual(base64.b64decode(b64).decode("ascii"),
                              "enabled=1\nopacity=55\nsize=large\nunits=imperial\nmessages=1\nmsg_secs=15\n"
-                             "speed_unit=auto\ndist_unit=auto\ntemp_unit=auto\npanels=dark\ncpu_temp=1\n")
+                             "speed_unit=auto\ndist_unit=auto\ntemp_unit=auto\npanels=dark\ncpu_temp=1\n"
+                             "batt_type=auto\nbatt_cells=0\n")
             n = len(calls)
-            for bad in ({"size": "huge"}, {"opacity": "x"}, {"units": "nautical"}, {"msg_secs": "x"}):
+            for bad in ({"size": "huge"}, {"opacity": "x"}, {"units": "nautical"}, {"msg_secs": "x"},
+                        {"batt_type": "nimh"}, {"batt_cells": 15}, {"batt_cells": "x"}):
                 r = cm.hdmi_osd_set(bad)
                 self.assertFalse(r["success"])
                 self.assertTrue(r["message"])          # app.js shows "message"
@@ -6895,13 +6898,13 @@ class TestSoloWebUtility(unittest.TestCase):
         import cockpit_mgr
         import osd_menu as om
 
-        self.assertEqual(open(os.path.join(cm.OSD_BUNDLE_DIR, "VERSION")).read().strip(), "0.8")
+        self.assertEqual(open(os.path.join(cm.OSD_BUNDLE_DIR, "VERSION")).read().strip(), "0.9")
         tf = tarfile.open(cm.OSD_BUNDLE, "r:gz")
         try:
             src = tf.extractfile("./hdmi_osd.c").read().decode("utf-8", "replace")
         finally:
             tf.close()
-        for k in ("speed_unit", "dist_unit", "temp_unit", "panels", "cpu_temp", "MENU"):
+        for k in ("speed_unit", "dist_unit", "temp_unit", "panels", "cpu_temp", "batt_type", "batt_cells", "MENU"):
             self.assertIn(k, src)
 
         # settings file round trip, bad values fall back to defaults
@@ -7037,6 +7040,347 @@ class TestSoloWebUtility(unittest.TestCase):
         menu_src = open(os.path.join(BASE_DIR, "osd_menu.py"), encoding="utf-8").read()
         import re
         self.assertIsNone(re.search(r"(^|[\s(=,\[])[fF][\"']", menu_src))   # no f-strings: Python 2.7 on the Solo
+
+    def test_77_solo_ng_controller_extras(self):
+        """Solo-NG features for a stock Solo: battery type / cells, level calibration, the HDMI menu's
+        A / B buttons, Camera and menu and Calibration pages, the camera button on a SIYI camera, the
+        zoom wheel, and staying quiet while Solo-NG's own menu runs on the controller."""
+        import types
+        import socket
+        import struct
+        import tempfile
+        import calib_mgr
+        import controller_mgr as cm
+        import cockpit_mgr
+        import controls_mgr as ct
+        import osd_menu as om
+
+        # battery settings round trip
+        s = cm._osd_parse_settings("batt_type=liion\nbatt_cells=5\n")
+        self.assertEqual((s["batt_type"], s["batt_cells"]), ("liion", 5))
+        self.assertEqual(cm._osd_parse_settings(cm._osd_settings_text(s)), s)
+        self.assertEqual(cm._osd_parse_settings("batt_cells=99\nbatt_type=x\n"), cm.OSD_DEFAULTS)
+
+        # throttle and yaw are read beside roll and pitch (RC_CHANNELS wire order)
+        self.assertTrue(hasattr(cockpit_mgr.TelemetryState(), "rc_left"))
+
+        tmp = tempfile.mkdtemp()
+        path = os.path.join(tmp, "controls.json")
+
+        class Client(object):
+            paused = False
+            def __init__(self):
+                self.sent, self.answer, self.mnt = [], 0, 8.0
+            def send_command_long(self, c, p):
+                self.sent.append((c, list(p)))
+            def wait_command_ack(self, c, since, timeout=1.0):
+                return self.answer
+            def read_params(self, names, **kw):
+                self.sent.append("read")
+                return {"MNT1_TYPE": self.mnt, "CAM1_TYPE": 4.0}
+        class GoPro(object):
+            on = False
+            def connected(self):
+                return self.on
+        class Feed(object):
+            shown = []
+            def show(self, text, secs=5):
+                self.shown.append(text)
+            def cpu_temp(self):
+                return 60.0
+        now = [time.time()]
+        class T(object):
+            armed = False; flight_mode = "LOITER"; last_vehicle_heartbeat = now[0]; battery_remaining = 82
+            voltage = 16.1; satellites = 14; gps_fix_label = "3D Fix"; packet_rate = 10.0
+            rc_sticks = (1500, 1500, now[0]); rc_left = (1500, 1500, now[0])
+        client = Client()
+        cmod = types.SimpleNamespace(
+            telemetry=T(), mav_client=client, osd_feed=Feed(), gopro=GoPro(), demand=[0],
+            gimbal_camera=cockpit_mgr.GimbalCamera(client), add_keepalive=lambda fn: None,
+            _flash_running=lambda: False, is_vehicle_armed=lambda: cmod.telemetry.armed,
+            find_app_on_shotmanager=lambda: None, smart_shots=types.SimpleNamespace(sock=None, starting=False),
+            SOLO_COPTER_IP="127.0.0.1", SOLO_SHOTMGR_PORT=0)
+        cmod.note_demand = lambda: cmod.demand.__setitem__(0, cmod.demand[0] + 1)
+        for k in ("GIMBAL_PARAMS", "GIMBAL_CHECK_MAX_AGE", "GIMBAL_CHECK_RESEND", "MAV_CMD_SET_CAMERA_ZOOM",
+                  "ZOOM_TYPE_RANGE", "pack_shot_packet", "split_shot_packets"):
+            setattr(cmod, k, getattr(cockpit_mgr, k))
+
+        class Ctl(object):
+            s = dict(cm.OSD_DEFAULTS)
+            maps = cm.parse_ext_settings(cm.DEFAULT_EXT_SETTINGS_CONF)["mappings"]
+            saved = []
+            ssh = "CHECKED\n"
+            def hdmi_osd_status(self):
+                return {"installed": True, "settings": dict(self.s)}
+            def hdmi_osd_set(self, s):
+                self.s = dict(s)
+                return {"success": True, "settings": dict(s)}
+            def fetch_config(self):
+                return {"mappings": dict((k, dict(v)) for k, v in self.maps.items()), "timeOffsetHrs": "-5"}
+            def save_config(self, mappings=None, time_offset="None"):
+                self.maps = cm.parse_ext_settings(cm.build_config_text(mappings, time_offset))["mappings"]
+                self.saved.append(time_offset)
+                return {"success": True}
+            def _osd_ssh(self, cmd, timeout=20):
+                return 0, self.ssh
+        ctl = Ctl()
+
+        # a shot manager that keeps the A / B click settings
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.bind(("127.0.0.1", 0)); srv.listen(2)
+        cmod.SOLO_SHOTMGR_PORT = srv.getsockname()[1]
+        table = {4: (-1, 5), 5: (1, -1)}
+        def serve():
+            while True:
+                try:
+                    c, _a = srv.accept()
+                except (socket.error, OSError):
+                    return
+                c.sendall(cockpit_mgr.pack_shot_packet(0, "<i", -1))        # greeting: current shot
+                buf = b""
+                while True:
+                    try:
+                        data = c.recv(1024)
+                    except (socket.error, OSError):
+                        break
+                    if not data:
+                        break
+                    pk, buf = cockpit_mgr.split_shot_packets(buf + data)
+                    for typ, body in pk:
+                        b, ev, shot, mode = struct.unpack("<iiii", body)
+                        if typ == 6:
+                            table[b] = (shot, mode)
+                        elif typ == 5:
+                            c.sendall(cockpit_mgr.pack_shot_packet(5, "<iiii", b, ev, *table[b]))
+                c.close()
+        th = threading.Thread(target=serve); th.daemon = True; th.start()
+
+        old_conn = calib_mgr.get_mavlink_connection
+        try:
+            controls = ct.Controls(cmod, ctl, path=path)
+            self.assertEqual(controls.all(), ct.DEFAULTS)
+            self.assertFalse(controls.set({"menu_button": "fly"})[0])
+            self.assertFalse(controls.set({"zoom_wheel": "yes"})[0])
+            self.assertTrue(controls.set({"zoom_reverse": True})[0])
+            self.assertTrue(ct.Controls(cmod, ctl, path=path).get("zoom_reverse"))      # kept on disk
+            self.assertTrue(controls.set({"zoom_reverse": False})[0])
+
+            # A / B: clicks on the shot manager, holds in extSettings.conf
+            got, err = controls.buttons_get()
+            self.assertEqual(err, "")
+            self.assertEqual((got["A_CLICK"], got["B_CLICK"], got["A_SHORT"], got["A_LONG"], got["B_LONG"]),
+                             ("m5", "s1", "m0", "m3", "m13"))
+            ok, got, msg = controls.buttons_set({"A_CLICK": "m16", "B_SHORT": "f13"})
+            self.assertTrue(ok, msg)
+            self.assertEqual((table[4], got["A_CLICK"], got["B_SHORT"]), ((-1, 16), "m16", "f13"))
+            self.assertEqual(ctl.saved, ["-5"])                          # the time offset stays
+            self.assertFalse(controls.buttons_set({"A_CLICK": "f3"})[0])  # clicks have no functions
+            cmod.find_app_on_shotmanager = lambda: "10.1.1.150"
+            self.assertIn("close it first", controls.buttons_get()[1])
+            cmod.find_app_on_shotmanager = lambda: None
+            cmod.telemetry.armed = True
+            self.assertIn("disarmed", controls.buttons_get()[1])
+            cmod.telemetry.armed = False
+
+            # zoom wheel: only movement is sent, only to a SIYI camera
+            w = controls.wheel
+            def wheel(v):
+                w.feed(ct.ZoomWheel.MSG.pack(2003, 16, 1, 0, v, 0, 0))
+                now[0] += 1.0
+                return w.tick(now[0])
+            self.assertIsNone(wheel(400))                                # where it stands is no command
+            self.assertIsNone(wheel(410))
+            self.assertEqual(client.sent, [])
+            self.assertEqual(wheel(600), 60)
+            self.assertEqual(client.sent[-1], (531, [2, 60.0, 0.0]))
+            w.feed(struct.pack("<IIQHHHH", 9, 16, 1, 0, 1, 0, 0))        # out of step: dropped
+            self.assertEqual(w.wheel, 600)
+            stock = ct.Controls(cmod, ctl, path=path)
+            cmod.gimbal_camera = cockpit_mgr.GimbalCamera(client)
+            client.mnt, client.sent = 1.0, []
+            self.assertFalse(stock.camera_ready(now[0]))
+            self.assertFalse(stock.camera_ready(now[0] + 30))             # not asked again for a minute
+            self.assertEqual(client.sent, ["read"])
+
+            # camera button: start, stop, refused; a GoPro is left to the shot manager
+            client.mnt, client.sent = 8.0, []
+            controls.next_check = 0.0                                     # the made-up clock ran ahead
+            self.assertEqual(controls.camera_toggle(), (True, "Recording."))
+            self.assertTrue(cmod.gimbal_camera.recording)
+            self.assertEqual(controls.camera_toggle()[0], True)
+            self.assertEqual([c[0] for c in client.sent if c != "read"], [2500, 2501])
+            client.answer = 3
+            self.assertEqual(controls.camera_toggle(), (False, "No camera"))
+            client.answer = None
+            self.assertEqual(controls.camera_toggle(), (False, "Camera not answering"))
+            self.assertFalse(cmod.gimbal_camera.recording)                # only a yes from the Cube counts
+            self.assertEqual(Feed.shown, ["No camera", "Camera not answering"])
+            client.answer = 0
+            cmod.gopro.on = True
+            self.assertIsNone(controls.camera_toggle())
+            cmod.gopro.on = False
+
+            # the menu
+            class Engine(object):
+                calls = []
+                st = {"is_running": False, "status": "ready"}
+                def get_state(self):
+                    return dict(self.st)
+                def _go(self, name, **st):
+                    self.calls.append(name); self.st = st
+                    return True, "ok"
+                def start_level(self):
+                    return self._go("level", is_running=True, status="level_running", step="level", progress=10, message="x")
+                def start_imu(self):
+                    return self._go("imu", is_running=True, status="imu_waiting", step="imu", pos_index=1)
+                def start_compass(self):
+                    return self._go("mag", is_running=True, status="compass_running", step="compass",
+                                    compass_progress={0: 40, 1: 100}, compass_fitness={1: 6.2}, message="Rotate")
+                def start_reboot(self):
+                    return self._go("reboot", is_running=False, status="reboot_completed", message="Done")
+                def continue_imu(self):
+                    return self._go("next", is_running=True, status="imu_waiting", step="imu", pos_index=2)
+                def cancel(self):
+                    return self._go("cancel", is_running=False, status="canceled", message="Canceled")
+            eng = Engine()
+            svc = om.MenuService(cmod, ctl, None, controls, eng)
+            svc._start_job = lambda k, a: svc._job(k, a)
+            svc.menu.runner = svc._start_job
+            drawn = []
+            svc.draw = lambda t: (drawn.append(svc.menu.render(t)), setattr(svc, "dirty", False))
+            m = svc.menu
+            def tick():
+                cmod.telemetry.last_vehicle_heartbeat = time.time()
+                svc.step(now[0]); now[0] += 0.05
+            def btn(b, e=om.EV_CLICK_RELEASE):
+                svc.on_button(b, e, now[0]); tick()
+            def at(label):
+                m.sel = [getattr(i, "title", None) or i.label for i in m.items()].index(label)
+            def stick_right():
+                cmod.telemetry.rc_sticks = (1900, 1500, now[0]); tick()
+                cmod.telemetry.rc_sticks = (1500, 1500, now[0]); tick()
+            now[0] = time.time()
+            btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
+            self.assertTrue(m.is_open)
+
+            # A / B page: changes are kept until Save; Pause saves
+            at("A / B buttons"); btn(om.BTN_A); tick()
+            self.assertEqual(m.btn["A_CLICK"], "m16")
+            at("A click"); stick_right()                                  # Position hold -> Stabilize
+            self.assertEqual((m.staged, table[4]), ({"A_CLICK": "m0"}, (-1, 16)))
+            self.assertIn("Save to the Solo to keep it", m.render(now[0]))
+            btn(om.BTN_B)
+            self.assertEqual(m.page, "buttons")                           # the first B only warns
+            btn(om.BTN_PAUSE); tick()
+            self.assertEqual((m.staged, table[4]), ({}, (-1, 0)))
+            btn(om.BTN_B)
+
+            # Camera and menu page: at once
+            at("Camera and menu"); btn(om.BTN_A)
+            at("Wheel zooms (SIYI)"); stick_right()
+            self.assertFalse(controls.get("zoom_wheel"))
+            at("Menu button (hold)"); stick_right()
+            self.assertEqual(svc.menu_button(), om.BTN_PRESET2)
+            self.assertIn("hold Preset 2", m.pages["osd"][1][-1].value(m))
+            stick_right()
+            self.assertEqual(svc.menu_button(), om.BTN_PRESET1)
+            btn(om.BTN_B)
+
+            # Calibration page
+            at("Calibration"); btn(om.BTN_A)
+            self.assertIn("Level the horizon", m.render(now[0]))
+            at("IMU, 6 sides"); btn(om.BTN_A)
+            self.assertIn("Stand it level", m.render(now[0]))
+            btn(om.BTN_A)                                                 # in place -> next side
+            self.assertEqual(eng.calls, ["imu", "next"])
+            self.assertIn("LEFT side", m.render(now[0]))
+            btn(om.BTN_B)
+            self.assertEqual((m.page, eng.calls[-1]), ("cal", "next"))    # asks first
+            btn(om.BTN_B)
+            self.assertEqual(eng.calls[-1], "cancel")
+            m.render(now[0])
+            self.assertEqual(m.items()[m.sel].label, "Last calibration")  # a stray A starts nothing
+            at("Compass"); btn(om.BTN_A)
+            text = m.render(now[0])
+            self.assertIn("Compass 1\t40 %", text)
+            self.assertIn("Compass 2\t100 %, fitness 6.2", text)
+            now[0] += om.MENU_IDLE_S + 5; tick()
+            self.assertTrue(m.is_open)                                    # a running calibration keeps it open
+            btn(om.BTN_B); btn(om.BTN_B)
+            at("Reboot autopilot"); btn(om.BTN_A)
+            self.assertNotIn("reboot", eng.calls)
+            btn(om.BTN_A)
+            self.assertEqual(eng.calls[-1], "reboot")
+            svc.cube_busy = lambda: True
+            at("Level the horizon"); btn(om.BTN_A)
+            self.assertNotIn("level", eng.calls)                          # the Cube is in use
+            svc.cube_busy = lambda: False
+
+            # the left stick closes it; the camera button works while it is closed
+            cmod.telemetry.rc_left = (1500, 1500, now[0]); tick()
+            self.assertTrue(m.is_open)
+            cmod.telemetry.rc_left = (1500, 1900, now[0]); tick()
+            self.assertFalse(m.is_open)
+            clicks = []
+            controls.camera_click = lambda: clicks.append(1)
+            btn(om.BTN_CAMERA)
+            self.assertEqual(clicks, [1])
+
+            # Solo-NG's own menu on the controller: ours stays quiet
+            ctl.ssh = "SOLONG\nCHECKED\n"
+            self.assertTrue(controls.check_solong())
+            btn(om.BTN_CAMERA); btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
+            self.assertEqual((clicks, m.is_open, controls.blocked()), ([1], False, True))
+
+            # level calibration
+            class Mav(object):
+                is_mock = True
+                def __init__(self, result):
+                    self.result, self.cmds, self.mav = result, [], self
+                    self.target_system = self.target_component = 1
+                def command_long_send(self, *a):
+                    self.cmds.append(a)
+                def heartbeat_send(self, *a):
+                    pass
+                def recv_match(self, **kw):
+                    return types.SimpleNamespace(get_type=lambda: "COMMAND_ACK", command=241, result=self.result)
+                def close(self):
+                    pass
+            for result, status in ((0, "level_completed"), (4, "error")):
+                mav = Mav(result)
+                calib_mgr.get_mavlink_connection = lambda endpoint=None, timeout=5.0: mav
+                engine = calib_mgr.CalibrationManager()
+                self.assertTrue(engine.start_level()[0])
+                end = time.time() + 5
+                while engine.is_running and time.time() < end:
+                    time.sleep(0.02)
+                self.assertEqual(engine.get_state()["status"], status)
+                self.assertEqual([c[2] for c in mav.cmds], [241])
+                self.assertEqual([float(x) for x in mav.cmds[0][4:]], [0, 0, 0, 0, 2, 0, 0])     # param5 = 2: level
+        finally:
+            calib_mgr.get_mavlink_connection = old_conn
+            srv.close()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+        # pages, endpoints, shipped files
+        app = open(os.path.join(BASE_DIR, "solo_web_app.py"), encoding="utf-8").read()
+        js = open(os.path.join(BASE_DIR, "static", "app.js"), encoding="utf-8").read()
+        for ep in ("/api/controller/extras", "/api/controller/extras/settings", "/api/controller/extras/clicks",
+                   "/api/calib/level/start"):
+            self.assertIn("'%s'" % ep, app)
+            self.assertIn("'%s'" % ep, js)
+        for page in ("static/index.html", "templates/index.html"):
+            html = open(os.path.join(BASE_DIR, page), encoding="utf-8").read()
+            for i in ("selOsdBattType", "selOsdBattCells", "extrasCard", "selClickA", "selClickB", "btnClicksSave",
+                      "chkCamButton", "chkZoomWheel", "chkZoomReverse", "selMenuButton", "btnStartLevelCalib"):
+                self.assertEqual(html.count('id="%s"' % i), 1, "%s %s" % (page, i))
+        for fn in ("deploy_to_drone.py", "bake_into_firmware.py", "flash_mgr.py", "install_to_solo.py"):
+            self.assertIn("controls_mgr.py", open(os.path.join(BASE_DIR, fn), encoding="utf-8").read(), fn)
+        import re
+        for fn in ("controls_mgr.py", "osd_menu.py", "calib_mgr.py"):      # no f-strings: Python 2.7 on the Solo
+            src = open(os.path.join(BASE_DIR, fn), encoding="utf-8").read()
+            self.assertIsNone(re.search(r"(^|[\s(=,\[])[fF][\"']", src), fn)
+
 
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromTestCase(TestSoloWebUtility)

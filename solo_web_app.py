@@ -86,6 +86,7 @@ import flash_mgr
 import calib_mgr
 import version_mgr
 import controller_mgr
+import controls_mgr
 import cockpit_mgr
 import arducopter_builder
 import pair_mgr
@@ -102,7 +103,7 @@ except Exception as _e:
 
 # Endpoints that use the Cube or its USB link and must wait while the gimbal update runs
 GIMBAL_BUSY_BLOCKS = (
-    '/api/flash/start', '/api/firmware/update', '/api/calib/imu/start', '/api/calib/compass/start',
+    '/api/flash/start', '/api/firmware/update', '/api/calib/level/start', '/api/calib/imu/start', '/api/calib/compass/start',
     '/api/calib/reboot', '/api/calib/start', '/api/params/fetch-live', '/api/params/save',
     '/api/params/apply-preset', '/api/params/import', '/api/params/reset-defaults',
 )
@@ -136,7 +137,7 @@ except Exception as _e:
 
 # Endpoints that use the Cube and must wait while all its parameters are being reset
 PARAM_RESET_BUSY_BLOCKS = (
-    '/api/flash/start', '/api/firmware/update', '/api/calib/imu/start', '/api/calib/compass/start',
+    '/api/flash/start', '/api/firmware/update', '/api/calib/level/start', '/api/calib/imu/start', '/api/calib/compass/start',
     '/api/calib/reboot', '/api/calib/start', '/api/params/fetch-live', '/api/params/save',
     '/api/params/apply-preset', '/api/params/import', '/api/gimbal/start', '/api/golden/start',
 )
@@ -760,6 +761,17 @@ class SoloApiHandler(BaseHTTPRequestHandler):
             self._send_json(controller_mgr.fetch_config())
             return
 
+        # A / B actions, camera button, zoom wheel and menu button (controls_mgr)
+        if path == '/api/controller/extras':
+            ctl = controls_mgr.current()
+            if ctl is None:
+                self._send_error("The controller extras are not running.", 503)
+                return
+            actions, warning = ctl.buttons_get()
+            self._send_json({"success": True, "settings": ctl.all(), "actions": actions, "warning": warning,
+                             "options": controls_mgr.CLICK_OPTIONS, "solong": ctl.solong})
+            return
+
         if path == '/api/hdmi_osd/status':
             self._send_json(controller_mgr.hdmi_osd_status())
             return
@@ -1114,6 +1126,17 @@ class SoloApiHandler(BaseHTTPRequestHandler):
                 self._send_error(msg, 400)
             return
 
+        if path == '/api/calib/level/start':
+            if cockpit_mgr.is_vehicle_armed():
+                self._send_error("The Solo is armed: disarm it first.", 409)
+                return
+            ok, msg = calib_mgr.calib_engine.start_level(endpoint=body.get('endpoint', None))
+            if ok:
+                self._send_json({"success": True, "message": msg})
+            else:
+                self._send_error(msg, 400)
+            return
+
         if path == '/api/calib/imu/continue':
             ok, msg = calib_mgr.calib_engine.continue_imu()
             if ok:
@@ -1323,6 +1346,26 @@ class SoloApiHandler(BaseHTTPRequestHandler):
             self._send_json(res)
             return
 
+        if path in ('/api/controller/extras/settings', '/api/controller/extras/clicks'):
+            ctl = controls_mgr.current()
+            if ctl is None:
+                self._send_error("The controller extras are not running.", 503)
+                return
+            if path.endswith('/settings'):
+                ok, msg = ctl.set(body)
+                got = None
+            else:
+                clicks = dict((k, v) for k, v in body.items() if k in controls_mgr.CLICK_KEYS)
+                if not clicks:
+                    self._send_error("No click action given.", 400)
+                    return
+                ok, got, msg = ctl.buttons_set(clicks)
+            if not ok:
+                self._send_error(msg, 400)
+                return
+            self._send_json({"success": True, "message": msg, "settings": ctl.all(), "actions": got})
+            return
+
         # HDMI telemetry overlay on the controller (Controller tab card)
         if path == '/api/hdmi_osd/settings':
             self._send_json(controller_mgr.hdmi_osd_set(body))
@@ -1419,8 +1462,10 @@ def run_server(port=PORT):
 
     # HDMI settings menu on the controller's HDMI output (Preset 1 long hold, osd_menu.py)
     try:
+        controls_mgr.start(cockpit_mgr, controller_mgr)      # camera button, zoom wheel, A / B actions
         import osd_menu
-        osd_menu.start(cockpit_mgr, controller_mgr, param_mgr)
+        menu = osd_menu.start(cockpit_mgr, controller_mgr, param_mgr)
+        menu.cube_busy = lambda: gimbal_update_running() or param_reset_running()
     except Exception as e:
         print("[!] Warning: Could not start the HDMI menu: %s" % e)
 

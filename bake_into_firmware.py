@@ -45,7 +45,7 @@ TOP_FILES = [
     "app.py", "solo_web_app.py", "webcore.py", "compat.py", "param_fetch.py",
     "auth.py", "change_password.py", "presets.py", "param_mgr.py", "wifi_mgr.py",
     "flash_mgr.py", "pair_mgr.py", "calib_mgr.py", "controller_mgr.py",
-    "cockpit_mgr.py", "osd_menu.py", "version_mgr.py", "arducopter_builder.py", "version.json",
+    "cockpit_mgr.py", "osd_menu.py", "controls_mgr.py", "version_mgr.py", "arducopter_builder.py", "version.json",
     "solo.param"
 ]
 TREE_DIRS = ["modules", "templates", "static", "bin"]
