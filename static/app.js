@@ -58,8 +58,6 @@ function setUploadProgressVisible(visible) {
     var footerVersionText   = el('footerVersionText');
     var modalCurrentVersion = el('modalCurrentVersion');
     var modalIterationCount = el('modalIterationCount');
-    var inputVersionNote    = el('inputVersionNote');
-    var btnIncrementVersion = el('btnIncrementVersion');
 
     var linkStatusBadge = el('linkStatusBadge');
     var linkStatusText  = el('linkStatusText');
@@ -193,12 +191,7 @@ function setUploadProgressVisible(visible) {
         }
 
         return fetch(url, config).then(function (resp) {
-            if (resp.status === 401) {
-                authToken = null;
-                localStorage.removeItem('solo_auth_token');
-                showLoginModal(true);
-                throw new Error('Authentication required');
-            }
+            if (resp.status === 401) { return loginRefused(); }
             if (endpoint === '/api/params/export') { return resp; }
             return resp.json().then(function (data) {
                 if (!resp.ok || data.error) {
@@ -207,6 +200,24 @@ function setUploadProgressVisible(visible) {
                 return data;
             });
         });
+    }
+
+    // 401: the login has ended, or the Solo still has the whole earlier utility, which doesn't know the
+    // Controller's logins. The Controller has the last word.
+    function loginRefused() {
+        return fetch('/api/auth/check', { headers: { 'X-Auth-Token': authToken || '' }, cache: 'no-store' })
+            .then(function (r) { return r.json(); }).catch(function () { return null; })
+            .then(function (d) {
+                if (d && d.authenticated) {
+                    throw new Error("The Solo's part of this website is an older version. Update it on the Controller's settings page (http://10.1.1.1/controller).");
+                }
+                if (d) {
+                    authToken = null;
+                    localStorage.removeItem('solo_auth_token');
+                    showLoginModal(true);
+                }
+                throw new Error(d ? 'Authentication required' : 'The Controller is not answering.');
+            });
     }
 
     // =========================================================================
@@ -346,16 +357,6 @@ function setUploadProgressVisible(visible) {
         versionModal.style.display = 'flex';
     });
     btnCloseVersionModal.addEventListener('click', function () { versionModal.style.display = 'none'; });
-
-    btnIncrementVersion.addEventListener('click', function () {
-        var note = inputVersionNote.value.trim() || 'Iteration update';
-        apiRequest('/api/version/increment', 'POST', { description: note })
-            .then(function (res) {
-                showToast('🏷️ Version updated to ' + res.version + ' (Iteration ' + res.iteration + ')');
-                inputVersionNote.value = '';
-                loadVersionInfo();
-            }).catch(function (err) { showToast('Error: ' + err.message, true); });
-    });
 
     // =========================================================================
     // Tab Navigation
@@ -884,7 +885,8 @@ function setUploadProgressVisible(visible) {
                     throw new Error('Offline');
                 })
                 .then(function (statusData) {
-                    // Valid HTTP 200 response received: immediately stop timer & transition
+                    // The Controller answers for itself; wait until it hears the Solo again
+                    if (!statusData || statusData.copter_online !== true) { throw new Error('Offline'); }
                     if (rebootPingInterval) {
                         clearInterval(rebootPingInterval);
                         rebootPingInterval = null;
@@ -2633,7 +2635,7 @@ function setUploadProgressVisible(visible) {
 
                 if (copterIsOnline) {
                     linkStatusBadge.className = 'conn-badge online';
-                    linkStatusText.textContent = 'Online (10.1.1.10)';
+                    linkStatusText.textContent = 'Solo online';
                 } else {
                     linkStatusBadge.className = 'conn-badge offline';
                     linkStatusText.textContent = 'Link Lost';
@@ -2829,188 +2831,6 @@ function setUploadProgressVisible(visible) {
         }
     }
 
-    // =========================================================================
-    // HDMI Telemetry Overlay (Controller tab): live settings for hdmi_osd on the controller
-    // =========================================================================
-    var osdState = null;
-    var osdBusy = false;
-
-    function osdSetBadge(text, cls) {
-        var b = el('osdStatusBadge');
-        if (b) { b.textContent = text; b.className = 'badge ' + cls; }
-    }
-
-    // Solo-NG look (overlay 0.8): [select id, settings key, default]
-    var OSD_SELECTS = [['selOsdSpeedUnit', 'speed_unit', 'auto'], ['selOsdDistUnit', 'dist_unit', 'auto'],
-                       ['selOsdTempUnit', 'temp_unit', 'auto'], ['selOsdPanels', 'panels', 'dark']];
-
-    function osdMarkGroup(attr, value) {
-        document.querySelectorAll('[' + attr + ']').forEach(function (b) {
-            var on = b.getAttribute(attr) === value;
-            b.classList.toggle('btn-primary', on);
-            b.classList.toggle('btn-secondary', !on);
-        });
-    }
-
-    function osdRender(d) {
-        osdState = d;
-        var s = d.settings || { enabled: true, opacity: 65, size: 'medium', units: 'metric', messages: true, msg_secs: 8,
-                                speed_unit: 'auto', dist_unit: 'auto', temp_unit: 'auto', panels: 'dark', cpu_temp: true };
-        var usable = !!(d.reachable && d.installed) && !osdBusy;
-        if (!d.reachable) {
-            osdSetBadge('⚪ Controller not reachable', 'badge-warning');
-        } else if (!d.installed) {
-            osdSetBadge('🟡 Not installed', 'badge-warning');
-        } else if (!d.running) {
-            osdSetBadge('🔴 Installed, not running', 'badge-danger');
-        } else if (!s.enabled) {
-            osdSetBadge('⏸️ Hidden', 'badge-accent');
-        } else {
-            osdSetBadge('🟢 On', 'badge-success');
-        }
-
-        var chk = el('chkOsdEnabled');
-        if (chk) { chk.checked = !!s.enabled; chk.disabled = !usable; }
-        var rng = el('rangeOsdOpacity');
-        if (rng) { rng.value = s.opacity; rng.disabled = !usable; }
-        var ov = el('osdOpacityValue');
-        if (ov) { ov.textContent = s.opacity + '%'; }
-        var cm = el('chkOsdMessages');
-        if (cm) { cm.checked = s.messages !== false; cm.disabled = !usable; }
-        var sm = el('selOsdMsgSecs');
-        if (sm) {
-            var secs = String(s.msg_secs || 8);
-            if (!sm.querySelector('option[value="' + secs + '"]')) {
-                var o = document.createElement('option'); o.value = secs; o.textContent = secs + ' s'; sm.appendChild(o);
-            }
-            sm.value = secs; sm.disabled = !usable || s.messages === false;
-        }
-        OSD_SELECTS.forEach(function (p) {
-            var se = el(p[0]);
-            if (se) { se.value = s[p[1]] || p[2]; se.disabled = !usable; }
-        });
-        var ct = el('chkOsdCpuTemp');
-        if (ct) { ct.checked = s.cpu_temp !== false; ct.disabled = !usable; }
-        osdMarkGroup('data-osd-size', s.size);
-        osdMarkGroup('data-osd-units', s.units);
-        document.querySelectorAll('[data-osd-size],[data-osd-units]').forEach(function (b) { b.disabled = !usable; });
-
-        var info = [];
-        if (!d.reachable) {
-            info.push('Turn on the controller and connect to SoloLink, then press Refresh');
-        } else if (!d.installed) {
-            info.push(d.bundle_present ? 'Press Install to put the overlay (version ' + (d.bundled_version || '?') + ') on the controller'
-                                       : 'The overlay package is missing from this copy of the utility');
-        } else {
-            info.push('Version ' + (d.version || '?') + ' on the controller');
-            if (d.hdmi === 'connected') { info.push('HDMI monitor connected'); }
-            else if (d.hdmi === 'unplugged') { info.push('no HDMI monitor connected'); }
-            if (d.hdmi === 'connected') { info.push(d.video ? 'video playing' : 'waiting for video'); }
-            if (d.update_available) { info.push('version ' + d.bundled_version + ' is ready to install (press Update)'); }
-        }
-        if (d.warning) { info.push(d.warning); }
-        var inf = el('osdInfo');
-        if (inf) { inf.textContent = info.join(' · ') + (info.length ? '.' : ''); }
-
-        var bi = el('btnOsdInstall');
-        if (bi) {
-            bi.style.display = (d.reachable && d.bundle_present && (!d.installed || d.update_available)) ? '' : 'none';
-            bi.textContent = d.installed ? '⬆️ Update Overlay' : '⬇️ Install on Controller';
-            bi.disabled = osdBusy;
-        }
-        var br = el('btnOsdRemove');
-        if (br) { br.style.display = (d.reachable && d.installed) ? '' : 'none'; br.disabled = osdBusy; }
-    }
-
-    function osdRefresh() {
-        if (!el('osdCard')) { return Promise.resolve(); }
-        return apiRequest('/api/hdmi_osd/status')
-            .then(osdRender)
-            .catch(function (err) {
-                osdSetBadge('⚠️ Error', 'badge-danger');
-                var inf = el('osdInfo');
-                if (inf) { inf.textContent = 'Could not read the overlay state: ' + err.message; }
-            });
-    }
-
-    function osdSave(change) {
-        if (!osdState || !osdState.installed) { return; }
-        var s = Object.assign({}, osdState.settings, change);
-        osdState.settings = s;
-        osdRender(osdState);
-        apiRequest('/api/hdmi_osd/settings', 'POST', s)
-            .then(function (res) {
-                if (res.settings) { osdState.settings = res.settings; osdRender(osdState); }
-            })
-            .catch(function (err) {
-                showToast('HDMI overlay: ' + err.message, true);
-                osdRefresh();
-            });
-    }
-
-    function osdAction(endpoint, question, busyText) {
-        if (!window.confirm(question)) { return; }
-        osdBusy = true;
-        osdSetBadge(busyText, 'badge-accent');
-        if (osdState) { osdRender(osdState); osdSetBadge(busyText, 'badge-accent'); }
-        apiRequest(endpoint, 'POST', {})
-            .then(function (res) { showToast(res.message || 'Done.'); })
-            .catch(function (err) { showToast('HDMI overlay: ' + err.message, true); })
-            .then(function () { osdBusy = false; return osdRefresh(); });
-    }
-
-    function initHdmiOsd() {
-        if (!el('osdCard')) { return; }
-        var chk = el('chkOsdEnabled');
-        if (chk) { chk.addEventListener('change', function () { osdSave({ enabled: chk.checked }); }); }
-        var rng = el('rangeOsdOpacity');
-        if (rng) {
-            rng.addEventListener('input', function () { el('osdOpacityValue').textContent = rng.value + '%'; });
-            rng.addEventListener('change', function () { osdSave({ opacity: parseInt(rng.value, 10) }); });
-        }
-        document.querySelectorAll('[data-osd-size]').forEach(function (b) {
-            b.addEventListener('click', function () { osdSave({ size: b.getAttribute('data-osd-size') }); });
-        });
-        document.querySelectorAll('[data-osd-units]').forEach(function (b) {
-            b.addEventListener('click', function () { osdSave({ units: b.getAttribute('data-osd-units') }); });
-        });
-        var cm = el('chkOsdMessages');
-        if (cm) { cm.addEventListener('change', function () { osdSave({ messages: cm.checked }); }); }
-        var sm = el('selOsdMsgSecs');
-        if (sm) { sm.addEventListener('change', function () { osdSave({ msg_secs: parseInt(sm.value, 10) }); }); }
-        OSD_SELECTS.forEach(function (p) {
-            var se = el(p[0]);
-            if (se) {
-                se.addEventListener('change', function () { var c = {}; c[p[1]] = se.value; osdSave(c); });
-            }
-        });
-        var ct = el('chkOsdCpuTemp');
-        if (ct) { ct.addEventListener('change', function () { osdSave({ cpu_temp: ct.checked }); }); }
-        var br = el('btnOsdRefresh');
-        if (br) { br.addEventListener('click', osdRefresh); }
-        var bi = el('btnOsdInstall');
-        if (bi) {
-            bi.addEventListener('click', function () {
-                osdAction('/api/hdmi_osd/install',
-                    'Install the HDMI telemetry overlay on the controller?\n\nIt is copied to /log/hdmi_osd and added to the controller start-up. ' +
-                    'Stock controller programs are not changed, and Remove takes it out again.',
-                    '⏳ Installing...');
-            });
-        }
-        var bx = el('btnOsdRemove');
-        if (bx) {
-            bx.addEventListener('click', function () {
-                osdAction('/api/hdmi_osd/uninstall',
-                    'Remove the HDMI overlay from the controller start-up?\n\nThis also removes the helper that starts the HDMI video, ' +
-                    'so after a controller restart the HDMI output may stay on the splash screen. To only hide the overlay, use the Show overlay switch instead.',
-                    '⏳ Removing...');
-            });
-        }
-        var tab = el('navTabController');
-        if (tab) { tab.addEventListener('click', osdRefresh); }
-        osdRefresh();
-    }
-
     function initControllerSetup() {
         var btnFetch = el('btnCtrlFetch');
         var btnPresets = el('btnCtrlPresets');
@@ -3152,7 +2972,7 @@ function setUploadProgressVisible(visible) {
                 var badge = el('ctrlStatusBadge');
                 if (badge) {
                     if (data.is_live) {
-                        badge.textContent = '🟢 Live on Solo 10.1.1.10';
+                        badge.textContent = '🟢 Live on the Solo';
                         badge.className = 'badge badge-success';
                     } else {
                         badge.textContent = '🟡 Local Template';
@@ -3626,7 +3446,6 @@ function setUploadProgressVisible(visible) {
         loadParams();
         refreshWifiStatus();
         initControllerSetup();
-        initHdmiOsd();
         loadFirmwareChoices();
         refreshGimbalStatus();
         refreshGoldenStatus();
@@ -3641,38 +3460,6 @@ function setUploadProgressVisible(visible) {
                     startCalibPolling();
                 }
             }).catch(function () {});
-
-        // Uninstall Web Utility button handler
-        var btnUninstall = el('btnUninstallApp');
-        if (btnUninstall) {
-            btnUninstall.addEventListener('click', function () {
-                var confirmed = window.confirm(
-                    "Are you sure you want to uninstall Solo Web Utility from the Solo?\n\n" +
-                    "This will:\n" +
-                    "• Remove its start-up entry (/etc/inittab)\n" +
-                    "• Delete /usr/bin/SoloWebUtility2 and /log/SoloWebUtility2\n" +
-                    "• Stop the web server\n\n" +
-                    "Firmware packages in /log/firmware and the logs are kept. A later Full Install, or a factory reset " +
-                    "after the factory reset partition was updated, installs the utility again.\n\n" +
-                    "Click OK to uninstall."
-                );
-                if (!confirmed) return;
-
-                btnUninstall.disabled = true;
-                btnUninstall.textContent = "Uninstalling...";
-
-                apiRequest('/api/uninstall', 'POST', {})
-                    .then(function (res) {
-                        showToast("SoloWebUtility2 uninstalled successfully. Server is shutting down.");
-                        document.body.innerHTML = '<div style="display:flex;justify-content:center;align-items:center;height:100vh;background:#0b101b;color:#fca5a5;font-family:sans-serif;text-align:center;"><div><h1>🗑️ SoloWebUtility2 Uninstalled</h1><p style="color:#cbd5e1;margin-top:10px;">Its start-up entry and program files have been removed from the Solo.</p><p style="color:#94a3b8;margin-top:5px;">The server process has shut down. You may now close this tab.</p></div></div>';
-                    })
-                    .catch(function (err) {
-                        showToast("Uninstall error: " + err.message, 'error');
-                        btnUninstall.disabled = false;
-                        btnUninstall.textContent = "🗑️ Uninstall Web Utility";
-                    });
-            });
-        }
 
         // Resume reboot countdown timer if active
         try {

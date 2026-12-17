@@ -284,7 +284,7 @@
                         : "The Cube's flight logs saved on the Solo (/log/dataflash). Download a log, or View it here: summary, flight modes, messages, parameters and charts. Works on SoloLink Wi-Fi without internet.";
                     setStatus(state.armed ? 'The Solo is armed: flight logs open after landing (disarmed).' : '', state.armed ? 'warn' : '');
                     renderList();
-                    if (mode === 'solo') { refreshController(); cubeBox.hidden = false; cubePoll(true); } else cubeBox.hidden = true;
+                    if (mode === 'solo') { ctl.hidden = true; cubeBox.hidden = false; cubePoll(true); } else cubeBox.hidden = true;
                 }))['catch'](function (e) { setStatus('Could not list the flight logs: ' + e.message, 'error'); });
             }
 

@@ -1080,7 +1080,7 @@
                 if (pilotFixRejected) problem = pilotFixRejected;
                 else if (!viewerGpsStatus && inAndroidWebView) {
                     problem = 'this SoloLink Viewer app does not send the phone\'s GPS. Install version 1.4 or ' +
-                        'newer: open http://10.1.1.10/sololink_viewer.apk in the phone\'s browser';
+                        'newer: open http://10.1.1.1/sololink_viewer.apk in the phone\'s browser';
                 }
             } else if (pilotFixRejected) {
                 problem += ' (' + pilotFixRejected + ')';
