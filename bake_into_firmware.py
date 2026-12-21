@@ -3,7 +3,7 @@
 """
 bake_into_firmware.py -- keep the golden copter image firmware/3dr-solo.tar.gz up to date.
 
-firmware/3dr-solo.tar.gz IS the golden image: Open Solo 4.0.0 with SoloWebUtility2
+firmware/3dr-solo.tar.gz IS the golden image: Open Solo 4.1.0 with SoloWebUtility2
 baked into its squashfs rootfs (/usr/bin/SoloWebUtility2 + one SWU respawn line in
 /etc/inittab). Running this script after code changes replaces
 /usr/bin/SoloWebUtility2 inside that image IN PLACE and rewrites the .md5.
@@ -13,7 +13,7 @@ WSL's own Linux filesystem (never on a Windows drive: NTFS loses execute/setuid
 bits, device nodes and case-distinct names, and the copter then cannot boot).
 
 Before the golden image is replaced, the new image is verified entry-by-entry
-against tools/stock_reference (a record of the pristine Open Solo 4.0.0 image):
+against tools/stock_reference (a record of the pristine Open Solo 4.1.0 image):
 everything except the app folder and the inittab line must be exactly stock.
 If verification fails, firmware/3dr-solo.tar.gz is left untouched.
 

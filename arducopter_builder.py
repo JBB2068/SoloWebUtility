@@ -859,6 +859,76 @@ def apply_param_defaults_to_apj(apj_path, param_file=None, cube_type="solo", log
         return False, str(e)
 
 
+def embedded_param_values(defaults):
+    """{NAME: "value"} of the parameter defaults in an apj_tool.embedded_defaults (after find())."""
+    text = defaults.contents()
+    if not isinstance(text, str):
+        text = text.decode("ascii", "replace")
+    values = {}
+    for line in text.splitlines():
+        parts = re.split(r"[,=\s]+", line.strip())
+        if len(parts) == 2 and not parts[0].startswith("#"):
+            values[parts[0].upper()] = parts[1]
+    return values
+
+
+def prepare_apj_for_open_solo(apj_path, open_solo_version, work_dir, log_fn=None):
+    """
+    The .apj to flash on a Solo that will run open_solo_version (a tuple, or None = unknown).
+
+    The .param files, and so every build this utility stages or ships, have the MAVLink 2 defaults
+    for Open Solo 4.1.0. For 4.1.0 or newer apj_path is returned as it is. For anything older or
+    unknown, which only understands MAVLink 1, a copy in work_dir gets SERIAL1_PROTOCOL 1 (the Solo)
+    and SERIAL4_PROTOCOL 1 (the gimbal) and its path is returned; apj_path is never changed.
+    A custom build whose SERIAL4 is not MAVLink (8 = SIYI gimbal) keeps that setting.
+    Raises RuntimeError if the copy cannot be made, so that nothing unsafe is flashed.
+    """
+    import version_mgr
+
+    def _log(msg, level="INFO"):
+        if log_fn:
+            log_fn(msg, level)
+        else:
+            print("[%s] %s" % (level, msg))
+
+    name = os.path.basename(apj_path)
+    ver_text = version_mgr.format_open_solo_version(open_solo_version)
+    if version_mgr.mavlink_protocol_for(open_solo_version) == 2:
+        _log("[*] Open Solo %s: %s keeps its own parameter defaults (MAVLink 2)." % (ver_text, name), "INFO")
+        return apj_path
+
+    if BIN_DIR not in sys.path:
+        sys.path.insert(0, BIN_DIR)
+    copy = os.path.join(work_dir, name)
+    try:
+        import apj_tool
+        shutil.copyfile(apj_path, copy)
+        defaults = apj_tool.embedded_defaults(copy)
+        if not defaults.find():
+            _log("[!] %s has no parameter defaults area, so its MAVLink version cannot be set for Open Solo %s. "
+                 "If the Solo does not see the Cube afterwards, set SERIAL1_PROTOCOL and SERIAL4_PROTOCOL to 1 "
+                 "over USB." % (name, ver_text), "WARNING")
+            return apj_path
+        before = embedded_param_values(defaults)
+        wanted = {"SERIAL1_PROTOCOL": "1"}
+        if before.get("SERIAL4_PROTOCOL", "2") in ("1", "2"):
+            wanted["SERIAL4_PROTOCOL"] = "1"
+        for param in sorted(wanted):
+            if before.get(param) != wanted[param]:
+                defaults.set_one("%s=%s" % (param, wanted[param]))
+        defaults.save()
+        check = apj_tool.embedded_defaults(copy)
+        after = embedded_param_values(check) if check.find() else {}
+        if after != dict(before, **wanted):
+            raise ValueError("the changed defaults do not read back correctly")
+    except (Exception, SystemExit) as e:        # apj_tool exits when the defaults do not fit
+        raise RuntimeError("Could not set the MAVLink 1 defaults for Open Solo %s in %s (%s). "
+                           "The Cube was not flashed." % (ver_text, name, e))
+    _log("[*] Open Solo %s only understands MAVLink 1: the Cube firmware gets the defaults %s." % (
+        ver_text, ", ".join("%s %s" % (p, wanted[p]) for p in sorted(wanted))), "INFO")
+    return copy
+
+
 PREVIOUS_DIRNAME = "previous"     # <firmware dir>/previous: older builds kept for reverting (see flash_mgr)
 MAX_PREVIOUS_VERSIONS = 3         # previous versions kept per board; nothing older than 4.7.3 (ArduPilot
                                   # warned about the vibration failsafe in 4.7.0-4.7.2)

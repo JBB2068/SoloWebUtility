@@ -20,6 +20,7 @@ import shutil
 import zipfile
 import signal
 import hashlib
+import tempfile
 import subprocess
 import threading
 
@@ -350,6 +351,101 @@ def stock_build_version(fn, cube_type):
             if m:
                 return _version3(tuple(int(x) for x in m.group(1).split(".")))
     return None
+
+
+# Files under these names that the utility has shipped before (MD5 with LF line endings). Only these
+# are replaced in /log/firmware when the utility brings a newer one; a build the user made is kept.
+SHIPPED_APJ_MD5 = {
+    "arducopter_CubeSolo_4.7.3.apj": (
+        "56934b05a0b99fbed75e3769e460d926", "107bc49951ecf26703b17c3736d2a232",
+        "2fb3325c49dc7e5b4b6c542c2c32f723", "8331c212e00e14cba732b52b5cf61920"),
+    "arducopter_CubeGreen_4.7.3.apj": (
+        "79b1c6534b0da4bc3549faaebbd9680d", "43d7f94da6d7203c9c52497481792703"),
+}
+SHIPPED_PARAM_FILES = ("Solo.param", "SoloGreen.param")
+BUNDLED_PARAMS_RECORD = ".bundled_params.json"      # in /log/firmware: MD5 of the shipped files put there
+
+
+def _lf_md5(path):
+    """MD5 of a text file (.param, .apj) with LF line endings, or None if it cannot be read."""
+    try:
+        with open(path, "rb") as f:
+            return hashlib.md5(f.read().replace(b"\r\n", b"\n")).hexdigest()
+    except (IOError, OSError):
+        return None
+
+
+def _replace_file(src, dst):
+    """Copy src over dst so that dst is never half-written."""
+    tmp = dst + ".new"
+    shutil.copyfile(src, tmp)
+    if os.name == "nt" and os.path.exists(dst):
+        os.remove(dst)
+    os.rename(tmp, dst)
+
+
+def refresh_firmware_store(bundled_dir=None, store_dir=None, log=None):
+    """Bring the files in /log/firmware up to date with the ones shipped in this version.
+
+    /log/firmware survives a Full Install and is searched first, so without this an old Solo.param
+    or SoloGreen.param there would keep being built into new Cube firmware after an update.
+      - Solo.param / SoloGreen.param: replaced once for every new shipped file (the old one is kept
+        as <name>.old), so a file the user edits afterwards stays until the next new one;
+      - the 4.7.3 .apj files, also in protected/: replaced only if they are older shipped copies.
+    Returns the names replaced or added."""
+    bundled_dir = bundled_dir or os.path.join(BASE_DIR, "firmware")
+    store_dir = store_dir or PERSISTENT_FW_DIR
+    log = log or (lambda m: None)
+    changed = []
+    if not os.path.isdir(bundled_dir) or not os.path.isdir(store_dir) or \
+            os.path.realpath(bundled_dir) == os.path.realpath(store_dir):
+        return changed          # not on the Solo, or the app's firmware folder is /log/firmware itself
+
+    record_path = os.path.join(store_dir, BUNDLED_PARAMS_RECORD)
+    record = {}
+    try:
+        with open(record_path) as f:
+            loaded = json.load(f)
+        if isinstance(loaded, dict):
+            record = loaded
+    except Exception:
+        pass
+    new_record = dict(record)
+    for name in SHIPPED_PARAM_FILES:
+        src, dst = os.path.join(bundled_dir, name), os.path.join(store_dir, name)
+        want = _lf_md5(src)
+        if want is None:
+            continue
+        have = _lf_md5(dst)
+        if have != want and (have is None or record.get(name) != want):
+            try:
+                if have is not None:
+                    _replace_file(dst, dst + ".old")
+                _replace_file(src, dst)
+            except (IOError, OSError) as e:
+                log("could not replace %s: %s" % (dst, e))
+                continue
+            changed.append(name)
+        new_record[name] = want
+    if new_record != record:
+        try:
+            with open(record_path, "w") as f:
+                json.dump(new_record, f, indent=2, sort_keys=True)
+        except (IOError, OSError) as e:
+            log("could not write %s: %s" % (record_path, e))
+
+    for name, old_md5s in SHIPPED_APJ_MD5.items():
+        for rel in (name, os.path.join(PROTECTED_DIRNAME, name.replace(".apj", "_SIYI-resolution.apj"))):
+            src, dst = os.path.join(bundled_dir, rel), os.path.join(store_dir, rel)
+            if os.path.isfile(src) and _lf_md5(dst) in old_md5s and _lf_md5(src) not in old_md5s:
+                try:
+                    _replace_file(src, dst)
+                    changed.append(rel.replace(os.sep, "/"))
+                except (IOError, OSError) as e:
+                    log("could not replace %s: %s" % (dst, e))
+    if changed:
+        log("updated in %s: %s" % (store_dir, ", ".join(changed)))
+    return changed
 
 
 def _file_md5(path):
@@ -1385,6 +1481,24 @@ class FlashManager(object):
         self.log("[✓] Pre-flight OK: packages verified, overlay %s on %s, /log on %s (%s free)." % (
             COPTER_RW_MOUNT, COPTER_RW_DEVICE, LOG_DEVICE, _fmt_size(free)), "SUCCESS")
 
+    def _open_solo_after_install(self, install_mode):
+        """Open Solo version that will run once this job is done: the one in the copter package for a
+        Full Install, the running one (/VERSION) for Cube Only. None if it cannot be read."""
+        import version_mgr
+        if install_mode == "full":
+            self.log("[*] Reading the Open Solo version in %s..." % SOLO_TAR_NAME, "INFO")
+            ver = version_mgr.read_image_open_solo_version(self._solo_src)
+            where = "in %s" % SOLO_TAR_NAME
+        else:
+            ver = version_mgr.read_open_solo_version()
+            where = "on this Solo"
+        if ver is None:
+            self.log("[!] The Open Solo version %s could not be read: treating it as older than 4.1.0 "
+                     "(MAVLink 1)." % where, "WARNING")
+        else:
+            self.log("[*] Open Solo version %s: %s" % (where, version_mgr.format_open_solo_version(ver)), "INFO")
+        return ver
+
     def _stage_copter_update(self):
         """COPY (never move) the copter package from /log/firmware into a clean /log/updates.
         Does not arm the update -- see _arm_copter_update_and_reboot()."""
@@ -1733,6 +1847,8 @@ class FlashManager(object):
     def _pipeline(self, cube_type, install_mode):
         self._cube_deferred = False
         self._cube_log_on = False
+        work_dir = None
+        cube_flashed_ahead = False      # Cube already on MAVLink 2 defaults, Solo not yet on 4.1.0
         try:
             self.saved_ssid = None
             self.modified_profiles = []
@@ -1823,6 +1939,15 @@ class FlashManager(object):
             if install_mode == "full":
                 self.log("    Copter package MD5 (verified in pre-flight): %s" % self._solo_md5, "INFO")
 
+            # Open Solo before 4.1.0 only understands MAVLink 1: flash a copy with those defaults
+            import arducopter_builder
+            import version_mgr
+            open_solo_after = self._open_solo_after_install(install_mode)
+            work_dir = tempfile.mkdtemp(prefix="swu_cube_")
+            apj_chosen = apj_src
+            apj_src = arducopter_builder.prepare_apj_for_open_solo(apj_src, open_solo_after, work_dir, log_fn=self.log)
+            mavlink2_after = version_mgr.mavlink_protocol_for(open_solo_after) == 2
+
             if install_mode == "full" and not solo_has_open_solo():
                 self._defer_cube_flash(apj_src, cube_type)
                 self._set(progress=70)
@@ -1910,6 +2035,8 @@ class FlashManager(object):
 
                 self._set(progress=70)
                 self.log("[✓] Cube Autopilot flash complete. Cube reboots automatically.", "SUCCESS")
+                cube_flashed_ahead = (install_mode == "full" and mavlink2_after
+                                      and version_mgr.solo_mavlink_protocol() != 2)
 
             # Cube-only mode ends here
             if install_mode == "cube_only":
@@ -1917,6 +2044,7 @@ class FlashManager(object):
                 self.status = "success"
                 self.log("\n" + "=" * 60, "HEADER")
                 self.log("🎉 CUBE AUTOPILOT UPDATE COMPLETE!", "SUCCESS")
+                self.log("The firmware's parameter values are defaults: values already saved on the Cube did not change.", "INFO")
                 self.log("Run IMU and Compass calibration via your Solo App.", "INFO")
                 self.log("=" * 60, "HEADER")
                 self.is_flashing = False
@@ -1970,6 +2098,13 @@ class FlashManager(object):
             else:
                 self.log("🎉 FULL OPEN SOLO INSTALLATION STAGED: Cube flashed, Copter + Controller rebooting to install.", "SUCCESS")
             self.log("Firmware packages stay in %s for the next Full Install." % PERSISTENT_FW_DIR, "INFO")
+            if mavlink2_after:
+                self.log("On its first start, Open Solo %s loads the ArduCopter from its own image onto the Cube and "
+                         "resets the Cube's parameters to the defaults. Calibrate (IMU and compass) after that."
+                         % version_mgr.format_open_solo_version(open_solo_after), "WARNING")
+                if apj_override and not self._cube_deferred:
+                    self.log("That also replaces the firmware you chose (%s): run Cube Only with it after the "
+                             "update." % os.path.basename(apj_chosen), "WARNING")
             self.log("Wait ~6 minutes for reboot to finish.", "INFO")
             self.log("Then hold the Pair button on the bottom of the Solo for 5 seconds. The SoloLink Wi-Fi network must also be connected to continue.", "INFO")
             if self._cube_deferred:
@@ -1986,9 +2121,14 @@ class FlashManager(object):
             if self._cube_deferred:
                 clear_pending_cube_flash()
                 self._cube_deferred = False
+            if cube_flashed_ahead:
+                self.log("[!] The Cube already has the MAVLink 2 defaults for the new Open Solo, but the Solo still runs "
+                         "the old one. Run Full Install again, or run Cube Only to go back to MAVLink 1.", "WARNING")
         finally:
             self.is_flashing = False
             self._cube_log_on = False
+            if work_dir:
+                shutil.rmtree(work_dir, ignore_errors=True)
 
 
 # Singleton

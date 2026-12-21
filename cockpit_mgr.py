@@ -157,6 +157,11 @@ CHECKED_CRC_EXTRA = {0: HEARTBEAT_CRC_EXTRA, AUTOPILOT_VERSION_MSGID: AUTOPILOT_
                      GOPRO_GET_RESPONSE_MSGID: GOPRO_GET_RESPONSE_CRC_EXTRA,
                      GOPRO_SET_RESPONSE_MSGID: GOPRO_SET_RESPONSE_CRC_EXTRA,
                      35: 244, 65: 118}    # RC_CHANNELS_RAW / RC_CHANNELS: the HDMI menu's stick
+# MAVLink 2 leaves out the zero bytes at the end of a payload, so a valid message can be shorter than
+# its fields (no satellites, a heading under 2.56 degrees, no RSSI). msgid: (full MAVLink 1 length,
+# CRC extra): these are filled up again before decoding, once their CRC proves they are real.
+MAVLINK2_PAD = {0: (9, HEARTBEAT_CRC_EXTRA), 1: (31, 124), 24: (30, 24), 30: (28, 39), 33: (28, 104),
+                35: (22, 244), 65: (42, 118), 74: (20, 20), 147: (36, 154)}
 
 # OSD messages bar: only real vehicle STATUSTEXT messages (never the utility's own notes)
 OSD_HISTORY_MAX = 20      # kept on the server
@@ -816,6 +821,9 @@ class LiveMAVLinkClient(threading.Thread):
                     idx += 1
                     continue
                 payload = data[idx+10:idx+10+plen]
+                full_len, crc_extra = MAVLINK2_PAD.get(msgid, (0, 0))
+                if plen < full_len and _frame_crc_ok(data, idx + 1, idx + 10 + plen, crc_extra):
+                    payload = payload + b'\x00' * (full_len - plen)
                 self.decode_payload(msgid, payload, sysid, compid)
                 idx += total_len
             else:

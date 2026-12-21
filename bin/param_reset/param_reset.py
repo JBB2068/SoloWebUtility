@@ -8,8 +8,9 @@ Same routine as param-reset/solo_param_reset.py, run as a job thread inside the 
   2. download every parameter and save a backup (.param, "NAME VALUE" lines),
   3. MAV_CMD_PREFLIGHT_STORAGE param1=2 (reset all parameters; what Mission Planner and
      QGC send) and reboot the Cube,
-  4. put back the Solo-essential link settings (SERIAL1 MAVLink1 at 921600, MAV_SYSID 1)
-     where they differ, rebooting again only if one had to be written,
+  4. put back the Solo-essential link settings (SERIAL1 MAVLink at 921600, MAV_SYSID 1;
+     MAVLink 2 on Open Solo 4.1.0 or newer, MAVLink 1 on older ones) where they differ,
+     rebooting again only if one had to be written,
   5. read them back and report.
 
 After the reset ALL tuning, accel/level/compass calibration, failsafes and the
@@ -18,8 +19,8 @@ defaults (hwdef defaults.parm plus the parameters embedded in the .apj) already 
 Solo frame, motor, battery and SERIAL1 settings. Recalibrate accel, level and compass
 before flying.
 
-Not Open Solo's /firmware/resetParams flag: that sets SYSID_SW_MREV, which ArduCopter 4.x
-no longer has, so it does nothing.
+Not Open Solo's /firmware/resetParams flag: before 4.1.0 that sets SYSID_SW_MREV, which
+ArduCopter 4.x no longer has, so it does nothing.
 """
 
 import os
@@ -33,6 +34,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 import calib_mgr          # noqa: E402  (connection, reboot, single param read/write)
+import version_mgr        # noqa: E402  (which MAVLink version this Open Solo needs)
 try:
     import param_mgr      # noqa: E402  (full parameter download for the backup)
 except Exception:         # pragma: no cover
@@ -44,9 +46,10 @@ MAV_RESULT_ACCEPTED = 0
 MAV_MODE_FLAG_SAFETY_ARMED = 128
 
 # What the Solo's companion computer and controller need to see the Cube:
-# MAVLink1 on SERIAL1 at 921600 from system 1.
+# MAVLink on SERIAL1 at 921600 from system 1.
 SOLO_ESSENTIALS = [
-    ("SERIAL1_PROTOCOL", 1),   # MAVLink1 (the Solo's stm32 bridge only passes 0xFE frames)
+    # 2 (MAVLink 2) from Open Solo 4.1.0; 1 before (the older stm32 bridge only passes 0xFE frames)
+    ("SERIAL1_PROTOCOL", version_mgr.solo_mavlink_protocol()),
     ("SERIAL1_BAUD", 921),     # /etc/sololink.conf telemBaud=921600
     ("MAV_SYSID", 1),          # 4.7+ name of SYSID_THISMAV
 ]

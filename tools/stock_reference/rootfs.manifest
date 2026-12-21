@@ -2,7 +2,7 @@
 /VERSION	-rw-r--r--	0/0	92
 /bin	drwxr-xr-x	0/0	
 /bin/ash	lrwxrwxrwx	0/0	/bin/busybox.nosuid
-/bin/bash	-rwxr-xr-x	0/0	797616
+/bin/bash	-rwxr-xr-x	0/0	794408
 /bin/busybox	lrwxrwxrwx	0/0	busybox.nosuid
 /bin/busybox.nosuid	-rwxr-xr-x	0/0	556800
 /bin/busybox.suid	-rwsr-xr-x	0/0	52104
@@ -75,10 +75,10 @@
 /bin/vi	lrwxrwxrwx	0/0	/usr/bin/vim
 /bin/zcat	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /boot	drwxr-xr-x	0/0	
-/boot/uImage	lrwxrwxrwx	0/0	uImage-3.10.17-rt12-1.0.0_ga+g4176d57
-/boot/uImage-3.10.17-rt12-1.0.0_ga+g4176d57	-rw-r--r--	0/0	3929424
+/boot/uImage	lrwxrwxrwx	0/0	uImage-3.10.17-rt12-1.0.0_ga+g4176d577800
+/boot/uImage-3.10.17-rt12-1.0.0_ga+g4176d577800	-rw-r--r--	0/0	3929504
 /dev	drwxr-xr-x	0/0	
-/dev/apm_bios	crw-rw----	0/46	10,1342020-01-26
+/dev/apm_bios	crw-rw----	0/46	10,1342026-12-21
 /dev/console	crw-rw--w-	0/5	5,1
 /dev/fb0	crw-------	0/0	29,0
 /dev/hda	brw-rw----	0/6	3,0
@@ -233,7 +233,7 @@
 /etc/issue	-rw-r--r--	0/0	64
 /etc/issue.net	-rw-r--r--	0/0	61
 /etc/ld.so.cache	-rw-r--r--	0/0	8824
-/etc/ld.so.conf	-rw-r--r--	0/0	0
+/etc/ld.so.conf	-rw-r--r--	1000/1000	0
 /etc/libnl	drwxr-xr-x	0/0	
 /etc/libnl/classid	-rw-r--r--	0/0	1130
 /etc/libnl/pktloc	-rw-r--r--	0/0	1532
@@ -384,7 +384,7 @@
 /etc/skel	drwxr-xr-x	0/0	
 /etc/skel/.bashrc	-rwxr-xr-x	0/0	410
 /etc/skel/.profile	-rwxr-xr-x	0/0	152
-/etc/sololink.orig	-rw-r--r--	0/0	3414
+/etc/sololink.orig	-rw-r--r--	0/0	3633
 /etc/ssh	drwxr-xr-x	0/0	
 /etc/ssh/moduli	-rw-r--r--	0/0	242153
 /etc/ssh/ssh_config	-rw-r--r--	0/0	1494
@@ -440,8 +440,9 @@
 /etc/xtables	drwxr-xr-x	0/0	
 /etc/xtables/connlabel.conf	-rw-r--r--	0/0	179
 /firmware	drwxr-xr-x	0/0	
-/firmware/arducopter.apj	-rw-r--r--	0/0	1130522
-/firmware/gimbal_firmware_1.3.6.ax	-rw-r--r--	0/0	48171
+/firmware/arducopter.apj	-rw-r--r--	0/0	1363153
+/firmware/arducopter_CubeGreen.apj	-rw-r--r--	0/0	1411187
+/firmware/gimbal_firmware_1.4.0.ax	-rw-r--r--	0/0	49214
 /firmware/resetParams	-rw-r--r--	0/0	0
 /home	drwxr-sr-x	0/0	
 /home/root	drwxr-xr-x	0/0	
@@ -503,52 +504,52 @@
 /lib/firmware/ath6k/AR6004/hw1.3/fw-3.bin	-rw-r--r--	0/0	50662
 /lib/firmware/vpu	drwxr-xr-x	0/0	
 /lib/firmware/vpu/vpu_fw_imx6d.bin	-rw-r--r--	0/0	253968
-/lib/ld-2.18.so	-rwxr-xr-x	0/0	130304
-/lib/ld-linux-armhf.so.3	lrwxrwxrwx	0/0	ld-2.18.so
-/lib/libBrokenLocale-2.18.so	-rwxr-xr-x	0/0	5588
-/lib/libBrokenLocale.so.1	lrwxrwxrwx	0/0	libBrokenLocale-2.18.so
+/lib/ld-2.18.so	-rwxr-xr-x	1000/1000	130304
+/lib/ld-linux-armhf.so.3	lrwxrwxrwx	1000/1000	ld-2.18.so
+/lib/libBrokenLocale-2.18.so	-rwxr-xr-x	1000/1000	5588
+/lib/libBrokenLocale.so.1	lrwxrwxrwx	1000/1000	libBrokenLocale-2.18.so
 /lib/libacl.so.1	lrwxrwxrwx	0/0	libacl.so.1.1.0
 /lib/libacl.so.1.1.0	-rw-r--r--	0/0	24872
-/lib/libanl-2.18.so	-rwxr-xr-x	0/0	9916
-/lib/libanl.so.1	lrwxrwxrwx	0/0	libanl-2.18.so
+/lib/libanl-2.18.so	-rwxr-xr-x	1000/1000	9916
+/lib/libanl.so.1	lrwxrwxrwx	1000/1000	libanl-2.18.so
 /lib/libattr.so.1	lrwxrwxrwx	0/0	libattr.so.1.1.0
 /lib/libattr.so.1.1.0	-rw-r--r--	0/0	14108
 /lib/libblkid.so.1	lrwxrwxrwx	0/0	libblkid.so.1.1.0
 /lib/libblkid.so.1.1.0	-rwxr-xr-x	0/0	184572
-/lib/libc-2.18.so	-rwxr-xr-x	0/0	1230052
-/lib/libc.so.6	lrwxrwxrwx	0/0	libc-2.18.so
+/lib/libc-2.18.so	-rwxr-xr-x	1000/1000	1230052
+/lib/libc.so.6	lrwxrwxrwx	1000/1000	libc-2.18.so
 /lib/libcom_err.so.2	lrwxrwxrwx	0/0	libcom_err.so.2.1
 /lib/libcom_err.so.2.1	-rwxr-xr-x	0/0	8832
-/lib/libcrypt-2.18.so	-rwxr-xr-x	0/0	30244
-/lib/libcrypt.so.1	lrwxrwxrwx	0/0	libcrypt-2.18.so
+/lib/libcrypt-2.18.so	-rwxr-xr-x	1000/1000	30244
+/lib/libcrypt.so.1	lrwxrwxrwx	1000/1000	libcrypt-2.18.so
 /lib/libcrypto.so.1.0.0	-rwxr-xr-x	0/0	1383708
-/lib/libdl-2.18.so	-rwxr-xr-x	0/0	9764
-/lib/libdl.so.2	lrwxrwxrwx	0/0	libdl-2.18.so
+/lib/libdl-2.18.so	-rwxr-xr-x	1000/1000	9764
+/lib/libdl.so.2	lrwxrwxrwx	1000/1000	libdl-2.18.so
 /lib/libe2p.so.2	lrwxrwxrwx	0/0	libe2p.so.2.3
 /lib/libe2p.so.2.3	-rwxr-xr-x	0/0	23256
 /lib/libext2fs.so.2	lrwxrwxrwx	0/0	libext2fs.so.2.4
 /lib/libext2fs.so.2.4	-rwxr-xr-x	0/0	225776
 /lib/libgcc_s.so.1	-rw-r--r--	0/0	119308
-/lib/libm-2.18.so	-rwxr-xr-x	0/0	431652
-/lib/libm.so.6	lrwxrwxrwx	0/0	libm-2.18.so
+/lib/libm-2.18.so	-rwxr-xr-x	1000/1000	431652
+/lib/libm.so.6	lrwxrwxrwx	1000/1000	libm-2.18.so
 /lib/libmount.so.1	lrwxrwxrwx	0/0	libmount.so.1.1.0
 /lib/libmount.so.1.1.0	-rwxr-xr-x	0/0	201488
 /lib/libncursesw.so.5	lrwxrwxrwx	0/0	libncursesw.so.5.9
 /lib/libncursesw.so.5.9	-rwxr-xr-x	0/0	176256
-/lib/libnsl-2.18.so	-rwxr-xr-x	0/0	71572
-/lib/libnsl.so.1	lrwxrwxrwx	0/0	libnsl-2.18.so
-/lib/libnss_compat-2.18.so	-rwxr-xr-x	0/0	30536
-/lib/libnss_compat.so.2	lrwxrwxrwx	0/0	libnss_compat-2.18.so
-/lib/libnss_dns-2.18.so	-rwxr-xr-x	0/0	17992
-/lib/libnss_dns.so.2	lrwxrwxrwx	0/0	libnss_dns-2.18.so
-/lib/libnss_files-2.18.so	-rwxr-xr-x	0/0	46760
-/lib/libnss_files.so.2	lrwxrwxrwx	0/0	libnss_files-2.18.so
-/lib/libpthread-2.18.so	-rwxr-xr-x	0/0	88096
-/lib/libpthread.so.0	lrwxrwxrwx	0/0	libpthread-2.18.so
-/lib/libresolv-2.18.so	-rwxr-xr-x	0/0	71488
-/lib/libresolv.so.2	lrwxrwxrwx	0/0	libresolv-2.18.so
-/lib/librt-2.18.so	-rwxr-xr-x	0/0	26620
-/lib/librt.so.1	lrwxrwxrwx	0/0	librt-2.18.so
+/lib/libnsl-2.18.so	-rwxr-xr-x	1000/1000	71572
+/lib/libnsl.so.1	lrwxrwxrwx	1000/1000	libnsl-2.18.so
+/lib/libnss_compat-2.18.so	-rwxr-xr-x	1000/1000	30536
+/lib/libnss_compat.so.2	lrwxrwxrwx	1000/1000	libnss_compat-2.18.so
+/lib/libnss_dns-2.18.so	-rwxr-xr-x	1000/1000	17992
+/lib/libnss_dns.so.2	lrwxrwxrwx	1000/1000	libnss_dns-2.18.so
+/lib/libnss_files-2.18.so	-rwxr-xr-x	1000/1000	46760
+/lib/libnss_files.so.2	lrwxrwxrwx	1000/1000	libnss_files-2.18.so
+/lib/libpthread-2.18.so	-rwxr-xr-x	1000/1000	88096
+/lib/libpthread.so.0	lrwxrwxrwx	1000/1000	libpthread-2.18.so
+/lib/libresolv-2.18.so	-rwxr-xr-x	1000/1000	71488
+/lib/libresolv.so.2	lrwxrwxrwx	1000/1000	libresolv-2.18.so
+/lib/librt-2.18.so	-rwxr-xr-x	1000/1000	26620
+/lib/librt.so.1	lrwxrwxrwx	1000/1000	librt-2.18.so
 /lib/libsysfs.so.2	lrwxrwxrwx	0/0	libsysfs.so.2.0.1
 /lib/libsysfs.so.2.0.1	-rwxr-xr-x	0/0	27472
 /lib/libtinfo.so.5	lrwxrwxrwx	0/0	libtinfo.so.5.9
@@ -557,8 +558,8 @@
 /lib/libudev.so.0.13.1	-rwxr-xr-x	0/0	43380
 /lib/libusb-1.0.so.0	lrwxrwxrwx	0/0	libusb-1.0.so.0.1.0
 /lib/libusb-1.0.so.0.1.0	-rwxr-xr-x	0/0	78160
-/lib/libutil-2.18.so	-rwxr-xr-x	0/0	9800
-/lib/libutil.so.1	lrwxrwxrwx	0/0	libutil-2.18.so
+/lib/libutil-2.18.so	-rwxr-xr-x	1000/1000	9800
+/lib/libutil.so.1	lrwxrwxrwx	1000/1000	libutil-2.18.so
 /lib/libuuid.so.1	lrwxrwxrwx	0/0	libuuid.so.1.3.0
 /lib/libuuid.so.1.3.0	-rwxr-xr-x	0/0	13628
 /lib/libwrap.so.0	lrwxrwxrwx	0/0	libwrap.so.0.7.6
@@ -567,99 +568,99 @@
 /lib/libz.so.1.2.8	-rwxr-xr-x	0/0	76928
 /lib/modprobe.d	drwxr-xr-x	0/0	
 /lib/modules	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/compat	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/compat/compat.ko	-rw-r--r--	0/0	42364
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/drivers	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/drivers/net	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/drivers/net/wireless	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/drivers/net/wireless/ath	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/drivers/net/wireless/ath/ath.ko	-rw-r--r--	0/0	30252
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/drivers/net/wireless/ath/ath9k	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/drivers/net/wireless/ath/ath9k/ath9k.ko	-rw-r--r--	0/0	157884
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/drivers/net/wireless/ath/ath9k/ath9k_common.ko	-rw-r--r--	0/0	40612
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/drivers/net/wireless/ath/ath9k/ath9k_hw.ko	-rw-r--r--	0/0	435952
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/net	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/net/mac80211	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/net/mac80211/mac80211.ko	-rw-r--r--	0/0	515036
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/net/wireless	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/extra/net/wireless/cfg80211.ko	-rw-r--r--	0/0	300040
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/crypto	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/crypto/tcrypt.ko	-rw-r--r--	0/0	51292
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/i2c	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/i2c/algos	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/i2c/algos/i2c-algo-pca.ko	-rw-r--r--	0/0	11368
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/i2c/algos/i2c-algo-pcf.ko	-rw-r--r--	0/0	9644
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture/adv7610_video.ko	-rw-r--r--	0/0	12344
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture/csi_v4l2_capture.ko	-rw-r--r--	0/0	30656
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture/fsl_csi.ko	-rw-r--r--	0/0	11868
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture/ipu_bg_overlay_sdc.ko	-rw-r--r--	0/0	11056
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture/ipu_csi_enc.ko	-rw-r--r--	0/0	8668
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture/ipu_fg_overlay_sdc.ko	-rw-r--r--	0/0	12772
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture/ipu_prp_enc.ko	-rw-r--r--	0/0	11880
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture/ipu_still.ko	-rw-r--r--	0/0	7092
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/media/platform/mxc/capture/mxc_v4l2_capture.ko	-rw-r--r--	0/0	39676
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/mxc	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/mxc/mlb	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/mxc/mlb/mxc_mlb150.ko	-rw-r--r--	0/0	30384
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/class	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/class/cdc-acm.ko	-rw-r--r--	0/0	37292
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/gadget	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/gadget/g_acm_ms.ko	-rw-r--r--	0/0	42900
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/gadget/libcomposite.ko	-rw-r--r--	0/0	50488
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/gadget/u_serial.ko	-rw-r--r--	0/0	18156
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/gadget/usb_f_acm.ko	-rw-r--r--	0/0	11636
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/serial	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/serial/ftdi_sio.ko	-rw-r--r--	0/0	98976
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/drivers/usb/serial/usbserial.ko	-rw-r--r--	0/0	44652
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/fs	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/fs/binfmt_misc.ko	-rw-r--r--	0/0	17264
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/fs/fat	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/fs/fat/msdos.ko	-rw-r--r--	0/0	14028
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/fs/nls	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/fs/nls/nls_iso8859-15.ko	-rw-r--r--	0/0	7088
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/lib	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/lib/crc-ccitt.ko	-rw-r--r--	0/0	3812
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/lib/crc-itu-t.ko	-rw-r--r--	0/0	3816
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/lib/crc7.ko	-rw-r--r--	0/0	3536
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/lib/libcrc32c.ko	-rw-r--r--	0/0	4756
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/ipv4	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/ipv4/netfilter	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/ipv4/netfilter/ip_tables.ko	-rw-r--r--	0/0	22108
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/ipv4/netfilter/ipt_MASQUERADE.ko	-rw-r--r--	0/0	6420
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/ipv4/netfilter/iptable_filter.ko	-rw-r--r--	0/0	6524
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/ipv4/netfilter/iptable_nat.ko	-rw-r--r--	0/0	8060
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/ipv4/netfilter/nf_conntrack_ipv4.ko	-rw-r--r--	0/0	26144
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko	-rw-r--r--	0/0	4892
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/ipv4/netfilter/nf_nat_ipv4.ko	-rw-r--r--	0/0	8588
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/netfilter	drwxr-xr-x	0/0	
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/netfilter/nf_conntrack.ko	-rw-r--r--	0/0	98444
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/netfilter/nf_nat.ko	-rw-r--r--	0/0	26908
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/netfilter/x_tables.ko	-rw-r--r--	0/0	29756
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/netfilter/xt_NETMAP.ko	-rw-r--r--	0/0	4700
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/netfilter/xt_REDIRECT.ko	-rw-r--r--	0/0	5616
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/netfilter/xt_nat.ko	-rw-r--r--	0/0	5484
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/kernel/net/netfilter/xt_tcpudp.ko	-rw-r--r--	0/0	5608
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.alias	-rw-r--r--	0/0	46052
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.alias.bin	-rw-r--r--	0/0	47031
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.builtin	-rw-r--r--	0/0	7779
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.builtin.bin	-rw-r--r--	0/0	9476
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.dep	-rw-r--r--	0/0	3981
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.dep.bin	-rw-r--r--	0/0	6373
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.devname	-rw-r--r--	0/0	52
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.order	-rw-r--r--	0/0	1653
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.softdep	-rw-r--r--	0/0	131
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.symbols	-rw-r--r--	0/0	28455
-/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d57/modules.symbols.bin	-rw-r--r--	0/0	34171
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/compat	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/compat/compat.ko	-rw-r--r--	0/0	42368
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/drivers	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/drivers/net	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/drivers/net/wireless	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/drivers/net/wireless/ath	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/drivers/net/wireless/ath/ath.ko	-rw-r--r--	0/0	30256
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/drivers/net/wireless/ath/ath9k	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/drivers/net/wireless/ath/ath9k/ath9k.ko	-rw-r--r--	0/0	157888
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/drivers/net/wireless/ath/ath9k/ath9k_common.ko	-rw-r--r--	0/0	40616
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/drivers/net/wireless/ath/ath9k/ath9k_hw.ko	-rw-r--r--	0/0	435956
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/net	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/net/mac80211	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/net/mac80211/mac80211.ko	-rw-r--r--	0/0	515040
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/net/wireless	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/extra/net/wireless/cfg80211.ko	-rw-r--r--	0/0	300044
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/crypto	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/crypto/tcrypt.ko	-rw-r--r--	0/0	51296
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/i2c	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/i2c/algos	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/i2c/algos/i2c-algo-pca.ko	-rw-r--r--	0/0	11372
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/i2c/algos/i2c-algo-pcf.ko	-rw-r--r--	0/0	9648
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture/adv7610_video.ko	-rw-r--r--	0/0	12348
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture/csi_v4l2_capture.ko	-rw-r--r--	0/0	30660
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture/fsl_csi.ko	-rw-r--r--	0/0	11872
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture/ipu_bg_overlay_sdc.ko	-rw-r--r--	0/0	11060
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture/ipu_csi_enc.ko	-rw-r--r--	0/0	8672
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture/ipu_fg_overlay_sdc.ko	-rw-r--r--	0/0	12776
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture/ipu_prp_enc.ko	-rw-r--r--	0/0	11884
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture/ipu_still.ko	-rw-r--r--	0/0	7096
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/media/platform/mxc/capture/mxc_v4l2_capture.ko	-rw-r--r--	0/0	39676
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/mxc	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/mxc/mlb	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/mxc/mlb/mxc_mlb150.ko	-rw-r--r--	0/0	30384
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/class	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/class/cdc-acm.ko	-rw-r--r--	0/0	37296
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/gadget	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/gadget/g_acm_ms.ko	-rw-r--r--	0/0	42904
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/gadget/libcomposite.ko	-rw-r--r--	0/0	50492
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/gadget/u_serial.ko	-rw-r--r--	0/0	18160
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/gadget/usb_f_acm.ko	-rw-r--r--	0/0	11640
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/serial	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/serial/ftdi_sio.ko	-rw-r--r--	0/0	98980
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/drivers/usb/serial/usbserial.ko	-rw-r--r--	0/0	44656
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/fs	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/fs/binfmt_misc.ko	-rw-r--r--	0/0	17264
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/fs/fat	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/fs/fat/msdos.ko	-rw-r--r--	0/0	14032
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/fs/nls	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/fs/nls/nls_iso8859-15.ko	-rw-r--r--	0/0	7092
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/lib	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/lib/crc-ccitt.ko	-rw-r--r--	0/0	3816
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/lib/crc-itu-t.ko	-rw-r--r--	0/0	3820
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/lib/crc7.ko	-rw-r--r--	0/0	3540
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/lib/libcrc32c.ko	-rw-r--r--	0/0	4760
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/ipv4	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/ipv4/netfilter	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/ipv4/netfilter/ip_tables.ko	-rw-r--r--	0/0	22112
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/ipv4/netfilter/ipt_MASQUERADE.ko	-rw-r--r--	0/0	6424
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/ipv4/netfilter/iptable_filter.ko	-rw-r--r--	0/0	6528
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/ipv4/netfilter/iptable_nat.ko	-rw-r--r--	0/0	8064
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/ipv4/netfilter/nf_conntrack_ipv4.ko	-rw-r--r--	0/0	26148
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko	-rw-r--r--	0/0	4896
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/ipv4/netfilter/nf_nat_ipv4.ko	-rw-r--r--	0/0	8592
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/netfilter	drwxr-xr-x	0/0	
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/netfilter/nf_conntrack.ko	-rw-r--r--	0/0	98444
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/netfilter/nf_nat.ko	-rw-r--r--	0/0	26912
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/netfilter/x_tables.ko	-rw-r--r--	0/0	29760
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/netfilter/xt_NETMAP.ko	-rw-r--r--	0/0	4704
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/netfilter/xt_REDIRECT.ko	-rw-r--r--	0/0	5620
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/netfilter/xt_nat.ko	-rw-r--r--	0/0	5488
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/kernel/net/netfilter/xt_tcpudp.ko	-rw-r--r--	0/0	5612
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.alias	-rw-r--r--	0/0	46052
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.alias.bin	-rw-r--r--	0/0	47031
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.builtin	-rw-r--r--	0/0	7779
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.builtin.bin	-rw-r--r--	0/0	9476
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.dep	-rw-r--r--	0/0	3981
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.dep.bin	-rw-r--r--	0/0	6373
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.devname	-rw-r--r--	0/0	52
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.order	-rw-r--r--	0/0	1653
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.softdep	-rw-r--r--	0/0	131
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.symbols	-rw-r--r--	0/0	28455
+/lib/modules/3.10.17-rt12-1.0.0_ga+g4176d577800/modules.symbols.bin	-rw-r--r--	0/0	34171
 /lib/udev	drwxr-xr-x	0/0	
 /lib/udev/accelerometer	-rwxr-xr-x	0/0	25356
 /lib/udev/ata_id	-rwxr-xr-x	0/0	16448
@@ -799,7 +800,7 @@
 /sbin/iwspy	lrwxrwxrwx	0/0	iwconfig
 /sbin/killall5	-rwxr-xr-x	0/0	14816
 /sbin/klogd	lrwxrwxrwx	0/0	/bin/busybox.nosuid
-/sbin/ldconfig	-rwxr-xr-x	0/0	613172
+/sbin/ldconfig	-rwxr-xr-x	1000/1000	613172
 /sbin/loadkmap	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /sbin/logread	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /sbin/losetup	lrwxrwxrwx	0/0	/sbin/losetup.util-linux
@@ -854,7 +855,7 @@
 /usr/bin/GeoFenceManager.py	-rwxr-xr-x	0/0	17937
 /usr/bin/GoProConstants.py	-rwxr-xr-x	0/0	763
 /usr/bin/GoProManager.py	-rwxr-xr-x	0/0	26875
-/usr/bin/MPU6KSearch.py	-rwxrwxr-x	0/0	6365
+/usr/bin/MPU6KSearch.py	-rwxr-xr-x	0/0	6439
 /usr/bin/SoloLED.py	-rwxr-xr-x	0/0	5169
 /usr/bin/SoloTest.sh	-rwxr-xr-x	0/0	3139
 /usr/bin/[	lrwxrwxrwx	0/0	/bin/busybox.nosuid
@@ -903,10 +904,10 @@
 /usr/bin/cut	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/cytune	-rwxr-xr-x	0/0	19208
 /usr/bin/dataFlashMAVLink-to-artoo.py	-rwxr-xr-x	0/0	6135
-/usr/bin/dataflash_logger	-rwxr-xr-x	0/0	736046
+/usr/bin/dataflash_logger	-rwxr-xr-x	0/0	792127
 /usr/bin/dc	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/deallocvt	lrwxrwxrwx	0/0	/bin/busybox.nosuid
-/usr/bin/dflog	-rwxr-xr-x	0/0	106226
+/usr/bin/dflog	-rwxr-xr-x	0/0	150493
 /usr/bin/diff	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/dirname	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/dlist_test	-rwxr-xr-x	0/0	7560
@@ -944,12 +945,13 @@
 /usr/bin/gimbal	drwxr-xr-x	0/0	
 /usr/bin/gimbal/firmware_helper.py	-rw-r--r--	0/0	1639
 /usr/bin/gimbal/firmware_loader.py	-rw-r--r--	0/0	4340
+/usr/bin/gimbal/gimbal_passthrough.py	-rw-r--r--	0/0	25204
 /usr/bin/gimbal/setup.py	-rwxr-xr-x	0/0	18704
 /usr/bin/gimbal/setup_comutation.py	-rw-r--r--	0/0	3559
 /usr/bin/gimbal/setup_factory_pub.py	-rw-r--r--	0/0	1238
 /usr/bin/gimbal/setup_mavlink.py	-rw-r--r--	0/0	8410
-/usr/bin/gimbal/setup_param.py	-rw-r--r--	0/0	7447
-/usr/bin/gimbal/setup_validate.py	-rw-r--r--	0/0	11352
+/usr/bin/gimbal/setup_param.py	-rw-r--r--	0/0	8567
+/usr/bin/gimbal/setup_validate.py	-rw-r--r--	0/0	11316
 /usr/bin/gimbal_setup	lrwxrwxrwx	0/0	/usr/bin/gimbal/setup.py
 /usr/bin/gio-querymodules	-rwxr-xr-x	0/0	6152
 /usr/bin/glib-compile-resources	-rwxr-xr-x	0/0	28384
@@ -1010,7 +1012,7 @@
 /usr/bin/less	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/linux32	lrwxrwxrwx	0/0	setarch
 /usr/bin/linux64	lrwxrwxrwx	0/0	setarch
-/usr/bin/loadGimbal.py	-rwxr-xr-x	0/0	4805
+/usr/bin/loadGimbal.py	-rwxr-xr-x	0/0	15640
 /usr/bin/loadLog.py	-rwxr-xr-x	0/0	1892
 /usr/bin/loadPixhawk.py	-rwxr-xr-x	0/0	5546
 /usr/bin/location_helpers.py	-rwxr-xr-x	0/0	3900
@@ -1028,35 +1030,39 @@
 /usr/bin/lsproc.py	-rwxr-xr-x	0/0	13054
 /usr/bin/lsusb	-rwxr-xr-x	0/0	88004
 /usr/bin/lsusb.py	-rwxr-xr-x	0/0	13399
-/usr/bin/magfit.py	-rwxrwxr-x	0/0	4192
-/usr/bin/magfit_delta.py	-rwxrwxr-x	0/0	4468
-/usr/bin/magfit_gps.py	-rwxrwxr-x	0/0	4972
-/usr/bin/magfit_motors.py	-rwxrwxr-x	0/0	4814
+/usr/bin/magfit.py	-rwxr-xr-x	0/0	5024
+/usr/bin/magfit_WMM.py	-rwxr-xr-x	0/0	18796
+/usr/bin/magfit_delta.py	-rwxr-xr-x	0/0	4512
+/usr/bin/magfit_gps.py	-rwxr-xr-x	0/0	4960
+/usr/bin/magfit_motors.py	-rwxr-xr-x	0/0	4800
 /usr/bin/main.py	-rwxr-xr-x	0/0	690
-/usr/bin/mavextract.py	-rwxrwxr-x	0/0	2555
-/usr/bin/mavflightmodes.py	-rwxrwxr-x	0/0	2736
-/usr/bin/mavflighttime.py	-rwxrwxr-x	0/0	2467
-/usr/bin/mavgen.py	-rwxrwxr-x	0/0	1346
-/usr/bin/mavgpslock.py	-rwxrwxr-x	0/0	2056
-/usr/bin/mavgraph.py	-rwxrwxr-x	0/0	9628
-/usr/bin/mavkml.py	-rwxrwxr-x	0/0	6854
-/usr/bin/mavlogdump.py	-rwxrwxr-x	0/0	7313
-/usr/bin/mavloss.py	-rwxrwxr-x	0/0	2186
-/usr/bin/mavmission.py	-rwxrwxr-x	0/0	1591
-/usr/bin/mavparmdiff.py	-rwxrwxr-x	0/0	448
-/usr/bin/mavparms.py	-rwxrwxr-x	0/0	1381
-/usr/bin/mavplayback.py	-rwxrwxr-x	0/0	8541
-/usr/bin/mavsearch.py	-rwxrwxr-x	0/0	1164
-/usr/bin/mavsigloss.py	-rwxrwxr-x	0/0	1927
-/usr/bin/mavsummarize.py	-rwxrwxr-x	0/0	5156
-/usr/bin/mavtogpx.py	-rwxrwxr-x	0/0	2458
-/usr/bin/mavtomfile.py	-rwxrwxr-x	0/0	3071
+/usr/bin/mavextract.py	-rwxr-xr-x	0/0	3949
+/usr/bin/mavfft.py	-rwxr-xr-x	0/0	2490
+/usr/bin/mavfft_isb.py	-rwxr-xr-x	0/0	15514
+/usr/bin/mavflightmodes.py	-rwxr-xr-x	0/0	2774
+/usr/bin/mavflighttime.py	-rwxr-xr-x	0/0	2743
+/usr/bin/mavgen.py	-rwxr-xr-x	0/0	1768
+/usr/bin/mavgpslock.py	-rwxr-xr-x	0/0	2087
+/usr/bin/mavgraph.py	-rwxr-xr-x	0/0	11792
+/usr/bin/mavkml.py	-rwxr-xr-x	0/0	7100
+/usr/bin/mavlink_bitmask_decoder.py	-rwxr-xr-x	0/0	938
+/usr/bin/mavlogdump.py	-rwxr-xr-x	0/0	16944
+/usr/bin/mavloss.py	-rwxr-xr-x	0/0	2202
+/usr/bin/mavmission.py	-rwxr-xr-x	0/0	3081
+/usr/bin/mavparmdiff.py	-rwxr-xr-x	0/0	1371
+/usr/bin/mavparms.py	-rwxr-xr-x	0/0	1897
+/usr/bin/mavplayback.py	-rwxr-xr-x	0/0	8745
+/usr/bin/mavsearch.py	-rwxr-xr-x	0/0	1180
+/usr/bin/mavsigloss.py	-rwxr-xr-x	0/0	1956
+/usr/bin/mavsummarize.py	-rwxr-xr-x	0/0	6660
+/usr/bin/mavtogpx.py	-rwxr-xr-x	0/0	2873
+/usr/bin/mavtomfile.py	-rwxr-xr-x	0/0	3413
 /usr/bin/md5sum	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/mesg	lrwxrwxrwx	0/0	/usr/bin/mesg.sysvinit
 /usr/bin/mesg.sysvinit	-rwxr-xr-x	0/0	4556
 /usr/bin/mesg.util-linux	-rwxr-xr-x	0/0	6236
 /usr/bin/microcom	lrwxrwxrwx	0/0	/bin/busybox.nosuid
-/usr/bin/miniterm.py	-rwxrwxr-x	0/0	27451
+/usr/bin/miniterm.py	-rwxr-xr-x	0/0	27451
 /usr/bin/mkfifo	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/modes.py	-rwxr-xr-x	0/0	1175
 /usr/bin/mountpoint	-rwxr-xr-x	0/0	8076
@@ -1090,7 +1096,7 @@
 /usr/bin/pg	-rwxr-xr-x	0/0	32116
 /usr/bin/pip	-rwxr-xr-x	0/0	245
 /usr/bin/pip-2.7	-rwxr-xr-x	0/0	253
-/usr/bin/pixhawk.py	-rwxr-xr-x	0/0	24845
+/usr/bin/pixhawk.py	-rwxr-xr-x	0/0	28598
 /usr/bin/pixrc	-rwxr-xr-x	0/0	551177
 /usr/bin/printf	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/prlimit	-rwxr-xr-x	0/0	29168
@@ -1123,7 +1129,7 @@
 /usr/bin/rnano	lrwxrwxrwx	0/0	nano
 /usr/bin/rpm	-rwxr-xr-x	0/0	23800
 /usr/bin/rpmconstant	-rwxr-xr-x	0/0	7332
-/usr/bin/rssi_send	-rwxr-xr-x	0/0	80877
+/usr/bin/rssi_send	-rwxr-xr-x	0/0	91778
 /usr/bin/rsync	-rwxr-xr-x	0/0	332916
 /usr/bin/run-parts	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/runStickCal.sh	-rwxr-xr-x	0/0	325
@@ -1163,7 +1169,7 @@
 /usr/bin/ssh.openssh	-rwxr-xr-x	0/0	360912
 /usr/bin/stat	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/stick-cal.py	-rwxr-xr-x	0/0	2624
-/usr/bin/stm32	-rwxr-xr-x	0/0	735084
+/usr/bin/stm32	-rwxr-xr-x	0/0	740103
 /usr/bin/stm32_defs.py	-rwxr-xr-x	0/0	304
 /usr/bin/strings	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/survey_dump	-rwxr-xr-x	0/0	37009
@@ -1173,13 +1179,13 @@
 /usr/bin/tailf	-rwxr-xr-x	0/0	16160
 /usr/bin/taskset	-rwxr-xr-x	0/0	20432
 /usr/bin/tee	lrwxrwxrwx	0/0	/bin/busybox.nosuid
-/usr/bin/telem_ctrl	-rwxr-xr-x	0/0	262903
-/usr/bin/telem_forwarder	-rwxr-xr-x	0/0	565699
+/usr/bin/telem_ctrl	-rwxr-xr-x	0/0	264311
+/usr/bin/telem_forwarder	-rwxr-xr-x	0/0	616328
 /usr/bin/telnet	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/test	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/tftp	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/time	lrwxrwxrwx	0/0	/bin/busybox.nosuid
-/usr/bin/tlog	-rwxr-xr-x	0/0	250600
+/usr/bin/tlog	-rwxr-xr-x	0/0	291109
 /usr/bin/top	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/tr	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/bin/traceroute	lrwxrwxrwx	0/0	/bin/busybox.suid
@@ -1207,7 +1213,7 @@
 /usr/bin/vector2.py	-rwxr-xr-x	0/0	1819
 /usr/bin/vector3.py	-rwxr-xr-x	0/0	1690
 /usr/bin/vectorPathHandler.py	-rwxr-xr-x	0/0	6529
-/usr/bin/vidlaunch	-rwxr-xr-x	0/0	247050
+/usr/bin/vidlaunch	-rwxr-xr-x	0/0	247397
 /usr/bin/view	lrwxrwxrwx	0/0	vim
 /usr/bin/vim	-rwxr-xr-x	0/0	1622992
 /usr/bin/vimdiff	lrwxrwxrwx	0/0	vim
@@ -3915,8 +3921,8 @@
 /usr/lib/python2.7/site-packages/dronekit/cloud/__init__.pyc	-rw-r--r--	0/0	146
 /usr/lib/python2.7/site-packages/dronekit/lib.py	-rw-r--r--	0/0	49
 /usr/lib/python2.7/site-packages/dronekit/lib.pyc	-rw-r--r--	0/0	174
-/usr/lib/python2.7/site-packages/dronekit/mavlink.py	-rw-r--r--	0/0	8003
-/usr/lib/python2.7/site-packages/dronekit/mavlink.pyc	-rw-r--r--	0/0	7673
+/usr/lib/python2.7/site-packages/dronekit/mavlink.py	-rw-r--r--	0/0	8037
+/usr/lib/python2.7/site-packages/dronekit/mavlink.pyc	-rw-r--r--	0/0	7699
 /usr/lib/python2.7/site-packages/dronekit/test	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/dronekit/test/__init__.py	-rw-r--r--	0/0	957
 /usr/lib/python2.7/site-packages/dronekit/test/__init__.pyc	-rw-r--r--	0/0	1922
@@ -3931,21 +3937,20 @@
 /usr/lib/python2.7/site-packages/dronekit_solo/__init__.py	-rw-r--r--	0/0	1429
 /usr/lib/python2.7/site-packages/dronekit_solo/__init__.pyc	-rw-r--r--	0/0	2493
 /usr/lib/python2.7/site-packages/enum	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/enum/LICENSE	-rw-rw-r--	0/0	1508
-/usr/lib/python2.7/site-packages/enum/README	-rw-rw-r--	0/0	157
+/usr/lib/python2.7/site-packages/enum/LICENSE	-rw-r--r--	0/0	1508
+/usr/lib/python2.7/site-packages/enum/README	-rw-r--r--	0/0	157
 /usr/lib/python2.7/site-packages/enum/__init__.py	-rw-r--r--	0/0	30981
 /usr/lib/python2.7/site-packages/enum/__init__.pyc	-rw-r--r--	0/0	24548
 /usr/lib/python2.7/site-packages/enum/doc	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/enum/doc/enum.pdf	-rw-rw-r--	0/0	70194
-/usr/lib/python2.7/site-packages/enum/doc/enum.rst	-rw-rw-r--	0/0	22448
+/usr/lib/python2.7/site-packages/enum/doc/enum.pdf	-rw-r--r--	0/0	70194
+/usr/lib/python2.7/site-packages/enum/doc/enum.rst	-rw-r--r--	0/0	22448
 /usr/lib/python2.7/site-packages/enum/test.py	-rw-r--r--	0/0	66740
 /usr/lib/python2.7/site-packages/enum/test.pyc	-rw-r--r--	0/0	85068
 /usr/lib/python2.7/site-packages/enum34-1.1.3-py2.7.egg-info	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/enum34-1.1.3-py2.7.egg-info/PKG-INFO	-rw-rw-r--	0/0	1910
-/usr/lib/python2.7/site-packages/enum34-1.1.3-py2.7.egg-info/SOURCES.txt	-rw-rw-r--	0/0	248
-/usr/lib/python2.7/site-packages/enum34-1.1.3-py2.7.egg-info/dependency_links.txt	-rw-rw-r--	0/0	1
-/usr/lib/python2.7/site-packages/enum34-1.1.3-py2.7.egg-info/top_level.txt	-rw-rw-r--	0/0	5
-/usr/lib/python2.7/site-packages/mavnative.so	-rwxr-xr-x	0/0	14308
+/usr/lib/python2.7/site-packages/enum34-1.1.3-py2.7.egg-info/PKG-INFO	-rw-r--r--	0/0	1910
+/usr/lib/python2.7/site-packages/enum34-1.1.3-py2.7.egg-info/SOURCES.txt	-rw-r--r--	0/0	248
+/usr/lib/python2.7/site-packages/enum34-1.1.3-py2.7.egg-info/dependency_links.txt	-rw-r--r--	0/0	1
+/usr/lib/python2.7/site-packages/enum34-1.1.3-py2.7.egg-info/top_level.txt	-rw-r--r--	0/0	5
 /usr/lib/python2.7/site-packages/monotonic-0.6-py2.7.egg-info	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/monotonic-0.6-py2.7.egg-info/PKG-INFO	-rw-r--r--	0/0	1485
 /usr/lib/python2.7/site-packages/monotonic-0.6-py2.7.egg-info/SOURCES.txt	-rw-r--r--	0/0	211
@@ -4108,30 +4113,30 @@
 /usr/lib/python2.7/site-packages/numpy/core/include/numpy	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/core/include/numpy/__multiarray_api.h	-rw-r--r--	0/0	62873
 /usr/lib/python2.7/site-packages/numpy/core/include/numpy/__ufunc_api.h	-rw-r--r--	0/0	11438
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/_neighborhood_iterator_imp.h	-rw-rw-r--	0/0	1861
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/_neighborhood_iterator_imp.h	-rw-r--r--	0/0	1861
 /usr/lib/python2.7/site-packages/numpy/core/include/numpy/_numpyconfig.h	-rw-r--r--	0/0	943
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/arrayobject.h	-rw-rw-r--	0/0	509
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/arrayscalars.h	-rw-rw-r--	0/0	3509
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/halffloat.h	-rw-rw-r--	0/0	1809
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/arrayobject.h	-rw-r--r--	0/0	509
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/arrayscalars.h	-rw-r--r--	0/0	3509
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/halffloat.h	-rw-r--r--	0/0	1809
 /usr/lib/python2.7/site-packages/numpy/core/include/numpy/multiarray_api.txt	-rw-r--r--	0/0	52682
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/ndarrayobject.h	-rw-rw-r--	0/0	10023
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/ndarraytypes.h	-rw-rw-r--	0/0	60228
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/noprefix.h	-rw-rw-r--	0/0	6649
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_3kcompat.h	-rw-rw-r--	0/0	9337
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_common.h	-rw-rw-r--	0/0	33218
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_cpu.h	-rw-rw-r--	0/0	3768
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_deprecated_api.h	-rw-rw-r--	0/0	4562
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_endian.h	-rw-rw-r--	0/0	1347
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_interrupt.h	-rw-rw-r--	0/0	3439
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_math.h	-rw-rw-r--	0/0	13779
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_no_deprecated_api.h	-rw-rw-r--	0/0	567
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_os.h	-rw-rw-r--	0/0	817
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/numpyconfig.h	-rw-rw-r--	0/0	837
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/old_defines.h	-rw-rw-r--	0/0	6306
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/oldnumeric.h	-rw-rw-r--	0/0	680
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/ndarrayobject.h	-rw-r--r--	0/0	10023
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/ndarraytypes.h	-rw-r--r--	0/0	60228
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/noprefix.h	-rw-r--r--	0/0	6649
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_3kcompat.h	-rw-r--r--	0/0	9337
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_common.h	-rw-r--r--	0/0	33218
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_cpu.h	-rw-r--r--	0/0	3768
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_deprecated_api.h	-rw-r--r--	0/0	4562
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_endian.h	-rw-r--r--	0/0	1347
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_interrupt.h	-rw-r--r--	0/0	3439
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_math.h	-rw-r--r--	0/0	13779
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_no_deprecated_api.h	-rw-r--r--	0/0	567
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/npy_os.h	-rw-r--r--	0/0	817
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/numpyconfig.h	-rw-r--r--	0/0	837
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/old_defines.h	-rw-r--r--	0/0	6306
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/oldnumeric.h	-rw-r--r--	0/0	680
 /usr/lib/python2.7/site-packages/numpy/core/include/numpy/ufunc_api.txt	-rw-r--r--	0/0	5864
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/ufuncobject.h	-rw-rw-r--	0/0	15765
-/usr/lib/python2.7/site-packages/numpy/core/include/numpy/utils.h	-rw-rw-r--	0/0	628
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/ufuncobject.h	-rw-r--r--	0/0	15765
+/usr/lib/python2.7/site-packages/numpy/core/include/numpy/utils.h	-rw-r--r--	0/0	628
 /usr/lib/python2.7/site-packages/numpy/core/info.py	-rw-r--r--	0/0	4635
 /usr/lib/python2.7/site-packages/numpy/core/info.pyc	-rw-r--r--	0/0	4903
 /usr/lib/python2.7/site-packages/numpy/core/lib	drwxr-xr-x	0/0	
@@ -4163,37 +4168,37 @@
 /usr/lib/python2.7/site-packages/numpy/core/shape_base.pyc	-rw-r--r--	0/0	7918
 /usr/lib/python2.7/site-packages/numpy/core/tests	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/core/tests/data	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/core/tests/data/astype_copy.pkl	-rw-rw-r--	0/0	716
-/usr/lib/python2.7/site-packages/numpy/core/tests/data/recarray_from_file.fits	-rw-rw-r--	0/0	8640
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_api.py	-rw-rw-r--	0/0	6718
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_arrayprint.py	-rw-rw-r--	0/0	6757
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_blasdot.py	-rw-rw-r--	0/0	2596
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_datetime.py	-rw-rw-r--	0/0	83973
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_defchararray.py	-rw-rw-r--	0/0	25660
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_dtype.py	-rw-rw-r--	0/0	20292
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_einsum.py	-rw-rw-r--	0/0	19922
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_errstate.py	-rw-rw-r--	0/0	1869
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_function_base.py	-rw-rw-r--	0/0	994
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_getlimits.py	-rw-rw-r--	0/0	2703
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_half.py	-rw-rw-r--	0/0	18380
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_indexerrors.py	-rw-rw-r--	0/0	4612
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_indexing.py	-rw-rw-r--	0/0	800
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_machar.py	-rw-rw-r--	0/0	1000
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_memmap.py	-rw-rw-r--	0/0	3899
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_multiarray.py	-rw-rw-r--	0/0	109436
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_multiarray_assignment.py	-rw-rw-r--	0/0	1857
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_nditer.py	-rw-rw-r--	0/0	95690
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_numeric.py	-rw-rw-r--	0/0	53896
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_numerictypes.py	-rw-rw-r--	0/0	14537
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_print.py	-rw-rw-r--	0/0	9526
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_records.py	-rw-rw-r--	0/0	5761
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_regression.py	-rw-rw-r--	0/0	63267
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_scalarmath.py	-rw-rw-r--	0/0	5018
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_shape_base.py	-rw-rw-r--	0/0	7238
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_ufunc.py	-rw-rw-r--	0/0	31379
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_umath.py	-rw-rw-r--	0/0	45076
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_umath_complex.py	-rw-rw-r--	0/0	20535
-/usr/lib/python2.7/site-packages/numpy/core/tests/test_unicode.py	-rw-rw-r--	0/0	12474
+/usr/lib/python2.7/site-packages/numpy/core/tests/data/astype_copy.pkl	-rw-r--r--	0/0	716
+/usr/lib/python2.7/site-packages/numpy/core/tests/data/recarray_from_file.fits	-rw-r--r--	0/0	8640
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_api.py	-rw-r--r--	0/0	6718
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_arrayprint.py	-rw-r--r--	0/0	6757
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_blasdot.py	-rw-r--r--	0/0	2596
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_datetime.py	-rw-r--r--	0/0	83973
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_defchararray.py	-rw-r--r--	0/0	25660
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_dtype.py	-rw-r--r--	0/0	20292
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_einsum.py	-rw-r--r--	0/0	19922
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_errstate.py	-rw-r--r--	0/0	1869
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_function_base.py	-rw-r--r--	0/0	994
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_getlimits.py	-rw-r--r--	0/0	2703
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_half.py	-rw-r--r--	0/0	18380
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_indexerrors.py	-rw-r--r--	0/0	4612
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_indexing.py	-rw-r--r--	0/0	800
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_machar.py	-rw-r--r--	0/0	1000
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_memmap.py	-rw-r--r--	0/0	3899
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_multiarray.py	-rw-r--r--	0/0	109436
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_multiarray_assignment.py	-rw-r--r--	0/0	1857
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_nditer.py	-rw-r--r--	0/0	95690
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_numeric.py	-rw-r--r--	0/0	53896
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_numerictypes.py	-rw-r--r--	0/0	14537
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_print.py	-rw-r--r--	0/0	9526
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_records.py	-rw-r--r--	0/0	5761
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_regression.py	-rw-r--r--	0/0	63267
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_scalarmath.py	-rw-r--r--	0/0	5018
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_shape_base.py	-rw-r--r--	0/0	7238
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_ufunc.py	-rw-r--r--	0/0	31379
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_umath.py	-rw-r--r--	0/0	45076
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_umath_complex.py	-rw-r--r--	0/0	20535
+/usr/lib/python2.7/site-packages/numpy/core/tests/test_unicode.py	-rw-r--r--	0/0	12474
 /usr/lib/python2.7/site-packages/numpy/core/umath.so	-rwxr-xr-x	0/0	293572
 /usr/lib/python2.7/site-packages/numpy/core/umath_tests.so	-rwxr-xr-x	0/0	10684
 /usr/lib/python2.7/site-packages/numpy/ctypeslib.py	-rw-r--r--	0/0	13874
@@ -4308,7 +4313,7 @@
 /usr/lib/python2.7/site-packages/numpy/distutils/log.py	-rw-r--r--	0/0	2592
 /usr/lib/python2.7/site-packages/numpy/distutils/log.pyc	-rw-r--r--	0/0	3632
 /usr/lib/python2.7/site-packages/numpy/distutils/mingw	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/mingw/gfortran_vs2003_hack.c	-rw-rw-r--	0/0	74
+/usr/lib/python2.7/site-packages/numpy/distutils/mingw/gfortran_vs2003_hack.c	-rw-r--r--	0/0	74
 /usr/lib/python2.7/site-packages/numpy/distutils/mingw32ccompiler.py	-rw-r--r--	0/0	22475
 /usr/lib/python2.7/site-packages/numpy/distutils/mingw32ccompiler.pyc	-rw-r--r--	0/0	18913
 /usr/lib/python2.7/site-packages/numpy/distutils/misc_util.py	-rw-r--r--	0/0	85398
@@ -4327,50 +4332,50 @@
 /usr/lib/python2.7/site-packages/numpy/distutils/system_info.pyc	-rw-r--r--	0/0	83975
 /usr/lib/python2.7/site-packages/numpy/distutils/tests	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/__init__.py	-rw-rw-r--	0/0	0
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/setup.py	-rw-rw-r--	0/0	418
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/__init__.py	-rw-r--r--	0/0	0
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/setup.py	-rw-r--r--	0/0	418
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/src	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/src/fib1.f	-rw-rw-r--	0/0	347
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/src/fib2.pyf	-rw-rw-r--	0/0	242
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/src/fib1.f	-rw-r--r--	0/0	347
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/src/fib2.pyf	-rw-r--r--	0/0	242
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/tests/test_fib2.py	-rw-rw-r--	0/0	222
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_ext/tests/test_fib2.py	-rw-r--r--	0/0	222
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/__init__.py	-rw-rw-r--	0/0	0
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/__init__.py	-rw-r--r--	0/0	0
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/include	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/include/body.f90	-rw-rw-r--	0/0	94
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/setup.py	-rw-rw-r--	0/0	640
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/include/body.f90	-rw-r--r--	0/0	94
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/setup.py	-rw-r--r--	0/0	640
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/src	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/src/foo_free.f90	-rw-rw-r--	0/0	66
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/src/foo_free.f90	-rw-r--r--	0/0	66
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/tests/test_foo.py	-rw-rw-r--	0/0	220
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/f2py_f90_ext/tests/test_foo.py	-rw-r--r--	0/0	220
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/gen_ext	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/gen_ext/__init__.py	-rw-rw-r--	0/0	0
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/gen_ext/setup.py	-rw-rw-r--	0/0	1099
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/gen_ext/__init__.py	-rw-r--r--	0/0	0
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/gen_ext/setup.py	-rw-r--r--	0/0	1099
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/gen_ext/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/gen_ext/tests/test_fib3.py	-rw-rw-r--	0/0	220
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/gen_ext/tests/test_fib3.py	-rw-r--r--	0/0	220
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext/__init__.py	-rw-rw-r--	0/0	0
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext/primes.pyx	-rw-rw-r--	0/0	334
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext/setup.py	-rw-rw-r--	0/0	431
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext/__init__.py	-rw-r--r--	0/0	0
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext/primes.pyx	-rw-r--r--	0/0	334
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext/setup.py	-rw-r--r--	0/0	431
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext/tests/test_primes.py	-rw-rw-r--	0/0	277
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/setup.py	-rw-rw-r--	0/0	526
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/pyrex_ext/tests/test_primes.py	-rw-r--r--	0/0	277
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/setup.py	-rw-r--r--	0/0	526
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/__init__.py	-rw-rw-r--	0/0	0
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/setup.py	-rw-rw-r--	0/0	689
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/__init__.py	-rw-r--r--	0/0	0
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/setup.py	-rw-r--r--	0/0	689
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/example.c	-rw-rw-r--	0/0	227
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/example.i	-rw-rw-r--	0/0	285
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/zoo.cc	-rw-rw-r--	0/0	268
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/zoo.h	-rw-rw-r--	0/0	113
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/zoo.i	-rw-rw-r--	0/0	143
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/example.c	-rw-r--r--	0/0	227
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/example.i	-rw-r--r--	0/0	285
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/zoo.cc	-rw-r--r--	0/0	268
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/zoo.h	-rw-r--r--	0/0	113
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/src/zoo.i	-rw-r--r--	0/0	143
 /usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/tests/test_example.py	-rw-rw-r--	0/0	387
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/tests/test_example2.py	-rw-rw-r--	0/0	276
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/test_fcompiler_gnu.py	-rw-rw-r--	0/0	1808
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/test_fcompiler_intel.py	-rw-rw-r--	0/0	1127
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/test_misc_util.py	-rw-rw-r--	0/0	2355
-/usr/lib/python2.7/site-packages/numpy/distutils/tests/test_npy_pkg_config.py	-rw-rw-r--	0/0	3003
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/tests/test_example.py	-rw-r--r--	0/0	387
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/swig_ext/tests/test_example2.py	-rw-r--r--	0/0	276
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/test_fcompiler_gnu.py	-rw-r--r--	0/0	1808
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/test_fcompiler_intel.py	-rw-r--r--	0/0	1127
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/test_misc_util.py	-rw-r--r--	0/0	2355
+/usr/lib/python2.7/site-packages/numpy/distutils/tests/test_npy_pkg_config.py	-rw-r--r--	0/0	3003
 /usr/lib/python2.7/site-packages/numpy/distutils/unixccompiler.py	-rw-r--r--	0/0	4032
 /usr/lib/python2.7/site-packages/numpy/distutils/unixccompiler.pyc	-rw-r--r--	0/0	3579
 /usr/lib/python2.7/site-packages/numpy/doc	drwxr-xr-x	0/0	
@@ -4432,56 +4437,56 @@
 /usr/lib/python2.7/site-packages/numpy/f2py/diagnose.py	-rw-r--r--	0/0	4933
 /usr/lib/python2.7/site-packages/numpy/f2py/diagnose.pyc	-rw-r--r--	0/0	4112
 /usr/lib/python2.7/site-packages/numpy/f2py/docs	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/FAQ.txt	-rw-rw-r--	0/0	20359
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/HISTORY.txt	-rw-rw-r--	0/0	35973
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/OLDNEWS.txt	-rw-rw-r--	0/0	2461
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/README.txt	-rw-rw-r--	0/0	14412
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/TESTING.txt	-rw-rw-r--	0/0	3108
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/THANKS.txt	-rw-rw-r--	0/0	2800
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/default.css	-rw-rw-r--	0/0	3113
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/docutils.conf	-rw-rw-r--	0/0	383
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/hello.f	-rw-rw-r--	0/0	124
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/pyforttest.pyf	-rw-rw-r--	0/0	115
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/pytest.py	-rw-rw-r--	0/0	202
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/simple.f	-rw-rw-r--	0/0	242
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/simple_session.dat	-rw-rw-r--	0/0	1482
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/FAQ.txt	-rw-r--r--	0/0	20359
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/HISTORY.txt	-rw-r--r--	0/0	35973
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/OLDNEWS.txt	-rw-r--r--	0/0	2461
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/README.txt	-rw-r--r--	0/0	14412
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/TESTING.txt	-rw-r--r--	0/0	3108
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/THANKS.txt	-rw-r--r--	0/0	2800
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/default.css	-rw-r--r--	0/0	3113
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/docutils.conf	-rw-r--r--	0/0	383
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/hello.f	-rw-r--r--	0/0	124
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/pyforttest.pyf	-rw-r--r--	0/0	115
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/pytest.py	-rw-r--r--	0/0	202
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/simple.f	-rw-r--r--	0/0	242
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/simple_session.dat	-rw-r--r--	0/0	1482
 /usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/allocarr.f90	-rw-rw-r--	0/0	325
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/allocarr_session.dat	-rw-rw-r--	0/0	839
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/array.f	-rw-rw-r--	0/0	399
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/array_session.dat	-rw-rw-r--	0/0	1891
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/calculate.f	-rw-rw-r--	0/0	309
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/calculate_session.dat	-rw-rw-r--	0/0	228
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/callback.f	-rw-rw-r--	0/0	218
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/callback2.pyf	-rw-rw-r--	0/0	466
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/callback_session.dat	-rw-rw-r--	0/0	463
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/common.f	-rw-rw-r--	0/0	318
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/common_session.dat	-rw-rw-r--	0/0	496
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/compile_session.dat	-rw-rw-r--	0/0	223
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/default.css	-rw-rw-r--	0/0	3113
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/docutils.conf	-rw-rw-r--	0/0	382
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/extcallback.f	-rw-rw-r--	0/0	307
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/extcallback_session.dat	-rw-rw-r--	0/0	398
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/fib1.f	-rw-rw-r--	0/0	347
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/fib1.pyf	-rw-rw-r--	0/0	397
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/fib2.pyf	-rw-rw-r--	0/0	243
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/fib3.f	-rw-rw-r--	0/0	404
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/ftype.f	-rw-rw-r--	0/0	232
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/ftype_session.dat	-rw-rw-r--	0/0	534
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/index.txt	-rw-rw-r--	0/0	57930
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/moddata.f90	-rw-rw-r--	0/0	422
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/moddata_session.dat	-rw-rw-r--	0/0	589
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/run_main_session.dat	-rw-rw-r--	0/0	547
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/scalar.f	-rw-rw-r--	0/0	271
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/scalar_session.dat	-rw-rw-r--	0/0	488
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/setup_example.py	-rw-rw-r--	0/0	585
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/spam.pyf	-rw-rw-r--	0/0	471
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/spam_session.dat	-rw-rw-r--	0/0	124
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/string.f	-rw-rw-r--	0/0	447
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/string_session.dat	-rw-rw-r--	0/0	572
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/var.pyf	-rw-rw-r--	0/0	201
-/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/var_session.dat	-rw-rw-r--	0/0	28
-/usr/lib/python2.7/site-packages/numpy/f2py/f2py.1	-rw-rw-r--	0/0	5922
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/allocarr.f90	-rw-r--r--	0/0	325
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/allocarr_session.dat	-rw-r--r--	0/0	839
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/array.f	-rw-r--r--	0/0	399
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/array_session.dat	-rw-r--r--	0/0	1891
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/calculate.f	-rw-r--r--	0/0	309
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/calculate_session.dat	-rw-r--r--	0/0	228
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/callback.f	-rw-r--r--	0/0	218
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/callback2.pyf	-rw-r--r--	0/0	466
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/callback_session.dat	-rw-r--r--	0/0	463
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/common.f	-rw-r--r--	0/0	318
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/common_session.dat	-rw-r--r--	0/0	496
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/compile_session.dat	-rw-r--r--	0/0	223
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/default.css	-rw-r--r--	0/0	3113
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/docutils.conf	-rw-r--r--	0/0	382
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/extcallback.f	-rw-r--r--	0/0	307
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/extcallback_session.dat	-rw-r--r--	0/0	398
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/fib1.f	-rw-r--r--	0/0	347
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/fib1.pyf	-rw-r--r--	0/0	397
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/fib2.pyf	-rw-r--r--	0/0	243
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/fib3.f	-rw-r--r--	0/0	404
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/ftype.f	-rw-r--r--	0/0	232
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/ftype_session.dat	-rw-r--r--	0/0	534
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/index.txt	-rw-r--r--	0/0	57930
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/moddata.f90	-rw-r--r--	0/0	422
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/moddata_session.dat	-rw-r--r--	0/0	589
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/run_main_session.dat	-rw-r--r--	0/0	547
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/scalar.f	-rw-r--r--	0/0	271
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/scalar_session.dat	-rw-r--r--	0/0	488
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/setup_example.py	-rw-r--r--	0/0	585
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/spam.pyf	-rw-r--r--	0/0	471
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/spam_session.dat	-rw-r--r--	0/0	124
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/string.f	-rw-r--r--	0/0	447
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/string_session.dat	-rw-r--r--	0/0	572
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/var.pyf	-rw-r--r--	0/0	201
+/usr/lib/python2.7/site-packages/numpy/f2py/docs/usersguide/var_session.dat	-rw-r--r--	0/0	28
+/usr/lib/python2.7/site-packages/numpy/f2py/f2py.1	-rw-r--r--	0/0	5922
 /usr/lib/python2.7/site-packages/numpy/f2py/f2py2e.py	-rw-r--r--	0/0	21951
 /usr/lib/python2.7/site-packages/numpy/f2py/f2py2e.pyc	-rw-r--r--	0/0	23151
 /usr/lib/python2.7/site-packages/numpy/f2py/f2py_testing.py	-rw-r--r--	0/0	1461
@@ -4499,38 +4504,38 @@
 /usr/lib/python2.7/site-packages/numpy/f2py/setupscons.py	-rw-r--r--	0/0	4181
 /usr/lib/python2.7/site-packages/numpy/f2py/setupscons.pyc	-rw-r--r--	0/0	4653
 /usr/lib/python2.7/site-packages/numpy/f2py/src	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/f2py/src/fortranobject.c	-rw-rw-r--	0/0	33148
-/usr/lib/python2.7/site-packages/numpy/f2py/src/fortranobject.h	-rw-rw-r--	0/0	5160
+/usr/lib/python2.7/site-packages/numpy/f2py/src/fortranobject.c	-rw-r--r--	0/0	33148
+/usr/lib/python2.7/site-packages/numpy/f2py/src/fortranobject.h	-rw-r--r--	0/0	5160
 /usr/lib/python2.7/site-packages/numpy/f2py/tests	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/f2py/tests/src	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/f2py/tests/src/array_from_pyobj	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/array_from_pyobj/wrapmodule.c	-rw-rw-r--	0/0	8496
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/array_from_pyobj/wrapmodule.c	-rw-r--r--	0/0	8496
 /usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/.f2py_f2cmap	-rw-rw-r--	0/0	29
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/foo_free.f90	-rw-rw-r--	0/0	460
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/foo_mod.f90	-rw-rw-r--	0/0	499
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/foo_use.f90	-rw-rw-r--	0/0	269
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/precision.f90	-rw-rw-r--	0/0	130
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/.f2py_f2cmap	-rw-r--r--	0/0	29
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/foo_free.f90	-rw-r--r--	0/0	460
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/foo_mod.f90	-rw-r--r--	0/0	499
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/foo_use.f90	-rw-r--r--	0/0	269
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/assumed_shape/precision.f90	-rw-r--r--	0/0	130
 /usr/lib/python2.7/site-packages/numpy/f2py/tests/src/kind	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/kind/foo.f90	-rw-rw-r--	0/0	347
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/kind/foo.f90	-rw-r--r--	0/0	347
 /usr/lib/python2.7/site-packages/numpy/f2py/tests/src/mixed	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/mixed/foo.f	-rw-rw-r--	0/0	85
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/mixed/foo_fixed.f90	-rw-rw-r--	0/0	179
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/mixed/foo_free.f90	-rw-rw-r--	0/0	139
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/mixed/foo.f	-rw-r--r--	0/0	85
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/mixed/foo_fixed.f90	-rw-r--r--	0/0	179
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/mixed/foo_free.f90	-rw-r--r--	0/0	139
 /usr/lib/python2.7/site-packages/numpy/f2py/tests/src/size	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/size/foo.f90	-rw-rw-r--	0/0	815
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_array_from_pyobj.py	-rw-rw-r--	0/0	20710
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_assumed_shape.py	-rw-rw-r--	0/0	908
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_callback.py	-rw-rw-r--	0/0	1748
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_kind.py	-rw-rw-r--	0/0	1076
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_mixed.py	-rw-rw-r--	0/0	609
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_character.py	-rw-rw-r--	0/0	3801
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_complex.py	-rw-rw-r--	0/0	4549
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_integer.py	-rw-rw-r--	0/0	4526
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_logical.py	-rw-rw-r--	0/0	4747
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_real.py	-rw-rw-r--	0/0	5200
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_size.py	-rw-rw-r--	0/0	1049
-/usr/lib/python2.7/site-packages/numpy/f2py/tests/util.py	-rw-rw-r--	0/0	9356
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/src/size/foo.f90	-rw-r--r--	0/0	815
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_array_from_pyobj.py	-rw-r--r--	0/0	20710
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_assumed_shape.py	-rw-r--r--	0/0	908
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_callback.py	-rw-r--r--	0/0	1748
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_kind.py	-rw-r--r--	0/0	1076
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_mixed.py	-rw-r--r--	0/0	609
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_character.py	-rw-r--r--	0/0	3801
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_complex.py	-rw-r--r--	0/0	4549
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_integer.py	-rw-r--r--	0/0	4526
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_logical.py	-rw-r--r--	0/0	4747
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_return_real.py	-rw-r--r--	0/0	5200
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/test_size.py	-rw-r--r--	0/0	1049
+/usr/lib/python2.7/site-packages/numpy/f2py/tests/util.py	-rw-r--r--	0/0	9356
 /usr/lib/python2.7/site-packages/numpy/f2py/use_rules.py	-rw-r--r--	0/0	3420
 /usr/lib/python2.7/site-packages/numpy/f2py/use_rules.pyc	-rw-r--r--	0/0	3960
 /usr/lib/python2.7/site-packages/numpy/fft	drwxr-xr-x	0/0	
@@ -4548,8 +4553,8 @@
 /usr/lib/python2.7/site-packages/numpy/fft/setupscons.py	-rw-r--r--	0/0	536
 /usr/lib/python2.7/site-packages/numpy/fft/setupscons.pyc	-rw-r--r--	0/0	1028
 /usr/lib/python2.7/site-packages/numpy/fft/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/fft/tests/test_fftpack.py	-rw-rw-r--	0/0	653
-/usr/lib/python2.7/site-packages/numpy/fft/tests/test_helper.py	-rw-rw-r--	0/0	2165
+/usr/lib/python2.7/site-packages/numpy/fft/tests/test_fftpack.py	-rw-r--r--	0/0	653
+/usr/lib/python2.7/site-packages/numpy/fft/tests/test_helper.py	-rw-r--r--	0/0	2165
 /usr/lib/python2.7/site-packages/numpy/lib	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/lib/__init__.py	-rw-r--r--	0/0	972
 /usr/lib/python2.7/site-packages/numpy/lib/__init__.pyc	-rw-r--r--	0/0	1147
@@ -4565,11 +4570,11 @@
 /usr/lib/python2.7/site-packages/numpy/lib/arrayterator.py	-rw-r--r--	0/0	7244
 /usr/lib/python2.7/site-packages/numpy/lib/arrayterator.pyc	-rw-r--r--	0/0	8903
 /usr/lib/python2.7/site-packages/numpy/lib/benchmarks	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/benchmark.py	-rw-rw-r--	0/0	1366
-/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/casting.py	-rw-rw-r--	0/0	511
-/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/creating.py	-rw-rw-r--	0/0	411
-/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/simpleindex.py	-rw-rw-r--	0/0	1555
-/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/sorting.py	-rw-rw-r--	0/0	1024
+/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/benchmark.py	-rw-r--r--	0/0	1366
+/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/casting.py	-rw-r--r--	0/0	511
+/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/creating.py	-rw-r--r--	0/0	411
+/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/simpleindex.py	-rw-r--r--	0/0	1555
+/usr/lib/python2.7/site-packages/numpy/lib/benchmarks/sorting.py	-rw-r--r--	0/0	1024
 /usr/lib/python2.7/site-packages/numpy/lib/financial.py	-rw-r--r--	0/0	23522
 /usr/lib/python2.7/site-packages/numpy/lib/financial.pyc	-rw-r--r--	0/0	25452
 /usr/lib/python2.7/site-packages/numpy/lib/format.py	-rw-r--r--	0/0	19776
@@ -4597,25 +4602,25 @@
 /usr/lib/python2.7/site-packages/numpy/lib/stride_tricks.py	-rw-r--r--	0/0	3980
 /usr/lib/python2.7/site-packages/numpy/lib/stride_tricks.pyc	-rw-r--r--	0/0	4234
 /usr/lib/python2.7/site-packages/numpy/lib/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test__datasource.py	-rw-rw-r--	0/0	10144
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test__iotools.py	-rw-rw-r--	0/0	13435
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_arraypad.py	-rw-rw-r--	0/0	24409
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_arraysetops.py	-rw-rw-r--	0/0	7697
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_arrayterator.py	-rw-rw-r--	0/0	1433
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_financial.py	-rw-rw-r--	0/0	5447
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_format.py	-rw-rw-r--	0/0	25641
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_function_base.py	-rw-rw-r--	0/0	51475
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_index_tricks.py	-rw-rw-r--	0/0	9198
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_io.py	-rw-rw-r--	0/0	61250
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_polynomial.py	-rw-rw-r--	0/0	4511
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_recfunctions.py	-rw-rw-r--	0/0	28601
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_regression.py	-rw-rw-r--	0/0	8028
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_shape_base.py	-rw-rw-r--	0/0	10162
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_stride_tricks.py	-rw-rw-r--	0/0	6949
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_twodim_base.py	-rw-rw-r--	0/0	11652
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_type_check.py	-rw-rw-r--	0/0	10574
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_ufunclike.py	-rw-rw-r--	0/0	1924
-/usr/lib/python2.7/site-packages/numpy/lib/tests/test_utils.py	-rw-rw-r--	0/0	920
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test__datasource.py	-rw-r--r--	0/0	10144
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test__iotools.py	-rw-r--r--	0/0	13435
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_arraypad.py	-rw-r--r--	0/0	24409
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_arraysetops.py	-rw-r--r--	0/0	7697
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_arrayterator.py	-rw-r--r--	0/0	1433
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_financial.py	-rw-r--r--	0/0	5447
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_format.py	-rw-r--r--	0/0	25641
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_function_base.py	-rw-r--r--	0/0	51475
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_index_tricks.py	-rw-r--r--	0/0	9198
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_io.py	-rw-r--r--	0/0	61250
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_polynomial.py	-rw-r--r--	0/0	4511
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_recfunctions.py	-rw-r--r--	0/0	28601
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_regression.py	-rw-r--r--	0/0	8028
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_shape_base.py	-rw-r--r--	0/0	10162
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_stride_tricks.py	-rw-r--r--	0/0	6949
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_twodim_base.py	-rw-r--r--	0/0	11652
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_type_check.py	-rw-r--r--	0/0	10574
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_ufunclike.py	-rw-r--r--	0/0	1924
+/usr/lib/python2.7/site-packages/numpy/lib/tests/test_utils.py	-rw-r--r--	0/0	920
 /usr/lib/python2.7/site-packages/numpy/lib/twodim_base.py	-rw-r--r--	0/0	23635
 /usr/lib/python2.7/site-packages/numpy/lib/twodim_base.pyc	-rw-r--r--	0/0	27740
 /usr/lib/python2.7/site-packages/numpy/lib/type_check.py	-rw-r--r--	0/0	15807
@@ -4639,9 +4644,9 @@
 /usr/lib/python2.7/site-packages/numpy/linalg/setupscons.py	-rw-r--r--	0/0	704
 /usr/lib/python2.7/site-packages/numpy/linalg/setupscons.pyc	-rw-r--r--	0/0	1151
 /usr/lib/python2.7/site-packages/numpy/linalg/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/linalg/tests/test_build.py	-rw-rw-r--	0/0	1684
-/usr/lib/python2.7/site-packages/numpy/linalg/tests/test_linalg.py	-rw-rw-r--	0/0	16285
-/usr/lib/python2.7/site-packages/numpy/linalg/tests/test_regression.py	-rw-rw-r--	0/0	2246
+/usr/lib/python2.7/site-packages/numpy/linalg/tests/test_build.py	-rw-r--r--	0/0	1684
+/usr/lib/python2.7/site-packages/numpy/linalg/tests/test_linalg.py	-rw-r--r--	0/0	16285
+/usr/lib/python2.7/site-packages/numpy/linalg/tests/test_regression.py	-rw-r--r--	0/0	2246
 /usr/lib/python2.7/site-packages/numpy/ma	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/ma/__init__.py	-rw-r--r--	0/0	1494
 /usr/lib/python2.7/site-packages/numpy/ma/__init__.pyc	-rw-r--r--	0/0	1825
@@ -4658,12 +4663,12 @@
 /usr/lib/python2.7/site-packages/numpy/ma/setupscons.py	-rw-r--r--	0/0	585
 /usr/lib/python2.7/site-packages/numpy/ma/setupscons.pyc	-rw-r--r--	0/0	1140
 /usr/lib/python2.7/site-packages/numpy/ma/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/ma/tests/test_core.py	-rw-rw-r--	0/0	133299
-/usr/lib/python2.7/site-packages/numpy/ma/tests/test_extras.py	-rw-rw-r--	0/0	33795
-/usr/lib/python2.7/site-packages/numpy/ma/tests/test_mrecords.py	-rw-rw-r--	0/0	20493
-/usr/lib/python2.7/site-packages/numpy/ma/tests/test_old_ma.py	-rw-rw-r--	0/0	34497
-/usr/lib/python2.7/site-packages/numpy/ma/tests/test_regression.py	-rw-rw-r--	0/0	1364
-/usr/lib/python2.7/site-packages/numpy/ma/tests/test_subclassing.py	-rw-rw-r--	0/0	6334
+/usr/lib/python2.7/site-packages/numpy/ma/tests/test_core.py	-rw-r--r--	0/0	133299
+/usr/lib/python2.7/site-packages/numpy/ma/tests/test_extras.py	-rw-r--r--	0/0	33795
+/usr/lib/python2.7/site-packages/numpy/ma/tests/test_mrecords.py	-rw-r--r--	0/0	20493
+/usr/lib/python2.7/site-packages/numpy/ma/tests/test_old_ma.py	-rw-r--r--	0/0	34497
+/usr/lib/python2.7/site-packages/numpy/ma/tests/test_regression.py	-rw-r--r--	0/0	1364
+/usr/lib/python2.7/site-packages/numpy/ma/tests/test_subclassing.py	-rw-r--r--	0/0	6334
 /usr/lib/python2.7/site-packages/numpy/ma/testutils.py	-rw-r--r--	0/0	10042
 /usr/lib/python2.7/site-packages/numpy/ma/testutils.pyc	-rw-r--r--	0/0	11755
 /usr/lib/python2.7/site-packages/numpy/ma/timer_comparison.py	-rw-r--r--	0/0	17254
@@ -4682,10 +4687,10 @@
 /usr/lib/python2.7/site-packages/numpy/matrixlib/setupscons.py	-rw-r--r--	0/0	399
 /usr/lib/python2.7/site-packages/numpy/matrixlib/setupscons.pyc	-rw-r--r--	0/0	922
 /usr/lib/python2.7/site-packages/numpy/matrixlib/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/matrixlib/tests/test_defmatrix.py	-rw-rw-r--	0/0	12107
-/usr/lib/python2.7/site-packages/numpy/matrixlib/tests/test_multiarray.py	-rw-rw-r--	0/0	514
-/usr/lib/python2.7/site-packages/numpy/matrixlib/tests/test_numeric.py	-rw-rw-r--	0/0	238
-/usr/lib/python2.7/site-packages/numpy/matrixlib/tests/test_regression.py	-rw-rw-r--	0/0	987
+/usr/lib/python2.7/site-packages/numpy/matrixlib/tests/test_defmatrix.py	-rw-r--r--	0/0	12107
+/usr/lib/python2.7/site-packages/numpy/matrixlib/tests/test_multiarray.py	-rw-r--r--	0/0	514
+/usr/lib/python2.7/site-packages/numpy/matrixlib/tests/test_numeric.py	-rw-r--r--	0/0	238
+/usr/lib/python2.7/site-packages/numpy/matrixlib/tests/test_regression.py	-rw-r--r--	0/0	987
 /usr/lib/python2.7/site-packages/numpy/numarray	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/numarray/__init__.py	-rw-r--r--	0/0	554
 /usr/lib/python2.7/site-packages/numpy/numarray/__init__.pyc	-rw-r--r--	0/0	739
@@ -4706,12 +4711,12 @@
 /usr/lib/python2.7/site-packages/numpy/numarray/image.pyc	-rw-r--r--	0/0	641
 /usr/lib/python2.7/site-packages/numpy/numarray/include	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/numarray/include/numpy	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/arraybase.h	-rw-rw-r--	0/0	1604
-/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/cfunc.h	-rw-rw-r--	0/0	3070
-/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/ieeespecial.h	-rw-rw-r--	0/0	3764
-/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/libnumarray.h	-rw-rw-r--	0/0	38478
-/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/numcomplex.h	-rw-rw-r--	0/0	13561
-/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/nummacro.h	-rw-rw-r--	0/0	15126
+/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/arraybase.h	-rw-r--r--	0/0	1604
+/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/cfunc.h	-rw-r--r--	0/0	3070
+/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/ieeespecial.h	-rw-r--r--	0/0	3764
+/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/libnumarray.h	-rw-r--r--	0/0	38478
+/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/numcomplex.h	-rw-r--r--	0/0	13561
+/usr/lib/python2.7/site-packages/numpy/numarray/include/numpy/nummacro.h	-rw-r--r--	0/0	15126
 /usr/lib/python2.7/site-packages/numpy/numarray/linear_algebra.py	-rw-r--r--	0/0	318
 /usr/lib/python2.7/site-packages/numpy/numarray/linear_algebra.pyc	-rw-r--r--	0/0	859
 /usr/lib/python2.7/site-packages/numpy/numarray/ma.py	-rw-r--r--	0/0	35
@@ -4778,8 +4783,8 @@
 /usr/lib/python2.7/site-packages/numpy/oldnumeric/setupscons.py	-rw-r--r--	0/0	282
 /usr/lib/python2.7/site-packages/numpy/oldnumeric/setupscons.pyc	-rw-r--r--	0/0	807
 /usr/lib/python2.7/site-packages/numpy/oldnumeric/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/oldnumeric/tests/test_oldnumeric.py	-rw-rw-r--	0/0	3173
-/usr/lib/python2.7/site-packages/numpy/oldnumeric/tests/test_regression.py	-rw-rw-r--	0/0	235
+/usr/lib/python2.7/site-packages/numpy/oldnumeric/tests/test_oldnumeric.py	-rw-r--r--	0/0	3173
+/usr/lib/python2.7/site-packages/numpy/oldnumeric/tests/test_regression.py	-rw-r--r--	0/0	235
 /usr/lib/python2.7/site-packages/numpy/oldnumeric/typeconv.py	-rw-r--r--	0/0	1622
 /usr/lib/python2.7/site-packages/numpy/oldnumeric/typeconv.pyc	-rw-r--r--	0/0	2112
 /usr/lib/python2.7/site-packages/numpy/oldnumeric/ufuncs.py	-rw-r--r--	0/0	1231
@@ -4808,29 +4813,29 @@
 /usr/lib/python2.7/site-packages/numpy/polynomial/setup.py	-rw-r--r--	0/0	336
 /usr/lib/python2.7/site-packages/numpy/polynomial/setup.pyc	-rw-r--r--	0/0	858
 /usr/lib/python2.7/site-packages/numpy/polynomial/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_chebyshev.py	-rw-rw-r--	0/0	17541
-/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_classes.py	-rw-rw-r--	0/0	16047
-/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_hermite.py	-rw-rw-r--	0/0	16286
-/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_hermite_e.py	-rw-rw-r--	0/0	16441
-/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_laguerre.py	-rw-rw-r--	0/0	15849
-/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_legendre.py	-rw-rw-r--	0/0	16058
-/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_polynomial.py	-rw-rw-r--	0/0	14821
-/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_polyutils.py	-rw-rw-r--	0/0	2914
-/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_printing.py	-rw-rw-r--	0/0	1935
+/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_chebyshev.py	-rw-r--r--	0/0	17541
+/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_classes.py	-rw-r--r--	0/0	16047
+/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_hermite.py	-rw-r--r--	0/0	16286
+/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_hermite_e.py	-rw-r--r--	0/0	16441
+/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_laguerre.py	-rw-r--r--	0/0	15849
+/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_legendre.py	-rw-r--r--	0/0	16058
+/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_polynomial.py	-rw-r--r--	0/0	14821
+/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_polyutils.py	-rw-r--r--	0/0	2914
+/usr/lib/python2.7/site-packages/numpy/polynomial/tests/test_printing.py	-rw-r--r--	0/0	1935
 /usr/lib/python2.7/site-packages/numpy/random	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/numpy/random/__init__.py	-rw-r--r--	0/0	5118
 /usr/lib/python2.7/site-packages/numpy/random/__init__.pyc	-rw-r--r--	0/0	5709
 /usr/lib/python2.7/site-packages/numpy/random/info.py	-rw-r--r--	0/0	5072
 /usr/lib/python2.7/site-packages/numpy/random/info.pyc	-rw-r--r--	0/0	5432
 /usr/lib/python2.7/site-packages/numpy/random/mtrand.so	-rwxr-xr-x	0/0	453152
-/usr/lib/python2.7/site-packages/numpy/random/randomkit.h	-rw-rw-r--	0/0	5380
+/usr/lib/python2.7/site-packages/numpy/random/randomkit.h	-rw-r--r--	0/0	5380
 /usr/lib/python2.7/site-packages/numpy/random/setup.py	-rw-r--r--	0/0	2207
 /usr/lib/python2.7/site-packages/numpy/random/setup.pyc	-rw-r--r--	0/0	2974
 /usr/lib/python2.7/site-packages/numpy/random/setupscons.py	-rw-r--r--	0/0	1384
 /usr/lib/python2.7/site-packages/numpy/random/setupscons.pyc	-rw-r--r--	0/0	1782
 /usr/lib/python2.7/site-packages/numpy/random/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/random/tests/test_random.py	-rw-rw-r--	0/0	23877
-/usr/lib/python2.7/site-packages/numpy/random/tests/test_regression.py	-rw-rw-r--	0/0	2720
+/usr/lib/python2.7/site-packages/numpy/random/tests/test_random.py	-rw-r--r--	0/0	23877
+/usr/lib/python2.7/site-packages/numpy/random/tests/test_regression.py	-rw-r--r--	0/0	2720
 /usr/lib/python2.7/site-packages/numpy/setup.py	-rw-r--r--	0/0	946
 /usr/lib/python2.7/site-packages/numpy/setup.pyc	-rw-r--r--	0/0	1248
 /usr/lib/python2.7/site-packages/numpy/setupscons.py	-rw-r--r--	0/0	1486
@@ -4855,14 +4860,14 @@
 /usr/lib/python2.7/site-packages/numpy/testing/setupscons.py	-rw-r--r--	0/0	564
 /usr/lib/python2.7/site-packages/numpy/testing/setupscons.pyc	-rw-r--r--	0/0	1051
 /usr/lib/python2.7/site-packages/numpy/testing/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/testing/tests/test_decorators.py	-rw-rw-r--	0/0	4070
-/usr/lib/python2.7/site-packages/numpy/testing/tests/test_doctesting.py	-rw-rw-r--	0/0	1255
-/usr/lib/python2.7/site-packages/numpy/testing/tests/test_utils.py	-rw-rw-r--	0/0	15623
+/usr/lib/python2.7/site-packages/numpy/testing/tests/test_decorators.py	-rw-r--r--	0/0	4070
+/usr/lib/python2.7/site-packages/numpy/testing/tests/test_doctesting.py	-rw-r--r--	0/0	1255
+/usr/lib/python2.7/site-packages/numpy/testing/tests/test_utils.py	-rw-r--r--	0/0	15623
 /usr/lib/python2.7/site-packages/numpy/testing/utils.py	-rw-r--r--	0/0	50525
 /usr/lib/python2.7/site-packages/numpy/testing/utils.pyc	-rw-r--r--	0/0	54231
 /usr/lib/python2.7/site-packages/numpy/tests	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/numpy/tests/test_ctypeslib.py	-rw-rw-r--	0/0	3915
-/usr/lib/python2.7/site-packages/numpy/tests/test_matlib.py	-rw-rw-r--	0/0	1510
+/usr/lib/python2.7/site-packages/numpy/tests/test_ctypeslib.py	-rw-r--r--	0/0	3915
+/usr/lib/python2.7/site-packages/numpy/tests/test_matlib.py	-rw-r--r--	0/0	1510
 /usr/lib/python2.7/site-packages/numpy/version.py	-rw-r--r--	0/0	228
 /usr/lib/python2.7/site-packages/numpy/version.pyc	-rw-r--r--	0/0	432
 /usr/lib/python2.7/site-packages/pip	drwxr-xr-x	0/0	
@@ -4949,185 +4954,113 @@
 /usr/lib/python2.7/site-packages/posix_ipc-0.9.9-py2.7.egg-info	-rw-r--r--	0/0	2129
 /usr/lib/python2.7/site-packages/posix_ipc.so	-rwxr-xr-x	0/0	27940
 /usr/lib/python2.7/site-packages/pymavlink	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink-1.1.56-py2.7.egg-info	-rw-r--r--	0/0	964
-/usr/lib/python2.7/site-packages/pymavlink/DFReader.py	-rw-r--r--	0/0	22884
-/usr/lib/python2.7/site-packages/pymavlink/DFReader.pyc	-rw-r--r--	0/0	23725
-/usr/lib/python2.7/site-packages/pymavlink/__init__.py	-rw-r--r--	0/0	92
-/usr/lib/python2.7/site-packages/pymavlink/__init__.pyc	-rw-r--r--	0/0	249
+/usr/lib/python2.7/site-packages/pymavlink-2.4.37-py2.7.egg-info	drwxr-xr-x	0/0	
+/usr/lib/python2.7/site-packages/pymavlink-2.4.37-py2.7.egg-info/PKG-INFO	-rw-r--r--	0/0	7402
+/usr/lib/python2.7/site-packages/pymavlink-2.4.37-py2.7.egg-info/SOURCES.txt	-rw-r--r--	0/0	1520
+/usr/lib/python2.7/site-packages/pymavlink-2.4.37-py2.7.egg-info/dependency_links.txt	-rw-r--r--	0/0	1
+/usr/lib/python2.7/site-packages/pymavlink-2.4.37-py2.7.egg-info/top_level.txt	-rw-r--r--	0/0	10
+/usr/lib/python2.7/site-packages/pymavlink/CSVReader.py	-rw-r--r--	0/0	6370
+/usr/lib/python2.7/site-packages/pymavlink/CSVReader.pyc	-rw-r--r--	0/0	7671
+/usr/lib/python2.7/site-packages/pymavlink/DFReader.py	-rw-r--r--	0/0	46070
+/usr/lib/python2.7/site-packages/pymavlink/DFReader.pyc	-rw-r--r--	0/0	38622
+/usr/lib/python2.7/site-packages/pymavlink/__init__.py	-rw-r--r--	0/0	81
+/usr/lib/python2.7/site-packages/pymavlink/__init__.pyc	-rw-r--r--	0/0	250
 /usr/lib/python2.7/site-packages/pymavlink/dialects	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/pymavlink/dialects/__init__.py	-rw-r--r--	0/0	0
 /usr/lib/python2.7/site-packages/pymavlink/dialects/__init__.pyc	-rw-r--r--	0/0	150
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/__init__.py	-rw-r--r--	0/0	0
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/__init__.pyc	-rw-r--r--	0/0	154
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/ardupilotmega.py	-rw-r--r--	0/0	333876
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/ardupilotmega.pyc	-rw-r--r--	0/0	323145
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/ardupilotmega.xml	-rw-r--r--	0/0	16016
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/common.py	-rw-r--r--	0/0	275999
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/common.pyc	-rw-r--r--	0/0	266043
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/common.xml	-rw-r--r--	0/0	77075
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/minimal.py	-rw-r--r--	0/0	18725
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/minimal.pyc	-rw-r--r--	0/0	20265
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/minimal.xml	-rw-r--r--	0/0	891
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/pixhawk.py	-rw-r--r--	0/0	352602
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/pixhawk.pyc	-rw-r--r--	0/0	341982
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/pixhawk.xml	-rw-r--r--	0/0	15721
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/slugs.py	-rw-r--r--	0/0	304894
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/slugs.pyc	-rw-r--r--	0/0	295262
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/slugs.xml	-rw-r--r--	0/0	7705
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/test.py	-rw-r--r--	0/0	22332
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/test.pyc	-rw-r--r--	0/0	23092
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/test.xml	-rw-r--r--	0/0	1768
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/ualberta.py	-rw-r--r--	0/0	286950
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/ualberta.pyc	-rw-r--r--	0/0	276991
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v09/ualberta.xml	-rw-r--r--	0/0	3482
 /usr/lib/python2.7/site-packages/pymavlink/dialects/v10	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ASLUAV.py	-rw-r--r--	0/0	677870
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ASLUAV.pyc	-rw-r--r--	0/0	606529
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ASLUAV.xml	-rw-r--r--	0/0	8795
 /usr/lib/python2.7/site-packages/pymavlink/dialects/v10/__init__.py	-rw-r--r--	0/0	0
 /usr/lib/python2.7/site-packages/pymavlink/dialects/v10/__init__.pyc	-rw-r--r--	0/0	154
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ardupilotmega.py	-rw-r--r--	0/0	848794
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ardupilotmega.pyc	-rw-r--r--	0/0	760660
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ardupilotmega.xml	-rw-r--r--	0/0	72578
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/autoquad.py	-rw-r--r--	0/0	659158
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/autoquad.pyc	-rw-r--r--	0/0	588890
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/autoquad.xml	-rw-r--r--	0/0	6757
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/common.py	-rw-r--r--	0/0	641421
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/common.pyc	-rw-r--r--	0/0	572590
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/common.xml	-rw-r--r--	0/0	228508
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/matrixpilot.py	-rw-r--r--	0/0	744473
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/matrixpilot.pyc	-rw-r--r--	0/0	659417
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/matrixpilot.xml	-rw-r--r--	0/0	21531
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/minimal.py	-rw-r--r--	0/0	31058
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/minimal.pyc	-rw-r--r--	0/0	27671
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/minimal.xml	-rw-r--r--	0/0	11529
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/pixhawk.py	-rw-r--r--	0/0	709145
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/pixhawk.pyc	-rw-r--r--	0/0	637744
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/pixhawk.xml	-rw-r--r--	0/0	15615
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/python_array_test.py	-rw-r--r--	0/0	659879
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/python_array_test.pyc	-rw-r--r--	0/0	599745
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/python_array_test.xml	-rw-r--r--	0/0	3212
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/slugs.py	-rw-r--r--	0/0	704443
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/slugs.pyc	-rw-r--r--	0/0	633383
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/slugs.xml	-rw-r--r--	0/0	20177
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/test.py	-rw-r--r--	0/0	22332
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/test.pyc	-rw-r--r--	0/0	23097
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/test.xml	-rw-r--r--	0/0	1785
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ualberta.py	-rw-r--r--	0/0	652372
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ualberta.pyc	-rw-r--r--	0/0	583993
-/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ualberta.xml	-rw-r--r--	0/0	3581
-/usr/lib/python2.7/site-packages/pymavlink/fgFDM.py	-rw-r--r--	0/0	9580
-/usr/lib/python2.7/site-packages/pymavlink/fgFDM.pyc	-rw-r--r--	0/0	8485
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ardupilotmega.py	-rw-r--r--	0/0	1463011
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/ardupilotmega.pyc	-rw-r--r--	0/0	1207267
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/common.py	-rw-r--r--	0/0	1193933
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v10/common.pyc	-rw-r--r--	0/0	983384
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v20	drwxr-xr-x	0/0	
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v20/__init__.py	-rw-r--r--	0/0	0
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v20/__init__.pyc	-rw-r--r--	0/0	154
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v20/ardupilotmega.py	-rw-r--r--	0/0	2190711
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v20/ardupilotmega.pyc	-rw-r--r--	0/0	1838168
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v20/common.py	-rw-r--r--	0/0	1731479
+/usr/lib/python2.7/site-packages/pymavlink/dialects/v20/common.pyc	-rw-r--r--	0/0	1445184
+/usr/lib/python2.7/site-packages/pymavlink/fgFDM.py	-rw-r--r--	0/0	9963
+/usr/lib/python2.7/site-packages/pymavlink/fgFDM.pyc	-rw-r--r--	0/0	8619
 /usr/lib/python2.7/site-packages/pymavlink/generator	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/pymavlink/generator/C	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v0.9	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v0.9/checksum.h	-rw-r--r--	0/0	2163
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v0.9/mavlink_helpers.h	-rw-r--r--	0/0	16670
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v0.9/mavlink_types.h	-rw-r--r--	0/0	11138
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v0.9/protocol.h	-rw-r--r--	0/0	11682
 /usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/checksum.h	-rw-r--r--	0/0	2198
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/mavlink_conversions.h	-rw-r--r--	0/0	6369
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/mavlink_helpers.h	-rw-r--r--	0/0	21633
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/mavlink_types.h	-rw-r--r--	0/0	8535
-/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/protocol.h	-rw-r--r--	0/0	12511
+/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/checksum.h	-rw-r--r--	0/0	2231
+/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/mavlink_conversions.h	-rw-r--r--	0/0	6477
+/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/mavlink_helpers.h	-rw-r--r--	0/0	21293
+/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/mavlink_types.h	-rw-r--r--	0/0	8573
+/usr/lib/python2.7/site-packages/pymavlink/generator/C/include_v1.0/protocol.h	-rw-r--r--	0/0	12673
+/usr/lib/python2.7/site-packages/pymavlink/generator/CS	drwxr-xr-x	0/0	
+/usr/lib/python2.7/site-packages/pymavlink/generator/CS/MAVLink.csproj	-rw-r--r--	0/0	2260
+/usr/lib/python2.7/site-packages/pymavlink/generator/CS/MAVLinkMessage.cs	-rw-r--r--	0/0	5931
+/usr/lib/python2.7/site-packages/pymavlink/generator/CS/MavlinkCRC.cs	-rw-r--r--	0/0	1246
+/usr/lib/python2.7/site-packages/pymavlink/generator/CS/MavlinkParse.cs	-rw-r--r--	0/0	11999
+/usr/lib/python2.7/site-packages/pymavlink/generator/CS/MavlinkUtil.cs	-rw-r--r--	0/0	12271
 /usr/lib/python2.7/site-packages/pymavlink/generator/__init__.py	-rw-r--r--	0/0	31
 /usr/lib/python2.7/site-packages/pymavlink/generator/__init__.pyc	-rw-r--r--	0/0	198
 /usr/lib/python2.7/site-packages/pymavlink/generator/java	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/pymavlink/generator/java/lib	drwxr-xr-x	0/0	
 /usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages/MAVLinkMessage.java	-rw-r--r--	0/0	623
-/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages/MAVLinkPayload.java	-rw-r--r--	0/0	3032
-/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages/MAVLinkStats.java	-rw-r--r--	0/0	1505
-/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Parser.java	-rw-r--r--	0/0	3248
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/__init__.py	-rw-r--r--	0/0	0
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/__init__.pyc	-rw-r--r--	0/0	155
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/__init__.py	-rw-r--r--	0/0	3040
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/__init__.pyc	-rw-r--r--	0/0	1284
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlif4Dom.py	-rw-r--r--	0/0	5669
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlif4Dom.pyc	-rw-r--r--	0/0	4567
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifApi.py	-rw-r--r--	0/0	55686
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifApi.pyc	-rw-r--r--	0/0	53309
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifBase.py	-rw-r--r--	0/0	5371
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifBase.pyc	-rw-r--r--	0/0	3850
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifDom.py	-rw-r--r--	0/0	14814
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifDom.pyc	-rw-r--r--	0/0	14885
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifElementTree.py	-rw-r--r--	0/0	15230
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifElementTree.pyc	-rw-r--r--	0/0	16649
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifMinidom.py	-rw-r--r--	0/0	8493
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifMinidom.pyc	-rw-r--r--	0/0	7585
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifODict.py	-rw-r--r--	0/0	1506
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifODict.pyc	-rw-r--r--	0/0	3271
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifUtils.py	-rw-r--r--	0/0	12485
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmlifUtils.pyc	-rw-r--r--	0/0	9909
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmliftest.py	-rw-r--r--	0/0	695
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/genxmlif/xmliftest.pyc	-rw-r--r--	0/0	875
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/XInclude.xsd	-rw-r--r--	0/0	1954
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/XMLSchema-instance.xsd	-rw-r--r--	0/0	1049
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/XMLSchema.xsd	-rw-r--r--	0/0	40812
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/__init__.py	-rw-r--r--	0/0	2461
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/__init__.pyc	-rw-r--r--	0/0	852
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/datatypes.xsd	-rw-r--r--	0/0	45454
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/minixsvWrapper.py	-rw-r--r--	0/0	2400
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/minixsvWrapper.pyc	-rw-r--r--	0/0	2397
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/pyxsval.py	-rw-r--r--	0/0	15221
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/pyxsval.pyc	-rw-r--r--	0/0	9345
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xml.xsd	-rw-r--r--	0/0	5618
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalBase.py	-rw-r--r--	0/0	67072
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalBase.pyc	-rw-r--r--	0/0	39598
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalErrorHandler.py	-rw-r--r--	0/0	5624
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalErrorHandler.pyc	-rw-r--r--	0/0	4485
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalSchema.py	-rw-r--r--	0/0	37627
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalSchema.pyc	-rw-r--r--	0/0	23630
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalSimpleTypes.py	-rw-r--r--	0/0	35612
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalSimpleTypes.pyc	-rw-r--r--	0/0	25585
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalUtils.py	-rw-r--r--	0/0	48932
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalUtils.pyc	-rw-r--r--	0/0	28724
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalXmlIf.py	-rw-r--r--	0/0	4607
-/usr/lib/python2.7/site-packages/pymavlink/generator/lib/minixsv/xsvalXmlIf.pyc	-rw-r--r--	0/0	4105
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavcrc.py	-rw-r--r--	0/0	830
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavcrc.pyc	-rw-r--r--	0/0	1487
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen.py	-rw-r--r--	0/0	6271
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen.pyc	-rw-r--r--	0/0	5657
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_c.py	-rw-r--r--	0/0	21028
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_c.pyc	-rw-r--r--	0/0	21156
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_cs.py	-rw-r--r--	0/0	11787
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_cs.pyc	-rw-r--r--	0/0	11174
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_java.py	-rw-r--r--	0/0	19464
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_java.pyc	-rw-r--r--	0/0	19244
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_javascript.py	-rw-r--r--	0/0	17827
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_javascript.pyc	-rw-r--r--	0/0	18432
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_objc.py	-rw-r--r--	0/0	13535
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_objc.pyc	-rw-r--r--	0/0	13420
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_python.py	-rw-r--r--	0/0	23891
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_python.pyc	-rw-r--r--	0/0	24666
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_wlua.py	-rw-r--r--	0/0	9787
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_wlua.pyc	-rw-r--r--	0/0	10962
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavparse.py	-rw-r--r--	0/0	14440
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavparse.pyc	-rw-r--r--	0/0	14574
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavschema.xsd	-rw-r--r--	0/0	4755
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavtemplate.py	-rw-r--r--	0/0	5597
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavtemplate.pyc	-rw-r--r--	0/0	4512
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavtestgen.py	-rw-r--r--	0/0	3552
-/usr/lib/python2.7/site-packages/pymavlink/generator/mavtestgen.pyc	-rw-r--r--	0/0	4144
-/usr/lib/python2.7/site-packages/pymavlink/mavextra.py	-rw-r--r--	0/0	31368
-/usr/lib/python2.7/site-packages/pymavlink/mavextra.pyc	-rw-r--r--	0/0	35997
-/usr/lib/python2.7/site-packages/pymavlink/mavnative	drwxr-xr-x	0/0	
-/usr/lib/python2.7/site-packages/pymavlink/mavnative/mavlink_defaults.h	-rw-r--r--	0/0	438
-/usr/lib/python2.7/site-packages/pymavlink/mavparm.py	-rw-r--r--	0/0	4665
-/usr/lib/python2.7/site-packages/pymavlink/mavparm.pyc	-rw-r--r--	0/0	4746
-/usr/lib/python2.7/site-packages/pymavlink/mavutil.py	-rw-r--r--	0/0	57153
-/usr/lib/python2.7/site-packages/pymavlink/mavutil.pyc	-rw-r--r--	0/0	54791
-/usr/lib/python2.7/site-packages/pymavlink/mavwp.py	-rw-r--r--	0/0	21133
-/usr/lib/python2.7/site-packages/pymavlink/mavwp.pyc	-rw-r--r--	0/0	22100
-/usr/lib/python2.7/site-packages/pymavlink/quaternion.py	-rw-r--r--	0/0	18840
-/usr/lib/python2.7/site-packages/pymavlink/quaternion.pyc	-rw-r--r--	0/0	21250
-/usr/lib/python2.7/site-packages/pymavlink/rotmat.py	-rw-r--r--	0/0	13353
-/usr/lib/python2.7/site-packages/pymavlink/rotmat.pyc	-rw-r--r--	0/0	17140
+/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages/Description.java	-rw-r--r--	0/0	829
+/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages/MAVLinkMessage.java	-rw-r--r--	0/0	919
+/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages/MAVLinkPayload.java	-rw-r--r--	0/0	6180
+/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages/MAVLinkStats.java	-rw-r--r--	0/0	4633
+/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages/Units.java	-rw-r--r--	0/0	1277
+/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Messages/UnitsEnum.java	-rw-r--r--	0/0	3421
+/usr/lib/python2.7/site-packages/pymavlink/generator/java/lib/Parser.java	-rw-r--r--	0/0	7807
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavcrc.py	-rw-r--r--	0/0	1175
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavcrc.pyc	-rw-r--r--	0/0	1765
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen.py	-rw-r--r--	0/0	14730
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen.pyc	-rw-r--r--	0/0	12321
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_c.py	-rw-r--r--	0/0	25481
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_c.pyc	-rw-r--r--	0/0	24690
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_cpp11.py	-rw-r--r--	0/0	12754
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_cpp11.pyc	-rw-r--r--	0/0	12887
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_cs.py	-rw-r--r--	0/0	13893
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_cs.pyc	-rw-r--r--	0/0	12958
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_java.py	-rw-r--r--	0/0	27074
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_java.pyc	-rw-r--r--	0/0	27376
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_javascript.py	-rw-r--r--	0/0	47022
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_javascript.pyc	-rw-r--r--	0/0	43647
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_javascript_stable.py	-rw-r--r--	0/0	24126
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_javascript_stable.pyc	-rw-r--r--	0/0	24049
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_lua.py	-rw-r--r--	0/0	4079
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_lua.pyc	-rw-r--r--	0/0	4351
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_objc.py	-rw-r--r--	0/0	13498
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_objc.pyc	-rw-r--r--	0/0	13437
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_python.py	-rw-r--r--	0/0	38716
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_python.pyc	-rw-r--r--	0/0	38356
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_swift.py	-rw-r--r--	0/0	15030
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_swift.pyc	-rw-r--r--	0/0	15571
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_typescript.py	-rw-r--r--	0/0	5693
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_typescript.pyc	-rw-r--r--	0/0	5935
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_wlua.py	-rw-r--r--	0/0	23550
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavgen_wlua.pyc	-rw-r--r--	0/0	24582
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavparse.py	-rw-r--r--	0/0	23860
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavparse.pyc	-rw-r--r--	0/0	19660
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavschema.xsd	-rw-r--r--	0/0	14757
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavtemplate.py	-rw-r--r--	0/0	5626
+/usr/lib/python2.7/site-packages/pymavlink/generator/mavtemplate.pyc	-rw-r--r--	0/0	4558
+/usr/lib/python2.7/site-packages/pymavlink/generator/swift	drwxr-xr-x	0/0	
+/usr/lib/python2.7/site-packages/pymavlink/generator/swift/MAVLink.swift	-rw-r--r--	0/0	43753
+/usr/lib/python2.7/site-packages/pymavlink/mavexpression.py	-rw-r--r--	0/0	1384
+/usr/lib/python2.7/site-packages/pymavlink/mavexpression.pyc	-rw-r--r--	0/0	1355
+/usr/lib/python2.7/site-packages/pymavlink/mavextra.py	-rw-r--r--	0/0	69765
+/usr/lib/python2.7/site-packages/pymavlink/mavextra.pyc	-rw-r--r--	0/0	80651
+/usr/lib/python2.7/site-packages/pymavlink/mavparm.py	-rw-r--r--	0/0	6629
+/usr/lib/python2.7/site-packages/pymavlink/mavparm.pyc	-rw-r--r--	0/0	6348
+/usr/lib/python2.7/site-packages/pymavlink/mavtestgen.py	-rw-r--r--	0/0	3689
+/usr/lib/python2.7/site-packages/pymavlink/mavtestgen.pyc	-rw-r--r--	0/0	4199
+/usr/lib/python2.7/site-packages/pymavlink/mavutil.py	-rw-r--r--	0/0	98584
+/usr/lib/python2.7/site-packages/pymavlink/mavutil.pyc	-rw-r--r--	0/0	84765
+/usr/lib/python2.7/site-packages/pymavlink/mavwp.py	-rw-r--r--	0/0	23446
+/usr/lib/python2.7/site-packages/pymavlink/mavwp.pyc	-rw-r--r--	0/0	23445
+/usr/lib/python2.7/site-packages/pymavlink/quaternion.py	-rw-r--r--	0/0	18941
+/usr/lib/python2.7/site-packages/pymavlink/quaternion.pyc	-rw-r--r--	0/0	21337
+/usr/lib/python2.7/site-packages/pymavlink/rotmat.py	-rw-r--r--	0/0	17047
+/usr/lib/python2.7/site-packages/pymavlink/rotmat.pyc	-rw-r--r--	0/0	20652
 /usr/lib/python2.7/site-packages/pyparsing-2.0.1-py2.7.egg-info	-rw-r--r--	0/0	970
 /usr/lib/python2.7/site-packages/pyparsing.py	-rw-r--r--	0/0	154099
 /usr/lib/python2.7/site-packages/pyparsing.pyc	-rw-r--r--	0/0	151083
@@ -7577,7 +7510,7 @@
 /usr/sbin/switch_root	-rwxr-xr-x	0/0	8132
 /usr/sbin/udhcpd	lrwxrwxrwx	0/0	/bin/busybox.nosuid
 /usr/sbin/update-pciids	-rwxr-xr-x	0/0	1749
-/usr/sbin/update-rc.d	-rwxr-xr-x	0/0	4730
+/usr/sbin/update-rc.d	-rwxr-xr-x	0/0	4804
 /usr/sbin/update-usbids.sh	-rwxr-xr-x	0/0	1069
 /usr/sbin/useradd	-rwxr-xr-x	0/0	68976
 /usr/sbin/userdel	-rwxr-xr-x	0/0	43932
@@ -7596,6 +7529,9 @@
 /usr/share/alsa/pcm/default.conf	-rw-r--r--	0/0	762
 /usr/share/alsa/pcm/dmix.conf	-rw-r--r--	0/0	1517
 /usr/share/alsa/pcm/dsnoop.conf	-rw-r--r--	0/0	1532
+/usr/share/arducopter	drwxr-xr-x	0/0	
+/usr/share/arducopter/Solo.param	-rw-r--r--	0/0	2867
+/usr/share/arducopter/SoloGreen.param	-rw-r--r--	0/0	2864
 /usr/share/beep_registry.arm11.cf	-rw-r--r--	0/0	1093
 /usr/share/beep_registry.arm12.cf	-rw-r--r--	0/0	1278
 /usr/share/beep_registry.arm9.cf	-rw-r--r--	0/0	698
@@ -7627,6 +7563,7 @@
 /usr/share/locale/en_GB/LC_MESSAGES/gst-plugins-base-0.10.mo	-rw-r--r--	0/0	1165
 /usr/share/locale/en_GB/LC_MESSAGES/gst-plugins-good-0.10.mo	-rw-r--r--	0/0	1461
 /usr/share/locale/en_GB/LC_MESSAGES/gstreamer-0.10.mo	-rw-r--r--	0/0	12518
+/usr/share/locale/en_GB/LC_MESSAGES/libc.mo	-rw-r--r--	0/0	1474
 /usr/share/man	drwxr-xr-x	0/0	
 /usr/share/misc	drwxr-xr-x	0/0	
 /usr/share/misc/magic.mgc	-rw-r--r--	0/0	2428912
@@ -12151,7 +12088,7 @@
 /var/lib/opkg/alternatives/traceroute	-rw-r--r--	0/0	41
 /var/lib/opkg/alternatives/true	-rw-r--r--	0/0	33
 /var/lib/opkg/alternatives/tty	-rw-r--r--	0/0	36
-/var/lib/opkg/alternatives/uImage	-rw-r--r--	0/0	57
+/var/lib/opkg/alternatives/uImage	-rw-r--r--	0/0	61
 /var/lib/opkg/alternatives/udhcpc	-rw-r--r--	0/0	36
 /var/lib/opkg/alternatives/udhcpd	-rw-r--r--	0/0	40
 /var/lib/opkg/alternatives/umount	-rw-r--r--	0/0	62
@@ -12178,12 +12115,12 @@
 /var/lib/opkg/alternatives/zcat	-rw-r--r--	0/0	33
 /var/lib/rpm	drwxr-xr-x	0/0	
 /var/lib/rpm/Arch	-rw-r--r--	0/0	12288
-/var/lib/rpm/Basenames	-rw-r--r--	0/0	491520
+/var/lib/rpm/Basenames	-rw-r--r--	0/0	471040
 /var/lib/rpm/Conflictname	-rw-r--r--	0/0	8192
 /var/lib/rpm/DB_CONFIG	-rw-r--r--	0/0	1006
-/var/lib/rpm/Dirnames	-rw-r--r--	0/0	77824
-/var/lib/rpm/Filedigests	-rw-r--r--	0/0	331776
-/var/lib/rpm/Filepaths	-rw-r--r--	0/0	1290240
+/var/lib/rpm/Dirnames	-rw-r--r--	0/0	86016
+/var/lib/rpm/Filedigests	-rw-r--r--	0/0	339968
+/var/lib/rpm/Filepaths	-rw-r--r--	0/0	1277952
 /var/lib/rpm/Group	-rw-r--r--	0/0	12288
 /var/lib/rpm/Installtid	-rw-r--r--	0/0	12288
 /var/lib/rpm/Name	-rw-r--r--	0/0	24576
@@ -12191,13 +12128,13 @@
 /var/lib/rpm/Obsoletename	-rw-r--r--	0/0	8192
 /var/lib/rpm/Os	-rw-r--r--	0/0	12288
 /var/lib/rpm/Packagecolor	-rw-r--r--	0/0	16384
-/var/lib/rpm/Packages	-rw-r--r--	0/0	3485696
-/var/lib/rpm/Providename	-rw-r--r--	0/0	69632
+/var/lib/rpm/Packages	-rw-r--r--	0/0	3461120
+/var/lib/rpm/Providename	-rw-r--r--	0/0	73728
 /var/lib/rpm/Pubkeys	-rw-r--r--	0/0	12288
 /var/lib/rpm/Release	-rw-r--r--	0/0	12288
-/var/lib/rpm/Requirename	-rw-r--r--	0/0	94208
+/var/lib/rpm/Requirename	-rw-r--r--	0/0	102400
 /var/lib/rpm/Seqno	-rw-r--r--	0/0	8192
-/var/lib/rpm/Sha1header	-rw-r--r--	0/0	40960
+/var/lib/rpm/Sha1header	-rw-r--r--	0/0	32768
 /var/lib/rpm/Sigmd5	-rw-r--r--	0/0	24576
 /var/lib/rpm/Sourcepkgid	-rw-r--r--	0/0	8192
 /var/lib/rpm/Triggername	-rw-r--r--	0/0	8192

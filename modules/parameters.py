@@ -18,6 +18,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 import param_mgr
+import version_mgr
 
 fetch_all_params = param_mgr.fetch_all_params
 fetch_via_mavftp = param_mgr.fetch_via_mavftp
@@ -92,7 +93,7 @@ PARAM_METADATA = {
     "RTL_SPEED": "Return to Launch horizontal speed (cm/s, 800 = 8 m/s)",
     "FENCE_ENABLE": "Geofence enabled (0: Disabled, 1: Enabled)",
     "FENCE_ALT_MAX": "Maximum geofence altitude (meters)",
-    "SERIAL4_PROTOCOL": "Serial 4 communication protocol (1: MAVLink)",
+    "SERIAL4_PROTOCOL": "Serial 4 communication protocol (Solo gimbal: 2 = MAVLink 2 on Open Solo 4.1.0 or newer, 1 = MAVLink 1 on older ones; 8: Gimbal, SIYI A8 Mini)",
     "SERIAL4_BAUD": "Serial 4 baud rate (230: 230400, 115: 115200)"
 }
 
@@ -250,12 +251,13 @@ class ParameterManager(object):
         if os.path.exists(target_file):
             self.load_from_file(target_file)
         else:
+            link = float(version_mgr.solo_mavlink_protocol())    # MAVLink 2 from Open Solo 4.1.0, else 1
             self.params = {
                 "COMPASS_AUTO_ROT": 0.0,
                 "COMPASS_ORIENT": 38.0,
-                "SERIAL0_PROTOCOL": 1.0,
-                "SERIAL1_PROTOCOL": 1.0,
-                "SERIAL4_PROTOCOL": 1.0,
+                "SERIAL0_PROTOCOL": link,
+                "SERIAL1_PROTOCOL": link,
+                "SERIAL4_PROTOCOL": link,
                 "SERIAL4_BAUD": 230.0,
                 "MNT1_TYPE": 2.0,
                 "MNT1_PITCH_MAX": 0.0,

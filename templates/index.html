@@ -666,7 +666,7 @@
                 <p class="card-desc">
                     Resets every parameter on the Solo's Cube to the defaults of the ArduCopter firmware it runs (the same reset
                     Mission Planner does). A backup of the current parameters is saved first. The Solo link settings
-                    (SERIAL1 MAVLink1 at 921600, MAV_SYSID 1) are checked afterwards and put back if needed; the Solo frame,
+                    (SERIAL1 MAVLink at 921600, MAV_SYSID 1) are checked afterwards and put back if needed (MAVLink 2 on Open Solo 4.1.0 or newer, MAVLink 1 on older ones); the Solo frame,
                     motor and battery defaults come with the CubeSolo firmware. It takes about 2 minutes.
                 </p>
                 <div class="danger-alert" style="margin-bottom: 14px;">
@@ -2383,7 +2383,7 @@ The 3DR Solo Web Utility is a free, open-source on-board management console that
 </tr>
 <tr>
 <td>Restore Solo Gimbal</td>
-<td>Puts the stock Solo gimbal back: <code>SERIAL4_PROTOCOL = 1</code> (MAVLink), <code>SERIAL4_BAUD = 230</code>, <code>MNT1_TYPE = 2</code>, <code>CAM1_TYPE = 3</code>. Reboot the Cube once after applying it</td>
+<td>Puts the stock Solo gimbal back: <code>SERIAL4_PROTOCOL = 2</code> (MAVLink 2) on Open Solo 4.1.0 or newer, <code>1</code> (MAVLink 1) on older ones, <code>SERIAL4_BAUD = 230</code>, <code>MNT1_TYPE = 2</code>, <code>CAM1_TYPE = 3</code>. Reboot the Cube once after applying it</td>
 </tr>
 </tbody>
 </table>
