@@ -2,3 +2,7 @@
 *.ax binary
 # Shell scripts run on the Solo and the Controller: LF only
 *.sh text eol=lf
+# Cube firmware and its parameter files: the utility and the tests compare their bytes
+firmware/*.apj binary
+firmware/protected/*.apj binary
+firmware/*.param text eol=lf

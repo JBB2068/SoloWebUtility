@@ -19,6 +19,8 @@ import struct
 import logging
 import threading
 
+import version_mgr
+
 try:
     from pymavlink import mavutil
 except ImportError:
@@ -85,7 +87,7 @@ PARAM_METADATA = {
     "RTL_SPEED": "Return to Launch horizontal speed (cm/s, 800 = 8 m/s)",
     "FENCE_ENABLE": "Geofence enabled (0: Disabled, 1: Enabled)",
     "FENCE_ALT_MAX": "Maximum geofence altitude (meters)",
-    "SERIAL4_PROTOCOL": "Serial 4 communication protocol (1: MAVLink, Solo gimbal; 8: Gimbal, SIYI A8 Mini)",
+    "SERIAL4_PROTOCOL": "Serial 4 communication protocol (Solo gimbal: 2 = MAVLink 2 on Open Solo 4.1.0 or newer, 1 = MAVLink 1 on older ones; 8: Gimbal, SIYI A8 Mini)",
     "SERIAL4_BAUD": "Serial 4 baud rate (230: 230400, 115: 115200)",
     "MNT1_TYPE": "Mount 1 type (2: Solo gimbal, 8: SIYI)",
     "CAM1_TYPE": "Camera 1 type (3: GoPro in Solo gimbal, 4: Mount, e.g. SIYI)"
@@ -841,12 +843,13 @@ class ParameterManager(object):
             self.load_from_file(target_file)
         else:
             # Seed with baseline parameters
+            link = float(version_mgr.solo_mavlink_protocol())    # MAVLink 2 from Open Solo 4.1.0, else 1
             self.params = {
                 "COMPASS_AUTO_ROT": 0.0,
                 "COMPASS_ORIENT": 38.0,
-                "SERIAL0_PROTOCOL": 1.0,
-                "SERIAL1_PROTOCOL": 1.0,
-                "SERIAL4_PROTOCOL": 1.0,
+                "SERIAL0_PROTOCOL": link,
+                "SERIAL1_PROTOCOL": link,
+                "SERIAL4_PROTOCOL": link,
                 "SERIAL4_BAUD": 230.0,
                 "MNT1_TYPE": 2.0,
                 "MNT1_PITCH_MAX": 0.0,

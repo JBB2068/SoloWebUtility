@@ -1,6 +1,6 @@
 # 3DR Solo Web Utility (Open Solo 4 with latest ArduCopter stable version)
 
-A concise, self-contained on-board web server and management portal for the **3DR Solo** drone running **Open Solo 4.0.0 / latest ArduCopter stable version**.
+A concise, self-contained on-board web server and management portal for the **3DR Solo** drone running **Open Solo 4.1.0 (or 4.0.0) / latest ArduCopter stable version**.
 
 > **Version 1.3.2** — Runs on Solo Copter i.MX6 (Python 2.7, zero external deps). Zero framework dependencies in the browser (vanilla JS/CSS/HTML).
 
@@ -41,7 +41,7 @@ A concise, self-contained on-board web server and management portal for the **3D
   | 🔋 Stock 4S LiPo | Factory thresholds (14.0V Low / 13.5V Critical) |
   | ⚡ Li-ion (Madhacker) | 18650/21700 curves (11.6V Low / 11.3V Critical) |
   | 📷 SIYI A8 Mini Gimbal | A8 Mini in place of the Solo gimbal: SERIAL4 Gimbal @115200, MNT1_TYPE 8, CAM1_TYPE 4 |
-  | 🎥 Restore Solo Gimbal | SERIAL4 MAVLink @230400, MNT1_TYPE 2, CAM1_TYPE 3 |
+  | 🎥 Restore Solo Gimbal | SERIAL4 MAVLink @230400 (`SERIAL4_PROTOCOL` 2 on Open Solo 4.1.0 or newer, 1 on older ones), MNT1_TYPE 2, CAM1_TYPE 3 |
 
 ### 🎮 Controller Setup
 - **Hardware Button Mapping:** Customize A, B, and Pause buttons on the 3DR Artoo Controller directly via `/usr/bin/extSettings.conf`.
