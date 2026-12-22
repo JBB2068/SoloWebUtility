@@ -196,7 +196,7 @@ class TestSoloWebUtility(unittest.TestCase):
         tar_sz = os.path.getsize(tar_gz)
         self.assertGreater(tar_sz, 75000000, "3dr-solo.tar.gz should be a complete firmware archive")
         ctrl_tar_sz = os.path.getsize(ctrl_tar_gz)
-        self.assertEqual(ctrl_tar_sz, 74814014)
+        self.assertEqual(ctrl_tar_sz, 74817568)
         self.assertNotEqual(tar_sz, ctrl_tar_sz, "Solo Copter tar and Controller tar are distinct")
 
         # Verify flash bin files
@@ -7090,7 +7090,8 @@ class TestSoloWebUtility(unittest.TestCase):
                      ("4.0.0\n3dr-solo\n", 1), ("2.4.2\n", 1), ("\n4.1.0\n", 1), ("garbage\n", 1), (None, 1))
             for cube, board, param in (("solo", "CubeSolo", "Solo.param"), ("green", "CubeGreen", "SoloGreen.param")):
                 want = self._param_file_values(os.path.join(fw, param))
-                self.assertEqual((want["SERIAL1_PROTOCOL"], want["SERIAL4_PROTOCOL"]), ("2", "2"))
+                self.assertEqual([want["SERIAL%d_PROTOCOL" % n] for n in (0, 1, 2, 4)], ["2", "2", "-1", "2"])
+                self.assertEqual(want["TERRAIN_ENABLE"], "0")    # spare port and terrain are off
                 bundled = os.path.join(fw, "arducopter_%s_4.7.3.apj" % board)
                 self.assertEqual(self._apj_values(bundled), want)
                 # a new build: same firmware with other defaults, then the .param file embedded into it
@@ -7200,6 +7201,9 @@ class TestSoloWebUtility(unittest.TestCase):
             finally:
                 flash_mgr.SHIPPED_APJ_MD5 = keep
             self.assertEqual(read(mine), read(os.path.join(fw, "arducopter_CubeSolo_4.7.3.apj")))
+            # the first 4.1.0 builds (SERIAL2_PROTOCOL 2, no TERRAIN_ENABLE) count as old
+            self.assertIn("266dd3228df6c9cf1d4789e7b98c83aa", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeSolo_4.7.3.apj"])
+            self.assertIn("a420b62e053c826ef4a498ed039dbcc7", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeGreen_4.7.3.apj"])
             # the shipped files are never in their own "old" list; same folder or no folder: nothing to do
             for n, olds in flash_mgr.SHIPPED_APJ_MD5.items():
                 self.assertNotIn(flash_mgr._lf_md5(os.path.join(fw, n)), olds)
@@ -7231,7 +7235,9 @@ class TestSoloWebUtility(unittest.TestCase):
             "w = lambda v: presets.link_warnings({'MAV_SYSID': 1, 'SERIAL1_PROTOCOL': v, 'SERIAL1_BAUD': 921})\n"
             "print('RESULT ' + json.dumps([presets.PROTECTED_PARAMS['SERIAL1_PROTOCOL'], g['params']['SERIAL4_PROTOCOL'],\n"
             "  presets.build_params(g)[0]['SERIAL4_PROTOCOL'], s['params']['SERIAL4_PROTOCOL'], [a[n] for n in names],\n"
-            "  [b[n] for n in names], dict(param_reset.SOLO_ESSENTIALS), w(1), w(2)]))\n")
+            "  [b[n] for n in names], dict(param_reset.SOLO_ESSENTIALS), w(1), w(2),\n"
+            "  sorted(n for n in ('SERIAL2_PROTOCOL', 'TERRAIN_ENABLE') for d in (a, b, g['params'], s['params'],\n"
+            "         presets.PROTECTED_PARAMS, dict(param_reset.SOLO_ESSENTIALS)) if n in d)]))\n")
         try:
             for text, proto in (("4.1.0\n", 2), ("4.0.0\n", 1), (None, 1)):
                 vf = os.path.join(tmp, "V%s" % (text or "none").strip())
@@ -7246,6 +7252,7 @@ class TestSoloWebUtility(unittest.TestCase):
                 self.assertEqual(r[6], {"SERIAL1_PROTOCOL": proto, "SERIAL1_BAUD": 921, "MAV_SYSID": 1})
                 self.assertEqual(r[6 + proto], [])                 # the right value: no warning
                 self.assertEqual(r[9 - proto], ["SERIAL1_PROTOCOL is %d on the Cube, the Solo needs %d" % (3 - proto, proto)])
+                self.assertEqual(r[9], [])     # SERIAL2 may run the owner's accessory: only a new default, never written
         finally:
             import shutil as _sh
             _sh.rmtree(tmp, ignore_errors=True)

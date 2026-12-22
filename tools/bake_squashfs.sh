@@ -64,7 +64,7 @@ sqfs_manifest() {
         rest=substr($0, i + 13); if (rest == "") rest="/"
         t=substr(perm, 1, 1); detail=""
         if (t == "-") detail=$3
-        else if (t == "c" || t == "b") { detail=$3 $4; gsub(/ /, "", detail) }
+        else if (t == "c" || t == "b") { detail=$3; if (detail ~ /,$/) detail=detail $4 }   # "10,134" or "4, 64"
         else if (t == "l") { j=index(rest, " -> "); detail=substr(rest, j + 4); rest=substr(rest, 1, j - 1) }
         print rest "\t" perm "\t" own "\t" detail
     }' | sort

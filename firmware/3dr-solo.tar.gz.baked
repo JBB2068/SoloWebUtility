@@ -1,5 +1,5 @@
-image ce884dabf3d8fbe236574e7b77145fb4
-79e614e1f994fe66269b0a46945a819e  (recipe) tools/bake_squashfs.sh
+image 2432dfe4a1667fd538d29e29d6cfcd6d
+852c29dd7f664ce8350dd73c69fd2398  (recipe) tools/bake_squashfs.sh
 2baed77a8919d189bdc48c784f618dbf  app.py
 63851627478d5bad0ef2bfe27f2400d4  arducopter_builder.py
 ce84941928534e99bc32f866d3ded9c3  auth.py
@@ -26,14 +26,14 @@ e377ee917663f6636541005d66dcad39  calib_mgr.py
 5e9f26e1ab17f481ea18ce97f510d5fb  cockpit_mgr.py
 f0e5f52ffc2e83218f5e2460ebfa48d0  compat.py
 a9c300f2ee31565cd8c6df3552192de4  controller_mgr.py
-18177084f1cdf24adbf5a53bb21afd5e  firmware/Solo.param
-48e10fcfa0c9e603dab93907bce47d4a  firmware/SoloGreen.param
-a420b62e053c826ef4a498ed039dbcc7  firmware/arducopter_CubeGreen_4.7.3.apj
-266dd3228df6c9cf1d4789e7b98c83aa  firmware/arducopter_CubeSolo_4.7.3.apj
-a420b62e053c826ef4a498ed039dbcc7  firmware/protected/arducopter_CubeGreen_4.7.3_SIYI-resolution.apj
-266dd3228df6c9cf1d4789e7b98c83aa  firmware/protected/arducopter_CubeSolo_4.7.3_SIYI-resolution.apj
+10b67e9bec358984b1be46b32bfea4e7  firmware/Solo.param
+ff79f20fd33620d7ef41c115279c86e3  firmware/SoloGreen.param
+bd5b28157adf0a584da7c0ab556de327  firmware/arducopter_CubeGreen_4.7.3.apj
+8ab24aed0aad92e0e1bb5cc7f6711e9d  firmware/arducopter_CubeSolo_4.7.3.apj
+bd5b28157adf0a584da7c0ab556de327  firmware/protected/arducopter_CubeGreen_4.7.3_SIYI-resolution.apj
+8ab24aed0aad92e0e1bb5cc7f6711e9d  firmware/protected/arducopter_CubeSolo_4.7.3_SIYI-resolution.apj
 983faaec81bd094442d94ea19096fd98  firmware/solocustombuild.yaml
-b62768a0addd13f53e4f1566cd4f73ef  flash_mgr.py
+3a27bd7e8c988176545ab2fca490ce73  flash_mgr.py
 a232e546eb38e1f8992c0e52c38f7c8d  modules/__init__.py
 e01e79ba02d94dd9a1aecef626ec21ce  modules/auth.py
 51c4382fd8aaf270b64438dd72c6656e  modules/calib_mgr.py

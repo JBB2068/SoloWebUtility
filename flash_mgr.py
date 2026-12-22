@@ -358,9 +358,11 @@ def stock_build_version(fn, cube_type):
 SHIPPED_APJ_MD5 = {
     "arducopter_CubeSolo_4.7.3.apj": (
         "56934b05a0b99fbed75e3769e460d926", "107bc49951ecf26703b17c3736d2a232",
-        "2fb3325c49dc7e5b4b6c542c2c32f723", "8331c212e00e14cba732b52b5cf61920"),
+        "2fb3325c49dc7e5b4b6c542c2c32f723", "8331c212e00e14cba732b52b5cf61920",
+        "266dd3228df6c9cf1d4789e7b98c83aa"),
     "arducopter_CubeGreen_4.7.3.apj": (
-        "79b1c6534b0da4bc3549faaebbd9680d", "43d7f94da6d7203c9c52497481792703"),
+        "79b1c6534b0da4bc3549faaebbd9680d", "43d7f94da6d7203c9c52497481792703",
+        "a420b62e053c826ef4a498ed039dbcc7"),
 }
 SHIPPED_PARAM_FILES = ("Solo.param", "SoloGreen.param")
 BUNDLED_PARAMS_RECORD = ".bundled_params.json"      # in /log/firmware: MD5 of the shipped files put there
