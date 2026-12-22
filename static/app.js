@@ -450,6 +450,10 @@ function setUploadProgressVisible(visible) {
                 ? 'Tip: to only change the ArduCopter version, "Cube Only" is enough.\n\n' : '')
             + (fwKind === 'custom'
                 ? 'Custom file: make sure it was built for this Cube. The flasher refuses a file for a different board.\n\n' : '')
+            + (installMode === 'full'
+                ? 'Open Solo 4.1.0 loads its own ArduCopter onto the Cube at its first start and resets ALL Cube '
+                    + 'parameters to the defaults. Save your parameters first, and calibrate (IMU and compass) afterwards.\n\n'
+                : 'New parameter defaults do not change values that are already saved on the Cube.\n\n')
             + 'Ensure Solo and Controller have stable battery power before proceeding.';
         if (!confirm(confirmMsg)) { return; }
 

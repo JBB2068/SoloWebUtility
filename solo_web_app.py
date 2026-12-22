@@ -1258,7 +1258,7 @@ class SoloApiHandler(BaseHTTPRequestHandler):
 
             # One read of the Cube before writing: channels that already carry an option this
             # preset keeps on one channel only, and the Solo link parameters (never written).
-            check_names = presets.aux_option_names(preset) + sorted(presets.PROTECTED_PARAMS.keys())
+            check_names = presets.aux_option_names(preset) + sorted(presets.PROTECTED_PARAMS)
             live = param_mgr.mgr.read_live(check_names) if param_mgr.mavutil is not None else {}
             params.update(presets.clear_other_aux(preset, params, live))
             warnings = presets.link_warnings(live)
@@ -1267,7 +1267,7 @@ class SoloApiHandler(BaseHTTPRequestHandler):
             result = getattr(param_mgr.mgr, "last_batch_result", None) or {}
             if warnings:
                 msg += " WARNING: " + "; ".join(warnings) + \
-                    ". Fix it in the parameter list, or the Solo Controller will not see the Cube."
+                    ". Fix it in the parameter list: with wrong link settings the Solo Controller may not see the Cube."
             if ok:
                 self._send_json({
                     "success": True,
@@ -1430,6 +1430,13 @@ def run_server(port=PORT):
             print("[gimbal] unfinished gimbal update found: putting MNT1_TYPE back in the background")
     except Exception as e:
         print("[!] Warning: gimbal update recovery check failed: %s" % e)
+
+    # /log/firmware survives updates: replace older shipped .param/.apj files there with this version's
+    try:
+        for _name in flash_mgr.refresh_firmware_store():
+            print("[firmware] /log/firmware/%s replaced with this version's copy" % _name)
+    except Exception as e:
+        print("[!] Warning: could not refresh /log/firmware: %s" % e)
 
     # Full Install on a never-updated Solo leaves the Cube update for the first start on Open Solo
     try:

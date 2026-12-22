@@ -1,10 +1,10 @@
 #!/bin/bash
 # bake_squashfs.sh -- update and verify the SoloWebUtility2 golden copter image.
 #
-# firmware/3dr-solo.tar.gz IS the golden image (Open Solo 4.0.0 + SoloWebUtility2
+# firmware/3dr-solo.tar.gz IS the golden image (Open Solo 4.1.0 + SoloWebUtility2
 # baked into the squashfs rootfs). `build` updates /usr/bin/SoloWebUtility2 inside
 # it IN PLACE; everything else in the image is kept exactly as it is and checked
-# against tools/stock_reference (a record of the pristine Open Solo 4.0.0 image).
+# against tools/stock_reference (a record of the pristine Open Solo 4.1.0 image).
 #
 # MUST run as root on a native Linux filesystem (inside WSL: `wsl -u root`).
 # Never unpack the rootfs onto a Windows drive (/mnt/c ...): NTFS/drvfs drops
@@ -23,7 +23,8 @@
 #     numeric owner, file size, device numbers, symlink target
 #     (directory sizes and /etc/inittab size are allowed to differ)
 #   * the only new entries are under /usr/bin/SoloWebUtility2, all root-owned
-#   * the only missing entries are REMOVED_ENTRIES (stock ArduCopter 4.0.1), which must be absent
+#   * no stock entry is missing, except REMOVED_ENTRIES (none at present), which must be absent
+#   * /firmware holds the Cube firmware for both Cubes (CUBE_FILES), unchanged
 #   * /etc/inittab = stock inittab + exactly one SWU respawn line, LF only
 #   * app files in the image are byte-identical to the staged app (build only)
 #   * GOLDEN_TAR.md5 is exactly "<md5>  3dr-solo.tar.gz\n"
@@ -35,11 +36,11 @@ SQFS=3dr-solo-imx6solo-3dr-1080p.squashfs
 SWU_LINE='SWU:345:respawn:/usr/bin/python /usr/bin/SoloWebUtility2/solo_web_app.py >>/log/solowebutility.log 2>&1'
 SWU_COMMENT='# SoloWebUtility2 web server on port 80 (respawned by init)'
 APP_REL=usr/bin/SoloWebUtility2
-# Stock files deliberately removed from the image. /firmware/arducopter.apj is stock
-# ArduCopter 4.0.1: Open Solo's boot script (pixhawk.py) flashes any .apj in /firmware
-# to the Cube on the first boot after an update, which would overwrite the ArduCopter
-# version Solo Web Utility installs. Without it, the Cube keeps the utility's version.
-REMOVED_ENTRIES="/firmware/arducopter.apj"
+# Stock files deliberately removed from the image: none. Open Solo 4.1.0 ships the same ArduCopter
+# 4.7.3 builds as this utility, one per Cube, and its boot script (pixhawk.py) picks the right one by
+# these exact names on the first boot after an update. Both must stay, under these names.
+REMOVED_ENTRIES=""
+CUBE_FILES="/firmware/arducopter.apj /firmware/arducopter_CubeGreen.apj"
 
 die() { echo "[BAKE ERROR] $*" >&2; exit 1; }
 log() { echo "    $*"; }
@@ -63,7 +64,7 @@ sqfs_manifest() {
         rest=substr($0, i + 13); if (rest == "") rest="/"
         t=substr(perm, 1, 1); detail=""
         if (t == "-") detail=$3
-        else if (t == "c" || t == "b") { detail=$3 $4; gsub(/ /, "", detail) }
+        else if (t == "c" || t == "b") { detail=$3; if (detail ~ /,$/) detail=detail $4 }   # "10,134" or "4, 64"
         else if (t == "l") { j=index(rest, " -> "); detail=substr(rest, j + 4); rest=substr(rest, 1, j - 1) }
         print rest "\t" perm "\t" own "\t" detail
     }' | sort
@@ -124,6 +125,11 @@ verify_image() {   # tar  [staged_app_dir]
         }
     grep -q "^/$APP_REL/solo_web_app.py	-rwxr-xr-x	0/0	" "$d/new.lst" || die "solo_web_app.py missing or not 0755 root"
 
+    local e
+    for e in $CUBE_FILES; do
+        grep -q "^$e	-" "$d/new.lst" || die "$e (Cube firmware) is missing from the image"
+    done
+
     # 5. inittab = stock + one SWU line
     unsquashfs -n -q -d "$d/r" "$d/c/$SQFS" etc/inittab >/dev/null
     grep -q $'\r' "$d/r/etc/inittab" && die "inittab contains CR characters"
@@ -150,7 +156,7 @@ verify_image() {   # tar  [staged_app_dir]
 
     local n_app
     n_app=$(grep -c "^/$APP_REL/" "$d/new.lst" || true)
-    log "Verified: rootfs = stock - stock ArduCopter 4.0.1 + $n_app SoloWebUtility2 entries + SWU inittab line; boot files = stock; md5 $want_md5"
+    log "Verified: rootfs = stock (both Cube files kept) + $n_app SoloWebUtility2 entries + SWU inittab line; boot files = stock; md5 $want_md5"
 }
 
 build_image() {   # golden_tar app_dir
@@ -181,7 +187,7 @@ build_image() {   # golden_tar app_dir
 
     local e
     for e in $REMOVED_ENTRIES; do
-        log "Removing stock $e (Open Solo would flash it to the Cube on first boot)..."
+        log "Removing stock $e..."
         rm -f "$WORK/root$e"
     done
 

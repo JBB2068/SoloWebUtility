@@ -196,7 +196,7 @@ class TestSoloWebUtility(unittest.TestCase):
         tar_sz = os.path.getsize(tar_gz)
         self.assertGreater(tar_sz, 75000000, "3dr-solo.tar.gz should be a complete firmware archive")
         ctrl_tar_sz = os.path.getsize(ctrl_tar_gz)
-        self.assertEqual(ctrl_tar_sz, 75114379)
+        self.assertEqual(ctrl_tar_sz, 74817568)
         self.assertNotEqual(tar_sz, ctrl_tar_sz, "Solo Copter tar and Controller tar are distinct")
 
         # Verify flash bin files
@@ -635,8 +635,14 @@ class TestSoloWebUtility(unittest.TestCase):
         server_thread = start_legacy_server(port=5533, flask_port=5000)
         self.assertTrue(server_thread.is_alive())
 
-        test_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        test_sock.connect(("127.0.0.1", 5533))
+        for _ in range(50):             # the thread is alive a moment before it listens
+            test_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                test_sock.connect(("127.0.0.1", 5533))
+                break
+            except ConnectionRefusedError:
+                test_sock.close()
+                time.sleep(0.1)
         test_sock.sendall(struct.pack("!I", 4))
         time.sleep(0.3)
         st = server_thread.get_status()
@@ -6096,8 +6102,12 @@ class TestSoloWebUtility(unittest.TestCase):
         self.assertEqual(sorted(solo), sorted(k for k in a8 if k != "RC8_OPTION"))
         with open(os.path.join(root, "firmware", "Solo.param")) as f:
             stock = dict((l.split()[0], float(l.split()[1])) for l in f if len(l.split()) == 2)
+        # the shipped files are for Open Solo 4.1.0; the preset follows the Open Solo it runs on
+        self.assertEqual(stock["SERIAL4_PROTOCOL"], 2)
+        self.assertEqual(solo["SERIAL4_PROTOCOL"], presets.SOLO_MAVLINK)
         for name, value in solo.items():
-            self.assertEqual(stock[name], value, name)
+            if name != "SERIAL4_PROTOCOL":
+                self.assertEqual(stock[name], value, name)
 
         # 2. the camera report from the Cube's MNT1_TYPE / CAM1_TYPE
         self.assertFalse(cm.gimbal_param_report({"MNT1_TYPE": None})["siyi"])
@@ -7013,6 +7023,21 @@ class TestSoloWebUtility(unittest.TestCase):
         self.assertEqual(cmod.mav_client.sent[-1], (511, [65, 0]))
         btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
         self.assertFalse(svc.menu.is_open)                # never opens while armed
+        # Hide OSD switches the overlay off (menu included); Preset 1 hold brings it back
+        cmod.telemetry.armed = False
+        cmod.telemetry.last_vehicle_heartbeat = time.time()
+        btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
+        self.assertTrue(svc.menu.is_open)
+        svc.menu.go("osd", now[0])
+        svc.menu.sel = len(svc.menu.items()) - 1
+        self.assertEqual(svc.menu.items()[svc.menu.sel].label, "Hide OSD")
+        btn(om.BTN_A)                                     # Hide OSD
+        self.assertFalse(svc.controller.s["enabled"])
+        svc.step(now[0])
+        self.assertFalse(svc.menu.is_open)
+        btn(om.BTN_PRESET1, om.EV_LONG_HOLD)
+        self.assertTrue(svc.menu.is_open)
+        self.assertTrue(svc.controller.s["enabled"])
 
         # shipped and started like the other Solo-side files
         for f in ("deploy_to_drone.py", "bake_into_firmware.py", "flash_mgr.py", "install_to_solo.py"):
@@ -7022,6 +7047,250 @@ class TestSoloWebUtility(unittest.TestCase):
         menu_src = open(os.path.join(BASE_DIR, "osd_menu.py"), encoding="utf-8").read()
         import re
         self.assertIsNone(re.search(r"(^|[\s(=,\[])[fF][\"']", menu_src))   # no f-strings: Python 2.7 on the Solo
+
+    # ------------------------------------------------------------------ Open Solo 4.1.0 / MAVLink 2
+    def _param_file_values(self, path):
+        with open(path, encoding="utf-8") as f:
+            rows = [l.split() for l in f if l.strip() and not l.startswith("#")]
+        return dict((r[0], r[1]) for r in rows)
+
+    def _apj_values(self, path):
+        import arducopter_builder
+        import apj_tool
+        d = apj_tool.embedded_defaults(path)
+        self.assertTrue(d.find(), path)
+        return arducopter_builder.embedded_param_values(d)
+
+    def test_77_cube_firmware_follows_open_solo_version(self):
+        """The MAVLink 2 defaults (SERIAL1/SERIAL4_PROTOCOL 2) only go to a Solo on Open Solo 4.1.0 or newer.
+        On 4.0.0 or an unreadable /VERSION both are 1 in the flashed copy, for the bundled .apj files and for
+        new builds, on both Cubes; nothing else changes and the staged file is never touched."""
+        import tempfile
+        import shutil as _sh
+        import inspect as _inspect
+        import arducopter_builder as ab
+        import flash_mgr
+        import version_mgr as vm
+        sys.path.insert(0, os.path.join(BASE_DIR, "bin"))
+        import apj_tool
+        fw = os.path.join(BASE_DIR, "firmware")
+        tmp = tempfile.mkdtemp()
+        quiet = lambda m, lvl="INFO": None
+        saved_file = vm.OPEN_SOLO_VERSION_FILE
+        try:
+            def version_file(text):
+                p = os.path.join(tmp, "VERSION")
+                if os.path.exists(p):
+                    os.remove(p)
+                if text is not None:
+                    with open(p, "w") as f:
+                        f.write(text)
+                vm.OPEN_SOLO_VERSION_FILE = p
+            cases = (("4.1.0\n3dr-solo-imx6solo-3dr-1080p-20261221191138\n", 2), ("4.2.0\n", 2),
+                     ("4.0.0\n3dr-solo\n", 1), ("2.4.2\n", 1), ("\n4.1.0\n", 1), ("garbage\n", 1), (None, 1))
+            for cube, board, param in (("solo", "CubeSolo", "Solo.param"), ("green", "CubeGreen", "SoloGreen.param")):
+                want = self._param_file_values(os.path.join(fw, param))
+                self.assertEqual([want["SERIAL%d_PROTOCOL" % n] for n in (0, 1, 2, 4)], ["2", "2", "-1", "2"])
+                self.assertEqual(want["TERRAIN_ENABLE"], "0")    # spare port and terrain are off
+                bundled = os.path.join(fw, "arducopter_%s_4.7.3.apj" % board)
+                self.assertEqual(self._apj_values(bundled), want)
+                # a new build: same firmware with other defaults, then the .param file embedded into it
+                built = os.path.join(tmp, "arducopter_%s_4.7.4.apj" % board)
+                _sh.copyfile(bundled, built)
+                d = apj_tool.embedded_defaults(built); d.find(); d.set_contents(b"FRAME_CLASS 1\n"); d.save()
+                self.assertEqual(self._apj_values(built), {"FRAME_CLASS": "1"})
+                ok, msg = ab.apply_param_defaults_to_apj(built, param_file=os.path.join(fw, param), cube_type=cube, log_fn=quiet)
+                self.assertTrue(ok, msg)
+                for apj in (bundled, built):
+                    before = flash_mgr._file_md5(apj)
+                    for text, proto in cases:
+                        version_file(text)
+                        fm = flash_mgr.FlashManager()
+                        work = tempfile.mkdtemp(dir=tmp)
+                        out = ab.prepare_apj_for_open_solo(apj, fm._open_solo_after_install("cube_only"), work, log_fn=quiet)
+                        got = self._apj_values(out)
+                        if proto == 2:
+                            self.assertEqual(out, apj)
+                            self.assertEqual(got, want)
+                        else:
+                            self.assertNotEqual(out, apj)
+                            self.assertEqual(os.path.basename(out), os.path.basename(apj))
+                            self.assertEqual(got, dict(want, SERIAL1_PROTOCOL="1", SERIAL4_PROTOCOL="1"))
+                            # the firmware itself is the same outside the defaults area
+                            a, b = apj_tool.embedded_defaults(apj), apj_tool.embedded_defaults(out)
+                            a.find(); b.find()
+                            end = a.offset + 20 + a.max_len
+                            self.assertEqual((a.firmware[:a.offset], a.firmware[end:]), (b.firmware[:b.offset], b.firmware[end:]))
+                        self.assertEqual(flash_mgr._file_md5(apj), before)
+
+            # a custom SIYI build keeps SERIAL4 8; missing values are added; no room or no area is handled
+            siyi = os.path.join(tmp, "siyi_solo.apj")
+            _sh.copyfile(os.path.join(fw, "arducopter_CubeSolo_4.7.3.apj"), siyi)
+            d = apj_tool.embedded_defaults(siyi); d.find(); d.set_contents(b"SERIAL4_PROTOCOL 8\n"); d.save()
+            work = tempfile.mkdtemp(dir=tmp)
+            out = ab.prepare_apj_for_open_solo(siyi, (4, 0, 0), work, log_fn=quiet)
+            self.assertEqual(self._apj_values(out), {"SERIAL4_PROTOCOL": "8", "SERIAL1_PROTOCOL": "1"})
+            d = apj_tool.embedded_defaults(siyi); d.find()
+            d.set_contents(b"A 1\n" + b"#" * (d.max_len - 5) + b"\n"); d.save()
+            with self.assertRaises(RuntimeError):
+                ab.prepare_apj_for_open_solo(siyi, None, work, log_fn=quiet)
+
+            # Full Install goes by the version inside the package, not the running one
+            version_file("4.0.0\n")
+            fm = flash_mgr.FlashManager()
+            fm._solo_src = os.path.join(fw, "3dr-solo.tar.gz")
+            self.assertEqual(fm._open_solo_after_install("full"), (4, 1, 0))
+            self.assertEqual(fm._open_solo_after_install("cube_only"), (4, 0, 0))
+            fm._solo_src = os.path.join(fw, "3dr-controller.tar.gz")      # no Solo rootfs in it: unknown
+            self.assertIsNone(fm._open_solo_after_install("full"))
+            self.assertEqual(vm.mavlink_protocol_for(None), 1)
+        finally:
+            vm.OPEN_SOLO_VERSION_FILE = saved_file
+            _sh.rmtree(tmp, ignore_errors=True)
+        # the pipeline prepares the file before either way of flashing
+        pipe = _inspect.getsource(flash_mgr.FlashManager._pipeline)
+        at = pipe.index("arducopter_builder.prepare_apj_for_open_solo(apj_src, open_solo_after")
+        self.assertLess(pipe.index("self._full_install_preflight()"), at)
+        self.assertLess(at, pipe.index("self._defer_cube_flash(apj_src, cube_type)"))
+        self.assertLess(at, pipe.index('_safe_copy_file(apj_src, "/firmware/arducopter.apj")'))
+        self.assertIn("values already saved on the Cube did not change", pipe)
+
+    def test_78_old_files_in_log_firmware_are_replaced(self):
+        """/log/firmware survives a Full Install and is searched first: an old Solo.param / SoloGreen.param there
+        is replaced once per new shipped file (kept as .old), an edited one afterwards is left alone, and only
+        .apj files the utility shipped itself are replaced."""
+        import tempfile
+        import shutil as _sh
+        import flash_mgr
+        fw = os.path.join(BASE_DIR, "firmware")
+        tmp = tempfile.mkdtemp()
+        def read(p):
+            with open(p, "rb") as f:
+                return f.read().replace(b"\r\n", b"\n")
+        try:
+            store = os.path.join(tmp, "store")
+            os.makedirs(os.path.join(store, "protected"))
+            old = b"SERIAL1_PROTOCOL 1\nSERIAL4_PROTOCOL 1\n" + b"# old\n" * 20
+            for n in ("Solo.param", "SoloGreen.param"):
+                with open(os.path.join(store, n), "wb") as f:
+                    f.write(old)
+            mine = os.path.join(store, "arducopter_CubeSolo_4.7.3.apj")      # the user's own build
+            with open(mine, "wb") as f:
+                f.write(b"my build")
+            self.assertEqual(sorted(flash_mgr.refresh_firmware_store(fw, store)), ["Solo.param", "SoloGreen.param"])
+            for n in ("Solo.param", "SoloGreen.param"):
+                self.assertEqual(read(os.path.join(store, n)), read(os.path.join(fw, n)))
+                self.assertEqual(read(os.path.join(store, n + ".old")), old)
+            self.assertEqual(read(mine), b"my build")
+            self.assertEqual(flash_mgr.refresh_firmware_store(fw, store), [])
+            with open(os.path.join(store, "Solo.param"), "ab") as f:
+                f.write(b"RTL_ALT 2000\n")                                    # edited by the user later
+            self.assertEqual(flash_mgr.refresh_firmware_store(fw, store), [])
+            self.assertIn(b"RTL_ALT 2000", read(os.path.join(store, "Solo.param")))
+            os.remove(os.path.join(store, "SoloGreen.param"))                 # missing: put back
+            self.assertEqual(flash_mgr.refresh_firmware_store(fw, store), ["SoloGreen.param"])
+            # an .apj the utility shipped earlier is replaced, also in protected/
+            keep = flash_mgr.SHIPPED_APJ_MD5
+            try:
+                import hashlib
+                flash_mgr.SHIPPED_APJ_MD5 = {"arducopter_CubeSolo_4.7.3.apj": (hashlib.md5(b"my build").hexdigest(),)}
+                with open(os.path.join(store, "protected", "arducopter_CubeSolo_4.7.3_SIYI-resolution.apj"), "wb") as f:
+                    f.write(b"my build")
+                self.assertEqual(flash_mgr.refresh_firmware_store(fw, store),
+                                 ["arducopter_CubeSolo_4.7.3.apj", "protected/arducopter_CubeSolo_4.7.3_SIYI-resolution.apj"])
+            finally:
+                flash_mgr.SHIPPED_APJ_MD5 = keep
+            self.assertEqual(read(mine), read(os.path.join(fw, "arducopter_CubeSolo_4.7.3.apj")))
+            # the first 4.1.0 builds (SERIAL2_PROTOCOL 2, no TERRAIN_ENABLE) count as old
+            self.assertIn("266dd3228df6c9cf1d4789e7b98c83aa", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeSolo_4.7.3.apj"])
+            self.assertIn("a420b62e053c826ef4a498ed039dbcc7", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeGreen_4.7.3.apj"])
+            # the shipped files are never in their own "old" list; same folder or no folder: nothing to do
+            for n, olds in flash_mgr.SHIPPED_APJ_MD5.items():
+                self.assertNotIn(flash_mgr._lf_md5(os.path.join(fw, n)), olds)
+            self.assertEqual(flash_mgr.refresh_firmware_store(fw, fw), [])
+            self.assertEqual(flash_mgr.refresh_firmware_store(fw, os.path.join(tmp, "none")), [])
+        finally:
+            _sh.rmtree(tmp, ignore_errors=True)
+        with open(os.path.join(BASE_DIR, "solo_web_app.py"), encoding="utf-8") as f:
+            self.assertIn("flash_mgr.refresh_firmware_store()", f.read())
+
+    def test_79_link_settings_follow_open_solo_version(self):
+        """Presets, baseline parameters and the parameter reset use MAVLink 2 on Open Solo 4.1.0 or newer and
+        MAVLink 1 on older or unknown ones. The SIYI preset keeps protocol 8."""
+        import json
+        import tempfile
+        import subprocess
+        tmp = tempfile.mkdtemp()
+        code = (
+            "import sys, os, json; root = sys.argv[1]\n"
+            "sys.path[:0] = [root, os.path.join(root, 'bin', 'param_reset')]; sys.dont_write_bytecode = True\n"
+            "import version_mgr; version_mgr.OPEN_SOLO_VERSION_FILE = sys.argv[2]\n"
+            "import presets, param_mgr, param_reset\n"
+            "param_mgr.DEFAULT_PARAM_FILE = param_mgr.FALLBACK_PARAM_FILE = sys.argv[2] + '.none'\n"
+            "from modules import parameters as mp\n"
+            "mp.DEFAULT_PARAM_FILE = mp.FALLBACK_PARAM_FILE = sys.argv[2] + '.none'\n"
+            "names = ('SERIAL0_PROTOCOL', 'SERIAL1_PROTOCOL', 'SERIAL4_PROTOCOL')\n"
+            "a, b = param_mgr.ParameterManager().params, mp.ParameterManager().params\n"
+            "g, s = presets.get_preset('solo_gimbal'), presets.get_preset('siyi_a8_mini')\n"
+            "w = lambda v: presets.link_warnings({'MAV_SYSID': 1, 'SERIAL1_PROTOCOL': v, 'SERIAL1_BAUD': 921})\n"
+            "print('RESULT ' + json.dumps([presets.PROTECTED_PARAMS['SERIAL1_PROTOCOL'], g['params']['SERIAL4_PROTOCOL'],\n"
+            "  presets.build_params(g)[0]['SERIAL4_PROTOCOL'], s['params']['SERIAL4_PROTOCOL'], [a[n] for n in names],\n"
+            "  [b[n] for n in names], dict(param_reset.SOLO_ESSENTIALS), w(1), w(2),\n"
+            "  sorted(n for n in ('SERIAL2_PROTOCOL', 'TERRAIN_ENABLE') for d in (a, b, g['params'], s['params'],\n"
+            "         presets.PROTECTED_PARAMS, dict(param_reset.SOLO_ESSENTIALS)) if n in d)]))\n")
+        try:
+            for text, proto in (("4.1.0\n", 2), ("4.0.0\n", 1), (None, 1)):
+                vf = os.path.join(tmp, "V%s" % (text or "none").strip())
+                if text:
+                    with open(vf, "w") as f:
+                        f.write(text)
+                out = subprocess.check_output([sys.executable, "-c", code, BASE_DIR, vf]).decode("utf-8", "replace")
+                r = json.loads([l for l in out.splitlines() if l.startswith("RESULT ")][0][7:])
+                self.assertEqual(r[:4], [proto, proto, proto, 8], text)
+                self.assertEqual(r[4], [proto] * 3)
+                self.assertEqual(r[5], [proto] * 3)
+                self.assertEqual(r[6], {"SERIAL1_PROTOCOL": proto, "SERIAL1_BAUD": 921, "MAV_SYSID": 1})
+                self.assertEqual(r[6 + proto], [])                 # the right value: no warning
+                self.assertEqual(r[9 - proto], ["SERIAL1_PROTOCOL is %d on the Cube, the Solo needs %d" % (3 - proto, proto)])
+                self.assertEqual(r[9], [])     # SERIAL2 may run the owner's accessory: only a new default, never written
+        finally:
+            import shutil as _sh
+            _sh.rmtree(tmp, ignore_errors=True)
+        for fn in ("templates/index.html", "static/index.html"):
+            with open(os.path.join(BASE_DIR, fn), encoding="utf-8") as f:
+                self.assertIn("<code>SERIAL4_PROTOCOL = 2</code> (MAVLink 2) on Open Solo 4.1.0 or newer", f.read())
+
+    def test_80_telemetry_reads_shortened_mavlink2_messages(self):
+        """MAVLink 2 leaves out the zero bytes at the end of a message. Telemetry must still take over "no
+        satellites", a heading under 2.56 degrees and an empty RSSI; a frame with a wrong CRC is not filled up."""
+        import struct
+        import cockpit_mgr
+        def frame(msgid, payload, extra, cut=True, bad=False):
+            if cut:
+                payload = payload.rstrip(b"\x00") or b"\x00"
+            hdr = struct.pack('<BBBBBBBBBB', 0xfd, len(payload), 0, 0, 2, 1, 1, msgid, 0, 0)
+            crc = cockpit_mgr.calc_x25_crc(bytearray(hdr[1:] + payload) + bytearray([extra])) ^ (1 if bad else 0)
+            return hdr + payload + struct.pack('<H', crc)
+        st = cockpit_mgr.TelemetryState()
+        cl = cockpit_mgr.LiveMAVLinkClient(st)
+        gps = lambda fix, sats: struct.pack('<QiiiHHHHBB', 5, 400000000, -900000000, 1000, 90, 120, 0, 0, fix, sats)
+        cl.parse_mavlink_bytes(frame(24, gps(3, 12), 24))
+        self.assertEqual((st.gps_fix_type, st.satellites), (3, 12))
+        cl.parse_mavlink_bytes(frame(24, gps(0, 0), 24, bad=True))
+        self.assertEqual((st.gps_fix_type, st.satellites), (3, 12))
+        cl.parse_mavlink_bytes(frame(24, gps(0, 0), 24))                      # GPS unplugged
+        self.assertEqual((st.gps_fix_type, st.satellites), (0, 0))
+        pos = lambda hdg: struct.pack('<IiiiihhhH', 9, 400000000, -900000000, 300000, 12000, 0, 0, 0, hdg)
+        cl.parse_mavlink_bytes(frame(33, pos(9000), 104))
+        self.assertEqual((st.heading, st.alt_rel), (90.0, 12.0))
+        for hdg in (100, 0):
+            cl.parse_mavlink_bytes(frame(33, pos(hdg), 104))
+            self.assertEqual(st.heading, hdg / 100.0)
+        cl.parse_mavlink_bytes(frame(30, struct.pack('<Iffffff', 9, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0), 39))
+        self.assertAlmostEqual(st.roll, 28.65, places=2)
+        cl.parse_mavlink_bytes(frame(35, struct.pack('<IHHHHHHHHBB', 9, 1500, 1900, 1000, 1500, 0, 0, 0, 0, 0, 0), 244))
+        self.assertEqual(st.rc_sticks[:2], (1500, 1900))
+
 
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromTestCase(TestSoloWebUtility)
