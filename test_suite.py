@@ -7204,6 +7204,9 @@ class TestSoloWebUtility(unittest.TestCase):
             # the first 4.1.0 builds (SERIAL2_PROTOCOL 2, no TERRAIN_ENABLE) count as old
             self.assertIn("266dd3228df6c9cf1d4789e7b98c83aa", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeSolo_4.7.3.apj"])
             self.assertIn("a420b62e053c826ef4a498ed039dbcc7", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeGreen_4.7.3.apj"])
+            # the builds with RC8_OPTION 167 (the tilt paddle zoomed the camera) count as old too
+            self.assertIn("8ab24aed0aad92e0e1bb5cc7f6711e9d", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeSolo_4.7.3.apj"])
+            self.assertIn("bd5b28157adf0a584da7c0ab556de327", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeGreen_4.7.3.apj"])
             # the shipped files are never in their own "old" list; same folder or no folder: nothing to do
             for n, olds in flash_mgr.SHIPPED_APJ_MD5.items():
                 self.assertNotIn(flash_mgr._lf_md5(os.path.join(fw, n)), olds)
@@ -7292,6 +7295,17 @@ class TestSoloWebUtility(unittest.TestCase):
                 if n in lists[where]:
                     self.assertAlmostEqual(float(lists[where][n]), float(want[n]), places=6, msg="%s %s" % (where, n))
             self.assertIn("ARMING_SKIPCHK", lists[where])
+        # RC8 is the raw tilt paddle: a zoom function there only ever zooms out
+        for where, d in lists.items():
+            if "COMPASS_AUTO_ROT" in d and "RC8_OPTION" in d and d["RC8_OPTION"] is not None \
+                    and not str(d["RC8_OPTION"]).startswith("RC channel"):
+                self.assertEqual(float(d["RC8_OPTION"]), 0.0, where)
+        # the Android app's Cube firmware carries the same defaults as its .param files
+        sys.path.insert(0, os.path.join(BASE_DIR, "bin"))
+        for board, param in (("CubeSolo", "Solo.param"), ("CubeGreen", "SoloGreen.param")):
+            d = os.path.join(BASE_DIR, "android_app", "assets", "firmware")
+            self.assertEqual(self._apj_values(os.path.join(d, "arducopter_%s_4.7.1.apj" % board)),
+                             self._param_file_values(os.path.join(d, param)))
 
     def test_80_telemetry_reads_shortened_mavlink2_messages(self):
         """MAVLink 2 leaves out the zero bytes at the end of a message. Telemetry must still take over "no
