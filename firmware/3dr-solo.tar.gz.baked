@@ -1,4 +1,4 @@
-image 2432dfe4a1667fd538d29e29d6cfcd6d
+image 5886b261eb289c5218a9b7d8ada62b35
 852c29dd7f664ce8350dd73c69fd2398  (recipe) tools/bake_squashfs.sh
 2baed77a8919d189bdc48c784f618dbf  app.py
 63851627478d5bad0ef2bfe27f2400d4  arducopter_builder.py
@@ -26,14 +26,14 @@ e377ee917663f6636541005d66dcad39  calib_mgr.py
 5e9f26e1ab17f481ea18ce97f510d5fb  cockpit_mgr.py
 f0e5f52ffc2e83218f5e2460ebfa48d0  compat.py
 a9c300f2ee31565cd8c6df3552192de4  controller_mgr.py
-10b67e9bec358984b1be46b32bfea4e7  firmware/Solo.param
-ff79f20fd33620d7ef41c115279c86e3  firmware/SoloGreen.param
-bd5b28157adf0a584da7c0ab556de327  firmware/arducopter_CubeGreen_4.7.3.apj
-8ab24aed0aad92e0e1bb5cc7f6711e9d  firmware/arducopter_CubeSolo_4.7.3.apj
-bd5b28157adf0a584da7c0ab556de327  firmware/protected/arducopter_CubeGreen_4.7.3_SIYI-resolution.apj
-8ab24aed0aad92e0e1bb5cc7f6711e9d  firmware/protected/arducopter_CubeSolo_4.7.3_SIYI-resolution.apj
+7ea912e4b727340b10ddb86c88578c07  firmware/Solo.param
+9247c10966de50f746ef3286d0568935  firmware/SoloGreen.param
+2cdaa3d0792120702e23c03ddfe0ed93  firmware/arducopter_CubeGreen_4.7.3.apj
+53cfd79d231bf8d5213c470df76fdd0a  firmware/arducopter_CubeSolo_4.7.3.apj
+2cdaa3d0792120702e23c03ddfe0ed93  firmware/protected/arducopter_CubeGreen_4.7.3_SIYI-resolution.apj
+53cfd79d231bf8d5213c470df76fdd0a  firmware/protected/arducopter_CubeSolo_4.7.3_SIYI-resolution.apj
 983faaec81bd094442d94ea19096fd98  firmware/solocustombuild.yaml
-3a27bd7e8c988176545ab2fca490ce73  flash_mgr.py
+b7b88ead8568f77e5a947fabde934f33  flash_mgr.py
 a232e546eb38e1f8992c0e52c38f7c8d  modules/__init__.py
 e01e79ba02d94dd9a1aecef626ec21ce  modules/auth.py
 51c4382fd8aaf270b64438dd72c6656e  modules/calib_mgr.py
@@ -52,7 +52,7 @@ bb5c4cff477d72987ece6ae9b14e6f4d  modules/log_viewer/controller/stop.sh
 065eaf14b6657574cbd35b78bc4e1051  modules/log_viewer/cube_sd.py
 52b46bbce4a389793bd08855ab588529  modules/log_viewer/log_viewer_api.py
 cf052f7b1b857574ef7b3819af5fe94b  modules/pairing.py
-2f8d47e237f4911646dcd87b06640e4b  modules/parameters.py
+1ad2f6c148343bd4f75b8be113139612  modules/parameters.py
 d863c79e88b3ab2044f66e5255eba1c0  modules/telemetry.py
 ae03075f8a4fb22bf8441392e77a924e  modules/version.py
 e67c881288cbf73bc48cbdfe63f07c62  modules/video.py
@@ -60,9 +60,9 @@ e67c881288cbf73bc48cbdfe63f07c62  modules/video.py
 81c0044dbd5f72f2908b205f53be22d6  osd_menu.py
 d4d2517d66a0c06d7c8239b9351bd06e  pair_mgr.py
 5ca4e57719b104037e0ab61587e26355  param_fetch.py
-d12a4549f58c2eec9a263d7b50135b26  param_mgr.py
+9d92689ae40e7debc7ce128efa03c743  param_mgr.py
 a0c66cb3a924ccd742fe04fddeb545cb  presets.py
-d467aa145c5cd9196d9fcb95a20c5225  solo.param
+2ec009624361f4f866191ae577519dea  solo.param
 e3cadab4afca180e9641f953e15a1ac5  solo_web_app.py
 d7f76dd75c19ffd78619845a103d376a  static/3DR_Solo_User_Manual_Updated_2026.pdf
 0a99f75697bfb732c37207c30b32f67b  static/BMSOne-Configurator.html

@@ -36,8 +36,10 @@ PRESETS = {
         "params": {
             "LGR_ENABLE": 1,          # Enable Landing Gear feature
             "LGR_OPTIONS": 3,         # Auto-deploy on RTL and Land modes
-            "LGR_SERVO_DEPLOY": 1000, # Deploy PWM value
-            "LGR_SERVO_RTRACT": 2000, # Retract PWM value
+            # deployed = SERVO7_MAX and retracted = SERVO7_MIN, swapped by SERVO7_REVERSED -> deploy 1000, retract 2000
+            "SERVO7_MIN": 1000,
+            "SERVO7_MAX": 2000,
+            "SERVO7_REVERSED": 1,
             "SERVO7_FUNCTION": 29,    # 29: Landing Gear output on Servo 7
             "RC7_OPTION": 29          # 29: Landing Gear switch on RC7
         }
@@ -49,15 +51,15 @@ PRESETS = {
         "description": "Unlocks maximum agility with 15 m/s waypoint cruise, 12 m/s loiter speed, faster vertical climb/descent rates, and 35° lean angle.",
         "icon": "⚡",
         "params": {
-            "WPNAV_SPEED": 1500,      # 15.0 m/s horizontal waypoint speed
-            "WPNAV_SPEED_UP": 400,    # 4.0 m/s max climb rate
-            "WPNAV_SPEED_DN": 300,    # 3.0 m/s max descent rate
-            "LOIT_SPEED": 1200,       # 12.0 m/s max loiter speed
-            "LOIT_ACC_MAX": 350,      # 3.5 m/s^2 acceleration
-            "LOIT_BRK_ACCEL": 250,    # 2.5 m/s^2 braking acceleration
-            "ANGLE_MAX": 3500,        # 35.0 deg maximum pitch/roll lean angle
-            "PILOT_SPEED_UP": 250,    # 2.5 m/s pilot climb
-            "PILOT_SPEED_DN": 200     # 2.0 m/s pilot descent
+            "WP_SPD": 15.0,           # 15.0 m/s horizontal waypoint speed
+            "WP_SPD_UP": 4.0,         # 4.0 m/s max climb rate
+            "WP_SPD_DN": 3.0,         # 3.0 m/s max descent rate
+            "LOIT_SPEED_MS": 12.0,    # 12.0 m/s max loiter speed
+            "LOIT_ACC_MAX_M": 3.5,    # 3.5 m/s^2 acceleration
+            "LOIT_BRK_ACC_M": 2.5,    # 2.5 m/s^2 braking acceleration
+            "ATC_ANGLE_MAX": 35.0,    # 35.0 deg maximum pitch/roll lean angle
+            "PILOT_SPD_UP": 2.5,      # 2.5 m/s pilot climb
+            "PILOT_SPD_DN": 2.0       # 2.0 m/s pilot descent
         }
     },
     "speed_cinematic": {
@@ -67,14 +69,14 @@ PRESETS = {
         "description": "Smooth gentle accelerations and dampened braking optimized for ultra-smooth video recording and stabilized photography.",
         "icon": "🎬",
         "params": {
-            "WPNAV_SPEED": 500,       # 5.0 m/s smooth cruise
-            "WPNAV_SPEED_UP": 180,    # 1.8 m/s climb
-            "WPNAV_SPEED_DN": 120,    # 1.2 m/s descent
-            "LOIT_SPEED": 500,        # 5.0 m/s loiter speed
-            "LOIT_ACC_MAX": 150,      # Gentle acceleration
-            "LOIT_BRK_ACCEL": 120,    # Gentle braking
+            "WP_SPD": 5.0,            # 5.0 m/s smooth cruise
+            "WP_SPD_UP": 1.8,         # 1.8 m/s climb
+            "WP_SPD_DN": 1.2,         # 1.2 m/s descent
+            "LOIT_SPEED_MS": 5.0,     # 5.0 m/s loiter speed
+            "LOIT_ACC_MAX_M": 1.5,    # Gentle acceleration
+            "LOIT_BRK_ACC_M": 1.2,    # Gentle braking
             "LOIT_BRK_DELAY": 0.4,    # Smooth braking deceleration delay
-            "ANGLE_MAX": 2000         # 20.0 deg max lean angle
+            "ATC_ANGLE_MAX": 20.0     # 20.0 deg max lean angle
         }
     },
     "bait_drop": {

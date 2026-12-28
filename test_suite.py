@@ -197,7 +197,7 @@ class TestSoloWebUtility(unittest.TestCase):
         tar_sz = os.path.getsize(tar_gz)
         self.assertGreater(tar_sz, 75000000, "3dr-solo.tar.gz should be a complete firmware archive")
         ctrl_tar_sz = os.path.getsize(ctrl_tar_gz)
-        self.assertEqual(ctrl_tar_sz, 74817568)
+        self.assertEqual(ctrl_tar_sz, 74849136)
         self.assertNotEqual(tar_sz, ctrl_tar_sz, "Solo Copter tar and Controller tar are distinct")
 
         # Verify flash bin files
@@ -222,13 +222,13 @@ class TestSoloWebUtility(unittest.TestCase):
         # Parameter Manager search
         results = param_mgr.mgr.search_params("GPS")
         self.assertTrue(len(results) > 0)
-        gps_type_found = any(p["name"] == "GPS_TYPE" for p in results)
+        gps_type_found = any(p["name"] == "GPS1_TYPE" for p in results)
         self.assertTrue(gps_type_found)
 
         # Parameter update
-        ok, msg = param_mgr.mgr.set_param("WPNAV_SPEED", 1500, send_mavlink=False)
+        ok, msg = param_mgr.mgr.set_param("WP_SPD", 15, send_mavlink=False)
         self.assertTrue(ok)
-        self.assertEqual(param_mgr.mgr.params["WPNAV_SPEED"], 1500)
+        self.assertEqual(param_mgr.mgr.params["WP_SPD"], 15)
 
         # Apply Preset here_gps (COMPASS_ORIENT = 0)
         here_p = presets.get_preset("here_gps")
@@ -7228,6 +7228,9 @@ class TestSoloWebUtility(unittest.TestCase):
             # the first 4.1.0 builds (SERIAL2_PROTOCOL 2, no TERRAIN_ENABLE) count as old
             self.assertIn("266dd3228df6c9cf1d4789e7b98c83aa", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeSolo_4.7.3.apj"])
             self.assertIn("a420b62e053c826ef4a498ed039dbcc7", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeGreen_4.7.3.apj"])
+            # the builds with RC8_OPTION 167 (the tilt paddle zoomed the camera) count as old too
+            self.assertIn("8ab24aed0aad92e0e1bb5cc7f6711e9d", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeSolo_4.7.3.apj"])
+            self.assertIn("bd5b28157adf0a584da7c0ab556de327", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeGreen_4.7.3.apj"])
             # the shipped files are never in their own "old" list; same folder or no folder: nothing to do
             for n, olds in flash_mgr.SHIPPED_APJ_MD5.items():
                 self.assertNotIn(flash_mgr._lf_md5(os.path.join(fw, n)), olds)
@@ -7283,6 +7286,50 @@ class TestSoloWebUtility(unittest.TestCase):
         for fn in ("templates/index.html", "static/index.html"):
             with open(os.path.join(BASE_DIR, fn), encoding="utf-8") as f:
                 self.assertIn("<code>SERIAL4_PROTOCOL = 2</code> (MAVLink 2) on Open Solo 4.1.0 or newer", f.read())
+
+    def test_79b_parameter_lists_use_arducopter_47_names(self):
+        """Every bundled parameter list uses the ArduCopter 4.7 names and units: 4.7 ignores the old ones."""
+        import ast
+        import param_mgr as _pm
+        old = set(v[0] for v in _pm.PARAM_ALIASES_PRE_4_7.values()) | set((
+            "ARMING_CHECK", "ACRO_RP_P", "ACRO_YAW_P", "GPS_TYPE", "COMPASS_TYPEMASK", "RELAY_PIN",
+            "PILOT_TKOFF_DZ", "BRD_SAFETYENABLE", "LGR_SERVO_DEPLOY", "LGR_SERVO_RTRACT"))
+        self.assertNotIn("ARMING_SKIPCHK", _pm.PARAM_ALIASES_PRE_4_7)
+        want = self._param_file_values(os.path.join(BASE_DIR, "firmware", "Solo.param"))
+        self.assertEqual(int(want["ARMING_SKIPCHK"]), ~5630 & ((1 << 21) - 2))    # the old ARMING_CHECK 5630, inverted
+        lists = {}
+        for fn in ("solo.param", "firmware/Solo.param", "firmware/SoloGreen.param",
+                   "android_app/assets/firmware/Solo.param", "android_app/assets/firmware/SoloGreen.param"):
+            lists[fn] = self._param_file_values(os.path.join(BASE_DIR, *fn.split("/")))
+        for fn in ("param_mgr.py", "modules/parameters.py", "presets.py", "android_app/assets/param_mgr.py",
+                   "android_app/assets/presets.py"):
+            with open(os.path.join(BASE_DIR, *fn.split("/")), encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Dict):
+                    d = dict((k.value, v.value if isinstance(v, ast.Constant) else None)
+                             for k, v in zip(node.keys, node.values) if isinstance(k, ast.Constant))
+                    lists["%s:%d" % (fn, node.lineno)] = d
+        for where, d in lists.items():
+            self.assertEqual(sorted(set(d) & old), [], where)
+        same = [n for n in want if n in ("ARMING_SKIPCHK", "ACRO_RP_RATE", "ACRO_Y_RATE", "COMPASS_DISBLMSK", "GPS1_TYPE",
+                                         "MAV2_PARAMS") or n in _pm.PARAM_ALIASES_PRE_4_7 and n != "WP_SPD"]
+        for where in ("solo.param", "android_app/assets/firmware/Solo.param", "android_app/assets/firmware/SoloGreen.param"):
+            for n in same:
+                if n in lists[where]:
+                    self.assertAlmostEqual(float(lists[where][n]), float(want[n]), places=6, msg="%s %s" % (where, n))
+            self.assertIn("ARMING_SKIPCHK", lists[where])
+        # RC8 is the raw tilt paddle: a zoom function there only ever zooms out
+        for where, d in lists.items():
+            if "COMPASS_AUTO_ROT" in d and "RC8_OPTION" in d and d["RC8_OPTION"] is not None \
+                    and not str(d["RC8_OPTION"]).startswith("RC channel"):
+                self.assertEqual(float(d["RC8_OPTION"]), 0.0, where)
+        # the Android app's Cube firmware carries the same defaults as its .param files
+        sys.path.insert(0, os.path.join(BASE_DIR, "bin"))
+        for board, param in (("CubeSolo", "Solo.param"), ("CubeGreen", "SoloGreen.param")):
+            d = os.path.join(BASE_DIR, "android_app", "assets", "firmware")
+            self.assertEqual(self._apj_values(os.path.join(d, "arducopter_%s_4.7.1.apj" % board)),
+                             self._param_file_values(os.path.join(d, param)))
 
     def test_80_telemetry_reads_shortened_mavlink2_messages(self):
         """MAVLink 2 leaves out the zero bytes at the end of a message. Telemetry must still take over "no

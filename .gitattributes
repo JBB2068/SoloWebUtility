@@ -6,3 +6,5 @@
 firmware/*.apj binary
 firmware/protected/*.apj binary
 firmware/*.param text eol=lf
+# md5sum -c on the Solo rejects CRLF
+firmware/*.md5 text eol=lf
