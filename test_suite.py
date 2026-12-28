@@ -221,13 +221,13 @@ class TestSoloWebUtility(unittest.TestCase):
         # Parameter Manager search
         results = param_mgr.mgr.search_params("GPS")
         self.assertTrue(len(results) > 0)
-        gps_type_found = any(p["name"] == "GPS_TYPE" for p in results)
+        gps_type_found = any(p["name"] == "GPS1_TYPE" for p in results)
         self.assertTrue(gps_type_found)
 
         # Parameter update
-        ok, msg = param_mgr.mgr.set_param("WPNAV_SPEED", 1500, send_mavlink=False)
+        ok, msg = param_mgr.mgr.set_param("WP_SPD", 15, send_mavlink=False)
         self.assertTrue(ok)
-        self.assertEqual(param_mgr.mgr.params["WPNAV_SPEED"], 1500)
+        self.assertEqual(param_mgr.mgr.params["WP_SPD"], 15)
 
         # Apply Preset here_gps (COMPASS_ORIENT = 0)
         here_p = presets.get_preset("here_gps")
@@ -7259,6 +7259,39 @@ class TestSoloWebUtility(unittest.TestCase):
         for fn in ("templates/index.html", "static/index.html"):
             with open(os.path.join(BASE_DIR, fn), encoding="utf-8") as f:
                 self.assertIn("<code>SERIAL4_PROTOCOL = 2</code> (MAVLink 2) on Open Solo 4.1.0 or newer", f.read())
+
+    def test_79b_parameter_lists_use_arducopter_47_names(self):
+        """Every bundled parameter list uses the ArduCopter 4.7 names and units: 4.7 ignores the old ones."""
+        import ast
+        import param_mgr as _pm
+        old = set(v[0] for v in _pm.PARAM_ALIASES_PRE_4_7.values()) | set((
+            "ARMING_CHECK", "ACRO_RP_P", "ACRO_YAW_P", "GPS_TYPE", "COMPASS_TYPEMASK", "RELAY_PIN",
+            "PILOT_TKOFF_DZ", "BRD_SAFETYENABLE", "LGR_SERVO_DEPLOY", "LGR_SERVO_RTRACT"))
+        self.assertNotIn("ARMING_SKIPCHK", _pm.PARAM_ALIASES_PRE_4_7)
+        want = self._param_file_values(os.path.join(BASE_DIR, "firmware", "Solo.param"))
+        self.assertEqual(int(want["ARMING_SKIPCHK"]), ~5630 & ((1 << 21) - 2))    # the old ARMING_CHECK 5630, inverted
+        lists = {}
+        for fn in ("solo.param", "firmware/Solo.param", "firmware/SoloGreen.param",
+                   "android_app/assets/firmware/Solo.param", "android_app/assets/firmware/SoloGreen.param"):
+            lists[fn] = self._param_file_values(os.path.join(BASE_DIR, *fn.split("/")))
+        for fn in ("param_mgr.py", "modules/parameters.py", "presets.py", "android_app/assets/param_mgr.py",
+                   "android_app/assets/presets.py"):
+            with open(os.path.join(BASE_DIR, *fn.split("/")), encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Dict):
+                    d = dict((k.value, v.value if isinstance(v, ast.Constant) else None)
+                             for k, v in zip(node.keys, node.values) if isinstance(k, ast.Constant))
+                    lists["%s:%d" % (fn, node.lineno)] = d
+        for where, d in lists.items():
+            self.assertEqual(sorted(set(d) & old), [], where)
+        same = [n for n in want if n in ("ARMING_SKIPCHK", "ACRO_RP_RATE", "ACRO_Y_RATE", "COMPASS_DISBLMSK", "GPS1_TYPE",
+                                         "MAV2_PARAMS") or n in _pm.PARAM_ALIASES_PRE_4_7 and n != "WP_SPD"]
+        for where in ("solo.param", "android_app/assets/firmware/Solo.param", "android_app/assets/firmware/SoloGreen.param"):
+            for n in same:
+                if n in lists[where]:
+                    self.assertAlmostEqual(float(lists[where][n]), float(want[n]), places=6, msg="%s %s" % (where, n))
+            self.assertIn("ARMING_SKIPCHK", lists[where])
 
     def test_80_telemetry_reads_shortened_mavlink2_messages(self):
         """MAVLink 2 leaves out the zero bytes at the end of a message. Telemetry must still take over "no
