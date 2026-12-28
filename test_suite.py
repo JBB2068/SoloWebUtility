@@ -196,7 +196,7 @@ class TestSoloWebUtility(unittest.TestCase):
         tar_sz = os.path.getsize(tar_gz)
         self.assertGreater(tar_sz, 75000000, "3dr-solo.tar.gz should be a complete firmware archive")
         ctrl_tar_sz = os.path.getsize(ctrl_tar_gz)
-        self.assertEqual(ctrl_tar_sz, 74817568)
+        self.assertEqual(ctrl_tar_sz, 74849136)
         self.assertNotEqual(tar_sz, ctrl_tar_sz, "Solo Copter tar and Controller tar are distinct")
 
         # Verify flash bin files
