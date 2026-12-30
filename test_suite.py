@@ -2644,6 +2644,25 @@ class TestSoloWebUtility(unittest.TestCase):
             vals = dict(l.split()[:2] for l in txt.splitlines() if len(l.split()) >= 2)
             self.assertEqual(float(vals.get("FENCE_MARGIN", "nan")), 0.0, apj)
 
+    def test_33b_green_cube_has_its_own_tuning(self):
+        """The Green Cube defaults use ArduPilot's CubeGreen-solo flight tuning (Copter 4.7.3), not the CubeSolo's.
+        Checked in both .param files and in the defaults built into the shipped Green Cube .apj files."""
+        tuning = {"ATC_ANG_PIT_P": 10, "ATC_ANG_RLL_P": 9, "ATC_ANG_YAW_P": 6, "ATC_INPUT_TC": 0.15,
+                  "ATC_RAT_PIT_P": 0.27, "ATC_RAT_PIT_I": 0.27, "ATC_RAT_PIT_D": 0.0075, "ATC_RAT_PIT_IMAX": 0.444,
+                  "ATC_RAT_RLL_P": 0.2, "ATC_RAT_RLL_I": 0.2, "ATC_RAT_RLL_D": 0.005, "ATC_RAT_RLL_IMAX": 0.444,
+                  "ATC_RAT_YAW_P": 0.5, "ATC_RAT_YAW_I": 0.05, "PSC_D_ACC_P": 0.05, "PSC_D_ACC_I": 0.1,
+                  "MOT_BAT_CURR_MAX": 50, "MOT_SLEW_UP_TIME": 0}
+        fw = os.path.join(BASE_DIR, "firmware")
+        android = os.path.join(BASE_DIR, "android_app", "assets", "firmware")
+        sys.path.insert(0, os.path.join(BASE_DIR, "bin"))
+        for where, got in (
+                ("param", self._param_file_values(os.path.join(fw, "SoloGreen.param"))),
+                ("android param", self._param_file_values(os.path.join(android, "SoloGreen.param"))),
+                ("apj", self._apj_values(os.path.join(fw, "arducopter_CubeGreen_4.7.3.apj"))),
+                ("protected apj", self._apj_values(os.path.join(fw, "protected", "arducopter_CubeGreen_4.7.3_SIYI-resolution.apj")))):
+            for name, value in tuning.items():
+                self.assertEqual(float(got[name]), float(value), "%s %s" % (where, name))
+
     def test_34_video_yields_to_solex(self):
         """Cockpit gives the Controller's single video slot to Solex: an ESTABLISHED connection from
         another device to the shot manager (TCP 5507) makes the video worker let go, and it takes the
@@ -7207,6 +7226,8 @@ class TestSoloWebUtility(unittest.TestCase):
             # the builds with RC8_OPTION 167 (the tilt paddle zoomed the camera) count as old too
             self.assertIn("8ab24aed0aad92e0e1bb5cc7f6711e9d", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeSolo_4.7.3.apj"])
             self.assertIn("bd5b28157adf0a584da7c0ab556de327", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeGreen_4.7.3.apj"])
+            # and the Green Cube build that carried the CubeSolo tuning
+            self.assertIn("2cdaa3d0792120702e23c03ddfe0ed93", flash_mgr.SHIPPED_APJ_MD5["arducopter_CubeGreen_4.7.3.apj"])
             # the shipped files are never in their own "old" list; same folder or no folder: nothing to do
             for n, olds in flash_mgr.SHIPPED_APJ_MD5.items():
                 self.assertNotIn(flash_mgr._lf_md5(os.path.join(fw, n)), olds)
@@ -7291,9 +7312,11 @@ class TestSoloWebUtility(unittest.TestCase):
         same = [n for n in want if n in ("ARMING_SKIPCHK", "ACRO_RP_RATE", "ACRO_Y_RATE", "COMPASS_DISBLMSK", "GPS1_TYPE",
                                          "MAV2_PARAMS") or n in _pm.PARAM_ALIASES_PRE_4_7 and n != "WP_SPD"]
         for where in ("solo.param", "android_app/assets/firmware/Solo.param", "android_app/assets/firmware/SoloGreen.param"):
+            # the Green Cube has its own flight tuning, so it is compared with its own file
+            ref = lists["firmware/SoloGreen.param"] if where.endswith("SoloGreen.param") else want
             for n in same:
                 if n in lists[where]:
-                    self.assertAlmostEqual(float(lists[where][n]), float(want[n]), places=6, msg="%s %s" % (where, n))
+                    self.assertAlmostEqual(float(lists[where][n]), float(ref[n]), places=6, msg="%s %s" % (where, n))
             self.assertIn("ARMING_SKIPCHK", lists[where])
         # RC8 is the raw tilt paddle: a zoom function there only ever zooms out
         for where, d in lists.items():
