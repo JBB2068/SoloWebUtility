@@ -45,6 +45,7 @@ A concise, self-contained on-board web server and management portal for the **3D
 
 ### 🎮 Controller Setup
 - **Hardware Button Mapping:** Customize A, B, and Pause buttons on the 3DR Artoo Controller directly via `/usr/bin/extSettings.conf`.
+- **Single Press of A and B:** choose the flight mode or Smart Shot in the same button cards. The Solo's shot manager keeps this setting, so save it while the Solo is disarmed and Solex is closed.
 - **Preconfigured Profiles & Live Sync:** Select standard flight behaviors or custom trigger actions, with direct live sync over SSH to the Controller.
 
 ### 📖 User Manual

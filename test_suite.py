@@ -7338,6 +7338,96 @@ class TestSoloWebUtility(unittest.TestCase):
         cl.parse_mavlink_bytes(frame(35, struct.pack('<IHHHHHHHHBB', 9, 1500, 1900, 1000, 1500, 0, 0, 0, 0, 0, 0), 244))
         self.assertEqual(st.rc_sticks[:2], (1500, 1900))
 
+    def test_81_single_press_of_a_and_b(self):
+        """Controller tab: what a single press of A / B does is read from the shot manager's settings and
+        changed through its app connection, only while disarmed and with no other app connected."""
+        import socket
+        import struct
+        import tempfile
+        import cockpit_mgr as c
+
+        conf = os.path.join(tempfile.mkdtemp(), "shotmanager.conf")
+        table = {4: (-1, 2), 5: (-1, 16)}
+        state = {"store": True, "accept": True, "sets": 0}
+
+        def write():
+            with open(conf, "w") as f:
+                f.write("[shotManager]\nA=%d, %d\nB = %d, %d\nGoProEnabled=1\n\n[loggers]\nA=9, 9\n" % (table[4] + table[5]))
+        write()
+        self.assertEqual(c.read_press_actions(conf), table)
+        self.assertEqual(c.read_press_actions(conf + ".missing"), {})
+
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(2)
+
+        def serve():                      # as appManager.py: greeting first, answers from memory
+            while True:
+                try:
+                    s, _a = srv.accept()
+                except (socket.error, OSError):
+                    return
+                s.sendall(c.pack_shot_packet(0, "<i", -1))
+                buf = b""
+                while True:
+                    try:
+                        data = s.recv(1024)
+                    except (socket.error, OSError):
+                        break
+                    if not data:
+                        break
+                    packets, buf = c.split_shot_packets(buf + data)
+                    for typ, value in packets:
+                        button, event, shot, mode = struct.unpack("<iiii", value)
+                        self.assertEqual(event, 2)
+                        if typ == 6:
+                            state["sets"] += 1
+                            if state["accept"]:
+                                table[button] = (shot, mode)
+                            if state["store"]:
+                                write()
+                        elif typ == 5:
+                            s.sendall(c.pack_shot_packet(5, "<iiii", button, event, *table[button]))
+                s.close()
+        th = threading.Thread(target=serve)
+        th.daemon = True
+        th.start()
+
+        names = ("SOLO_COPTER_IP", "SOLO_SHOTMGR_PORT", "is_vehicle_armed", "find_app_on_shotmanager", "PRESS_TIMEOUT")
+        old = dict((n, getattr(c, n)) for n in names)
+        try:
+            c.SOLO_COPTER_IP, c.SOLO_SHOTMGR_PORT, c.PRESS_TIMEOUT = "127.0.0.1", srv.getsockname()[1], 0.6
+            c.is_vehicle_armed = lambda: False
+            c.find_app_on_shotmanager = lambda: None
+            # one button, then both, then nothing assigned
+            self.assertTrue(c.set_press_actions({4: (-1, 5)}, conf)[0])
+            self.assertEqual(c.read_press_actions(conf), {4: (-1, 5), 5: (-1, 16)})
+            self.assertTrue(c.set_press_actions({4: (1, -1), 5: (-1, -1)}, conf)[0])
+            self.assertEqual(c.read_press_actions(conf), {4: (1, -1), 5: (-1, -1)})
+            # refused before anything is sent
+            sent = state["sets"]
+            for bad in ({}, {6: (-1, 5)}, {4: (5, -1)}, {4: (-1, 8)}, {4: (1, 5)}):
+                self.assertFalse(c.set_press_actions(bad, conf)[0], bad)
+            c.is_vehicle_armed = lambda: True
+            self.assertIn("armed", c.set_press_actions({4: (-1, 5)}, conf)[1])
+            c.is_vehicle_armed = lambda: False
+            c.find_app_on_shotmanager = lambda: "10.1.1.150"
+            self.assertIn("10.1.1.150", c.set_press_actions({4: (-1, 5)}, conf)[1])
+            c.find_app_on_shotmanager = lambda: None
+            self.assertEqual(state["sets"], sent)
+            # in use but not stored; not taken over; no shot manager
+            state["store"] = False
+            self.assertIn("restart", c.set_press_actions({4: (-1, 5)}, conf)[1])
+            state["accept"] = False
+            self.assertIn("not confirm", c.set_press_actions({4: (-1, 6)}, conf)[1])
+            srv.close()
+            c.SOLO_SHOTMGR_PORT = 1
+            self.assertIn("not answering", c.set_press_actions({4: (-1, 6)}, conf)[1])
+        finally:
+            for n in names:
+                setattr(c, n, old[n])
+            srv.close()
+
 
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromTestCase(TestSoloWebUtility)
