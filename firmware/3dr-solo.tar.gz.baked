@@ -1,4 +1,4 @@
-image 58d72828b10d1bbd49fc8c45190b0203
+image e8f150fbd104d4f23c2e3a036ba2c919
 852c29dd7f664ce8350dd73c69fd2398  (recipe) tools/bake_squashfs.sh
 2baed77a8919d189bdc48c784f618dbf  app.py
 63851627478d5bad0ef2bfe27f2400d4  arducopter_builder.py
@@ -23,7 +23,7 @@ e90346a0f05d84c92bdb5241bc2c6eec  bin/param_reset/param_reset.py
 6571f4ec8ac1eff07f768d1b8256a0cf  bin/uploader.py
 e377ee917663f6636541005d66dcad39  calib_mgr.py
 4b865d86eb34df1667ed7e40345bc8a6  change_password.py
-5e9f26e1ab17f481ea18ce97f510d5fb  cockpit_mgr.py
+b8c0f505c516f507a42dc2516d8e1187  cockpit_mgr.py
 f0e5f52ffc2e83218f5e2460ebfa48d0  compat.py
 a9c300f2ee31565cd8c6df3552192de4  controller_mgr.py
 7ea912e4b727340b10ddb86c88578c07  firmware/Solo.param
@@ -63,16 +63,16 @@ d4d2517d66a0c06d7c8239b9351bd06e  pair_mgr.py
 9d92689ae40e7debc7ce128efa03c743  param_mgr.py
 a0c66cb3a924ccd742fe04fddeb545cb  presets.py
 2ec009624361f4f866191ae577519dea  solo.param
-e3cadab4afca180e9641f953e15a1ac5  solo_web_app.py
+0c783113e96eb03483f47f55e82cebae  solo_web_app.py
 d7f76dd75c19ffd78619845a103d376a  static/3DR_Solo_User_Manual_Updated_2026.pdf
 0a99f75697bfb732c37207c30b32f67b  static/BMSOne-Configurator.html
 8cce400c95b5762203e3a0283714bae3  static/BMSOne-User-Manual.pdf
 234ad01a624d0ef4adca3f1d014951a5  static/Solo_Battery_Mod_for_Dummies.pdf
 d885525923669a1bc521355fc44f248f  static/Solo_Web_Utility_Owners_Manual.pdf
-0b705f7294b952a8715a9325de3c0a48  static/app.js
+42c0fbd21496462d5fe8215b3cce7029  static/app.js
 af80eb2e6d7a14ba3bbf00f6bc15f946  static/cockpit.css
 5b095bb0675be6570ae4604a3f7fefe7  static/cockpit.js
-97c0c6d44f8f69a72574b8c90153cbfc  static/index.html
+072cd253a0d5ae0febf402c281411ae2  static/index.html
 075c6c464b218fa88d56eb974bdd98e6  static/jmuxer.min.js
 1202946825a3d95924b77c5ae9e01b3b  static/landing_pad.html
 77b5e040b3d61b5fa237821fa306bf0b  static/log-viewer/api.js
@@ -85,15 +85,15 @@ a881728bfc21df921c9e5d73ebc0cda0  static/log-viewer/flight-panel.js
 83ecb3b518d1ee91e6edb91372a814ee  static/log-viewer/tlog.js
 18cc4224f356eed376e28e21c838b063  static/manual.html
 9023bd57f2757cf82a06849c72bc9db1  static/padfinder.js
-ebbca36ab43032d53d1f225e7a4c80d0  static/solo_drone_manual.html
+112b79d1d8c203b66a7722c73686608f  static/solo_drone_manual.html
 d022df64c87d6939a0203ab09a50b4ba  static/solo_icon.png
 d4c5749deda789b47c7e72a46bfd0e61  static/solo_icon_512.png
 fe111c6d1e64ce591b3446f84b7a3c84  static/sololink_viewer.apk.bin
 e11b1295b9d40d3cd182992526d40a7a  static/spotfinder.js
-437a2bf0ac2f53db77069b8d6bea9372  static/style.css
-97c0c6d44f8f69a72574b8c90153cbfc  templates/index.html
+940d7368ed698da919450b623ba1c302  static/style.css
+072cd253a0d5ae0febf402c281411ae2  templates/index.html
 9ba0e69ed82438d5b621c2d6f7de2149  templates/updates.html
-0bc49dbc6721bae7715472b73720ef63  version.json
+5d692725d8bc0c13fc40de48a58c0d82  version.json
 24992bf996bd7253249c3e8304a23580  version_mgr.py
 213496a3823c54db7a5b656776f66c5a  webcore.py
 a85f2d4f485912b64751985af54d76df  wifi_mgr.py
