@@ -760,6 +760,16 @@ class SoloApiHandler(BaseHTTPRequestHandler):
             self._send_json(controller_mgr.fetch_config())
             return
 
+        # what a single press of A / B does (kept by the shot manager, not in extSettings.conf)
+        if path == '/api/controller/press':
+            pair = lambda a: {"shot": a[0], "mode": a[1]}
+            self._send_json({
+                "success": True,
+                "actions": dict((str(b), pair(a)) for b, a in cockpit_mgr.read_press_actions().items()),
+                "defaults": dict((str(b), pair(a)) for b, a in cockpit_mgr.PRESS_DEFAULTS.items()),
+                "shots": cockpit_mgr.PRESS_SHOTS, "modes": cockpit_mgr.PRESS_MODES})
+            return
+
         if path == '/api/hdmi_osd/status':
             self._send_json(controller_mgr.hdmi_osd_status())
             return
@@ -1321,6 +1331,19 @@ class SoloApiHandler(BaseHTTPRequestHandler):
         if path == '/api/controller/reset':
             res = controller_mgr.reset_to_default()
             self._send_json(res)
+            return
+
+        if path == '/api/controller/press':
+            try:
+                actions = dict((int(b), (int(a["shot"]), int(a["mode"]))) for b, a in body.items())
+            except (AttributeError, KeyError, TypeError, ValueError):
+                self._send_error("Bad single press setting.", 400)
+                return
+            ok, msg = cockpit_mgr.set_press_actions(actions)
+            if ok:
+                self._send_json({"success": True, "message": msg})
+            else:
+                self._send_error(msg, 409)
             return
 
         # HDMI telemetry overlay on the controller (Controller tab card)

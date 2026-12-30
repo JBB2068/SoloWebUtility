@@ -2744,6 +2744,8 @@ function setUploadProgressVisible(visible) {
     var ctrlDefinitions = null;
     var ctrlCurrentConfig = { mappings: {}, timeOffsetHrs: "None", raw_text: "" };
     var ctrlOriginalRaw = "";
+    // Single press of A / B (the shot manager's own setting): {"4": {shot, mode}, "5": ...}
+    var ctrlPress = { actions: {}, saved: {}, defaults: {}, shots: [], modes: [] };
     var ctrlSelectedBtnId = 4;
 
     var CTRL_PRESETS = {
@@ -3147,9 +3149,104 @@ function setUploadProgressVisible(visible) {
             });
     }
 
+    function loadCtrlPress() {
+        return apiRequest('/api/controller/press').then(function (d) {
+            ctrlPress = { actions: d.actions || {}, saved: JSON.parse(JSON.stringify(d.actions || {})),
+                          defaults: d.defaults || {}, shots: d.shots || [], modes: d.modes || [] };
+        }).catch(function () {
+            ctrlPress.actions = {};
+            ctrlPress.saved = {};
+        });
+    }
+
+    // The single press actions that differ from what the Solo has
+    function changedCtrlPress() {
+        var out = {};
+        Object.keys(ctrlPress.actions).forEach(function (id) {
+            var a = ctrlPress.actions[id], s = ctrlPress.saved[id];
+            if (!s || a.shot !== s.shot || a.mode !== s.mode) { out[id] = a; }
+        });
+        return out;
+    }
+
+    function saveCtrlPress(actions) {
+        return apiRequest('/api/controller/press', 'POST', actions).then(function (res) {
+            Object.keys(actions).forEach(function (id) {
+                ctrlPress.saved[id] = { shot: actions[id].shot, mode: actions[id].mode };
+            });
+            return res;
+        });
+    }
+
+    // The "Single Press" row of the A and B cards
+    function buildCtrlPressRow(btnId) {
+        var id = String(btnId);
+        var action = ctrlPress.actions[id];
+        var row = document.createElement('div');
+        row.className = 'event-row';
+        row.id = 'ctrlRow-' + id + '-press';
+        row.innerHTML = '<div class="event-header"><div class="event-label-wrap">' +
+            '<span class="event-pill press">Single Press</span>' +
+            '<span class="event-name">Press &amp; Release</span></div></div>';
+
+        var wrap = document.createElement('div');
+        wrap.className = 'unified-select-wrap';
+        var select = document.createElement('select');
+        select.className = 'action-dropdown';
+        select.setAttribute('aria-label', 'Single press action');
+        var summary = document.createElement('div');
+        summary.className = 'action-summary-badge';
+        wrap.appendChild(select);
+        wrap.appendChild(summary);
+        row.appendChild(wrap);
+
+        function add(parent, value, text) {
+            var o = document.createElement('option');
+            o.value = value;
+            o.textContent = text;
+            parent.appendChild(o);
+        }
+        if (!action) {
+            add(select, '', 'Not available');
+            select.disabled = true;
+            summary.textContent = 'Could not read this setting from the Solo';
+            return row;
+        }
+        add(select, 'none', '⛔ None / Unassigned');
+        [['🚀 Flight Modes', 'mode', ctrlPress.modes, ctrlDefinitions.modes],
+         ['🎬 Smart Shots (Solex must be connected)', 'shot', ctrlPress.shots, ctrlDefinitions.shots]].forEach(function (g) {
+            var group = document.createElement('optgroup');
+            group.label = g[0];
+            g[2].forEach(function (n) {
+                var def = g[3].find(function (x) { return x.id === n; });
+                add(group, g[1] + ':' + n, def ? def.name : g[1] + ' ' + n);
+            });
+            select.appendChild(group);
+        });
+
+        var current = action.shot >= 0 ? 'shot:' + action.shot : (action.mode >= 0 ? 'mode:' + action.mode : 'none');
+        select.value = current;
+        if (select.value !== current) {          // set by an app to something not offered here
+            add(select, current, formatCtrlSummary(action));
+            select.value = current;
+        }
+        summary.textContent = formatCtrlSummary(action);
+
+        select.addEventListener('change', function () {
+            var v = select.value.split(':');
+            action.shot = v[0] === 'shot' ? parseInt(v[1], 10) : -1;
+            action.mode = v[0] === 'mode' ? parseInt(v[1], 10) : -1;
+            summary.textContent = formatCtrlSummary(action);
+            updateCtrlLegend();
+            setCtrlDirty(true);
+        });
+        return row;
+    }
+
     function loadControllerConfig(isManual) {
-        return apiRequest('/api/controller/config')
-            .then(function (data) {
+        return Promise.all([apiRequest('/api/controller/config'), loadCtrlPress()])
+            .then(function (results) {
+                var data = results[0];
                 ctrlCurrentConfig = data;
                 ctrlOriginalRaw = data.raw_text || '';
 
@@ -3208,6 +3305,8 @@ function setUploadProgressVisible(visible) {
 
             var body = document.createElement('div');
             body.className = 'btn-card-body';
+
+            if (btn.id === 4 || btn.id === 5) { body.appendChild(buildCtrlPressRow(btn.id)); }
 
             btn.supported_events.forEach(function (eventId) {
                 var eventDef = ctrlDefinitions.events.find(function (e) { return e.id === eventId; });
@@ -3358,6 +3457,7 @@ function setUploadProgressVisible(visible) {
             var longMap = ctrlCurrentConfig.mappings[longKey];
 
             var summaries = [];
+            if (ctrlPress.actions[id]) { summaries.push('Press: ' + formatCtrlSummary(ctrlPress.actions[id])); }
             if (shortMap && (shortMap.shot >= 0 || shortMap.mode >= 0 || shortMap.func >= 0)) {
                 summaries.push('Short: ' + formatCtrlSummary(shortMap));
             }
@@ -3533,6 +3633,18 @@ function setUploadProgressVisible(visible) {
             }
         }
 
+        var press = changedCtrlPress();
+        Object.keys(press).forEach(function (id) {
+            diffCount++;
+            var name = 'Single press ' + (id === '4' ? 'A' : 'B') + ': ';
+            [['- ', 'diff-rem', ctrlPress.saved[id]], ['+ ', 'diff-add', press[id]]].forEach(function (d) {
+                var line = document.createElement('span');
+                line.className = 'diff-line ' + d[1];
+                line.textContent = d[0] + name + formatCtrlSummary(d[2]);
+                diffBox.appendChild(line);
+            });
+        });
+
         if (diffCount === 0) {
             var spanNone = document.createElement('span');
             spanNone.className = 'diff-line diff-same';
@@ -3555,8 +3667,11 @@ function setUploadProgressVisible(visible) {
         .then(function (res) {
             if (btn) { btn.disabled = false; }
             if (res && (res.remote_saved || res.success)) {
-                showToast('Controller settings restored to defaults.');
-                return loadControllerConfig(true).then(function () { setCtrlDirty(false); });
+                return saveCtrlPress(ctrlPress.defaults).then(function () {
+                    showToast('Controller settings restored to defaults.');
+                }, function (err) {
+                    showToast('The hold actions are back to their defaults, but the single press of A and B is not: ' + err.message, true);
+                }).then(function () { return loadControllerConfig(false); });
             }
             showToast('Could not restore the defaults: ' + ((res && res.error) || 'unknown error'), true);
         })
@@ -3590,8 +3705,18 @@ function setUploadProgressVisible(visible) {
 
             if (res.remote_saved || res.success) {
                 ctrlOriginalRaw = newRaw;
-                setCtrlDirty(false);
-                showToast(res.message || '🎉 Successfully saved to Solo copter! Changes take effect immediately.');
+                var press = changedCtrlPress();
+                if (Object.keys(press).length === 0) {
+                    setCtrlDirty(false);
+                    showToast(res.message || '🎉 Successfully saved to Solo copter! Changes take effect immediately.');
+                    return;
+                }
+                return saveCtrlPress(press).then(function () {
+                    setCtrlDirty(false);
+                    showToast('🎉 Saved on the Solo, including the single press of A and B.');
+                }, function (err) {              // the button keeps its unsaved mark: save again
+                    showToast('The single press of A and B was not saved: ' + err.message, true);
+                });
             } else {
                 showToast('Failed to save: ' + (res.error || 'Unknown error'), 'error');
             }

@@ -975,7 +975,7 @@
                 <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
                     <div>
                         <h2>🎮 Artoo Controller Hardware Button Setup</h2>
-                        <p class="card-desc" style="margin-top: 4px;">Customize extended physical button actions (Short Hold &amp; Long Hold) mapped directly to <code>/usr/bin/extSettings.conf</code> on the Solo copter.</p>
+                        <p class="card-desc" style="margin-top: 4px;">Choose what each button does: a single press of A or B, and a short or long hold of any button. To save a single press the Solo must be disarmed and Solex closed.</p>
                     </div>
                     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                         <span class="badge" id="ctrlStatusBadge">Checking...</span>
@@ -2389,7 +2389,7 @@ The 3DR Solo Web Utility is a free, open-source on-board management console that
 </table>
 <p><strong>Battery Solutions tab:</strong> original Solo batteries were last made in 2015. This tab compares the three ways to get good batteries today — the do-it-yourself <em>Solo Battery Mod for Dummies</em> guide (stored on the Solo as a PDF), the ready-built Battery Mod, and the BMSOne with off-the-shelf 4S or 5S packs — and applies the matching preset with one click. Its <em>BMSOne Configurator</em> card offers an offline copy of the configurator stored on the Solo (download it, then open the saved file in Chrome or Edge with the BMSOne on USB-C), plus the online version, the Windows and Android apps and the BMSOne user manual.</p>
 <h3 id="287-controller-button-configuration">2.8.7 Controller Button Configuration</h3>
-<p>The Solo Web Utility includes an interactive Artoo Controller Setup interface. An SVG diagram of the 3DR Artoo Controller is displayed in the browser with clickable buttons. You can customize the <strong>Short Hold</strong> and <strong>Long Hold</strong> actions for the A, B, Preset 1, Preset 2, and Camera buttons. Changes are written directly to <code>/usr/bin/extSettings.conf</code> on the Solo Copter.</p>
+<p>The Solo Web Utility includes an interactive Artoo Controller Setup interface. An SVG diagram of the 3DR Artoo Controller is displayed in the browser with clickable buttons. You can customize the <strong>Short Hold</strong> and <strong>Long Hold</strong> actions for the A, B, Preset 1, Preset 2, and Camera buttons, and what a <strong>Single Press</strong> of A or B does. Holds are written to <code>/usr/bin/extSettings.conf</code> on the Solo Copter. The single press is saved by the Solo's shot manager, so the Solo must be disarmed and Solex closed. A Smart Shot on a single press starts only while an app such as Solex is connected.</p>
 <p><strong>Configurable actions per button event:</strong></p>
 <ul>
 <li><strong>Smart Shot</strong> — Launch any Smart Shot (Selfie, Orbit, Cable Cam, Zipline, Record, Follow, Multi-point, Pano, Rewind, Transect, RTL)</li>
@@ -3827,7 +3827,7 @@ The Solo system has been tested to ensure compliance with IC-mandated limits for
                 <h2>🚀 Confirm &amp; Save to Solo Copter</h2>
                 <button class="modal-close" id="btnCloseCtrlConfirm">&times;</button>
             </div>
-            <p class="card-desc" style="margin-bottom: 12px;">The following settings will be written to <code>/usr/bin/extSettings.conf</code> on the Solo copter. A timestamped safety backup will be created automatically.</p>
+            <p class="card-desc" style="margin-bottom: 12px;">The following settings will be written to the Solo copter. A timestamped backup of the hold actions (<code>/usr/bin/extSettings.conf</code>) is made automatically.</p>
             <div class="diff-view" id="ctrlDiffContainer"></div>
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
                 <button class="btn btn-secondary" id="btnCtrlCancelConfirm">Cancel</button>
