@@ -362,7 +362,8 @@ SHIPPED_APJ_MD5 = {
         "266dd3228df6c9cf1d4789e7b98c83aa", "8ab24aed0aad92e0e1bb5cc7f6711e9d"),
     "arducopter_CubeGreen_4.7.3.apj": (
         "79b1c6534b0da4bc3549faaebbd9680d", "43d7f94da6d7203c9c52497481792703",
-        "a420b62e053c826ef4a498ed039dbcc7", "bd5b28157adf0a584da7c0ab556de327"),
+        "a420b62e053c826ef4a498ed039dbcc7", "bd5b28157adf0a584da7c0ab556de327",
+        "2cdaa3d0792120702e23c03ddfe0ed93"),
 }
 SHIPPED_PARAM_FILES = ("Solo.param", "SoloGreen.param")
 BUNDLED_PARAMS_RECORD = ".bundled_params.json"      # in /log/firmware: MD5 of the shipped files put there
