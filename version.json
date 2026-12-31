@@ -1,7 +1,7 @@
 {
-  "version": "1.3.2",
-  "iteration": 89,
-  "updated_at": 1797018592,
+  "version": "1.3.3",
+  "iteration": 90,
+  "updated_at": 1798479856,
   "changelog": [
     {
       "version": "1.0.67",
@@ -508,6 +508,12 @@
       "iteration": 89,
       "date": "2026-12-11 19:49:52",
       "description": "Full Install works on Solos never updated from 3DR's software: the Cube update no longer fails with a pixhawk.py TypeError"
+    },
+    {
+      "version": "1.3.3",
+      "iteration": 90,
+      "date": "2026-12-28 11:44:16",
+      "description": "Open Solo 4.1.0 / MAVLink 2 image and Cube defaults, ArduCopter 4.7 parameter names, tilt paddle no longer zooms (RC8_OPTION 0), HDMI overlay 0.8 with on-screen menu, single press of A and B set on the Controller tab"
     }
   ]
 }

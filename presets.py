@@ -10,6 +10,12 @@ LOIT_SPEED_MS in m/s). param_mgr writes the pre-4.7 name with the right scale wh
 Cube still runs an older ArduCopter (see param_mgr.PARAM_ALIASES_PRE_4_7).
 """
 
+import version_mgr
+
+# SERIALn_PROTOCOL for the Solo link and the Solo gimbal: 2 (MAVLink 2) on Open Solo 4.1.0 or newer,
+# 1 (MAVLink 1) on anything older. /VERSION cannot change while the utility runs.
+SOLO_MAVLINK = version_mgr.solo_mavlink_protocol()
+
 PRESETS = {
     "here_gps": {
         "id": "here_gps",
@@ -173,10 +179,10 @@ PRESETS = {
         "id": "solo_gimbal",
         "name": "Restore Solo Gimbal (stock)",
         "category": "Gimbal",
-        "description": "Puts the stock 3DR Solo gimbal back, as in the shipped Solo parameters: MAVLink at 230400 on the gimbal port (SERIAL4), the Solo gimbal driver (MNT1_TYPE 2), the GoPro camera controls (CAM1_TYPE 3) and the tilt paddle on RC6. Any SIYI recording-resolution switch (RC option 188) is turned off. SERIAL1 (the Solo link) and MAV_SYSID are never changed. Reboot the Cube after applying.",
+        "description": "Puts the stock 3DR Solo gimbal back, as in the shipped Solo parameters: MAVLink (version 2 on Open Solo 4.1.0 or newer, version 1 on older ones) at 230400 on the gimbal port (SERIAL4), the Solo gimbal driver (MNT1_TYPE 2), the GoPro camera controls (CAM1_TYPE 3) and the tilt paddle on RC6. Any SIYI recording-resolution switch (RC option 188) is turned off. SERIAL1 (the Solo link) and MAV_SYSID are never changed. Reboot the Cube after applying.",
         "icon": "🎥",
         "base_params": {
-            "SERIAL4_PROTOCOL": 1,    # 1: MAVLink (the Solo gimbal talks MAVLink)
+            "SERIAL4_PROTOCOL": SOLO_MAVLINK,   # the Solo gimbal talks MAVLink: 1 or 2, see above
             "SERIAL4_BAUD": 230,      # 230400 baud
             "MNT1_TYPE": 2,           # 2: Solo gimbal driver
             "CAM1_TYPE": 3,           # 3: GoPro in the Solo gimbal
@@ -268,12 +274,13 @@ PRESETS = {
 }
 
 
-# The Solo's own link: the iMX6 talks MAVLink 1 at 921600 on SERIAL1 and the Controller only
-# sees the Cube as system 1 (ArduCopter 4.8 stops sending MAVLink 1 when MAV_SYSID > 255).
+# The Solo's own link: the iMX6 talks MAVLink at 921600 on SERIAL1 (MAVLink 2 from Open Solo 4.1.0,
+# MAVLink 1 before) and the Controller only sees the Cube as system 1 (ArduCopter 4.8 stops sending
+# MAVLink 1 when MAV_SYSID > 255).
 # No preset (or preset choice) may write these.
 PROTECTED_PARAMS = {
     "MAV_SYSID": 1,
-    "SERIAL1_PROTOCOL": 1,
+    "SERIAL1_PROTOCOL": SOLO_MAVLINK,
     "SERIAL1_BAUD": 921
 }
 

@@ -157,6 +157,11 @@ CHECKED_CRC_EXTRA = {0: HEARTBEAT_CRC_EXTRA, AUTOPILOT_VERSION_MSGID: AUTOPILOT_
                      GOPRO_GET_RESPONSE_MSGID: GOPRO_GET_RESPONSE_CRC_EXTRA,
                      GOPRO_SET_RESPONSE_MSGID: GOPRO_SET_RESPONSE_CRC_EXTRA,
                      35: 244, 65: 118}    # RC_CHANNELS_RAW / RC_CHANNELS: the HDMI menu's stick
+# MAVLink 2 leaves out the zero bytes at the end of a payload, so a valid message can be shorter than
+# its fields (no satellites, a heading under 2.56 degrees, no RSSI). msgid: (full MAVLink 1 length,
+# CRC extra): these are filled up again before decoding, once their CRC proves they are real.
+MAVLINK2_PAD = {0: (9, HEARTBEAT_CRC_EXTRA), 1: (31, 124), 24: (30, 24), 30: (28, 39), 33: (28, 104),
+                35: (22, 244), 65: (42, 118), 74: (20, 20), 147: (36, 154)}
 
 # OSD messages bar: only real vehicle STATUSTEXT messages (never the utility's own notes)
 OSD_HISTORY_MAX = 20      # kept on the server
@@ -816,6 +821,9 @@ class LiveMAVLinkClient(threading.Thread):
                     idx += 1
                     continue
                 payload = data[idx+10:idx+10+plen]
+                full_len, crc_extra = MAVLINK2_PAD.get(msgid, (0, 0))
+                if plen < full_len and _frame_crc_ok(data, idx + 1, idx + 10 + plen, crc_extra):
+                    payload = payload + b'\x00' * (full_len - plen)
                 self.decode_payload(msgid, payload, sysid, compid)
                 idx += total_len
             else:
@@ -3297,6 +3305,111 @@ def _send_rtcm_payload(payload):
         return False
     mav_client.send_packet(mav_client.build_mavlink_v1_packet(GPS_RTCM_DATA_MSGID, payload, GPS_RTCM_DATA_CRC_EXTRA))
     return True
+
+
+# ---------------------------------------------------------------------------
+# Single press of A / B (Controller tab)
+# The shot manager keeps these itself, not in extSettings.conf (that one is holds only): "A" and
+# "B" = "shot, mode" in /etc/shotmanager.conf, loaded when it starts. Reading the file is enough
+# to show them. A change has to go through its app connection (the packets the Solo app uses), so
+# that it applies at once and the controller's screen shows the new name.
+# ---------------------------------------------------------------------------
+SHOTMGR_CONF = "/etc/shotmanager.conf"
+SHOT_MSG_GET_BUTTON = 5           # '<iiii' button, event, shot, mode: ask, and the answer
+SHOT_MSG_SET_BUTTON = 6           # '<iiii' button, event, shot, mode
+BUTTON_EVENT_CLICK = 2            # btn_msg.ClickRelease
+PRESS_BUTTONS = {4: "A", 5: "B"}
+# shots.CAN_START_FROM_ARTOO: a press on any other shot does nothing
+PRESS_SHOTS = (1, 2, 6, 7, 3, 8, 9, 10)
+# Modes the shot manager has a name for (modes.py), without the ones that make no sense on a press
+PRESS_MODES = (5, 2, 16, 0, 1, 13, 11, 17, 7, 15, 3, 6, 21, 9)
+PRESS_DEFAULTS = {4: (-1, 2), 5: (-1, 16)}    # Open Solo's shotmanager.orig
+PRESS_TIMEOUT = 3.0
+_press_lock = threading.Lock()                # one change at a time
+
+
+def read_press_actions(path=None):
+    """-> {4: (shot, mode), 5: (shot, mode)} from the shot manager's settings; buttons that
+    can't be read are left out."""
+    out = {}
+    try:
+        with open(path or SHOTMGR_CONF, "r") as f:
+            section = ""
+            for line in f:
+                line = line.strip()
+                if line.startswith("["):
+                    section = line.strip("[]").strip()
+                elif section == "shotManager" and "=" in line:
+                    key, value = line.split("=", 1)
+                    for button, name in PRESS_BUTTONS.items():
+                        if key.strip() == name:
+                            try:
+                                shot, mode = [int(v) for v in value.split(",")]
+                            except ValueError:
+                                continue
+                            out[button] = (shot, mode)
+    except (IOError, OSError):
+        pass
+    return out
+
+
+def set_press_actions(actions, path=None):
+    """Set what a single press of A / B does: {4 or 5: (shot, mode)}, -1 = none. -> (ok, message)."""
+    for button, (shot, mode) in actions.items():
+        if button not in PRESS_BUTTONS:
+            return False, "Only A and B have a single press setting."
+        if not ((shot in PRESS_SHOTS and mode == -1) or (shot == -1 and (mode == -1 or mode in PRESS_MODES))):
+            return False, "Button %s cannot do that on a single press." % PRESS_BUTTONS[button]
+    if not actions:
+        return False, "No single press setting given."
+    if is_vehicle_armed():
+        return False, "The Solo is armed: disarm it first."
+    app = find_app_on_shotmanager()
+    if app:
+        return False, "Solex (or another app) at %s is connected to the Solo. Close it, then save again." % app
+    if smart_shots.sock is not None or smart_shots.starting:
+        return False, "A Smart Shot is running. End it first."
+    if not _press_lock.acquire(False):
+        return False, "The buttons are already being saved."
+    sock = None
+    got = {}
+    try:
+        sock = socket.create_connection((SOLO_COPTER_IP, SOLO_SHOTMGR_PORT), PRESS_TIMEOUT)
+        for button, (shot, mode) in sorted(actions.items()):
+            sock.sendall(pack_shot_packet(SHOT_MSG_SET_BUTTON, '<iiii', button, BUTTON_EVENT_CLICK, shot, mode))
+            sock.sendall(pack_shot_packet(SHOT_MSG_GET_BUTTON, '<iiii', button, BUTTON_EVENT_CLICK, 0, 0))
+        buf = b""
+        deadline = time.time() + PRESS_TIMEOUT
+        while len(got) < len(actions) and time.time() < deadline:
+            sock.settimeout(max(0.05, deadline - time.time()))
+            data = sock.recv(1024)
+            if not data:
+                break
+            packets, buf = split_shot_packets(buf + data)
+            for msg_type, value in packets:
+                if msg_type == SHOT_MSG_GET_BUTTON and len(value) == 16:
+                    button, _event, shot, mode = struct.unpack('<iiii', value)
+                    if button in actions:
+                        got[button] = (shot, mode)
+        if got != dict((b, tuple(a)) for b, a in actions.items()):
+            return False, "The Solo did not confirm the new single press setting."
+        # it answers from memory and writes the file right after: only a written one survives a restart
+        deadline = time.time() + PRESS_TIMEOUT
+        while time.time() < deadline:
+            saved = read_press_actions(path)
+            if all(saved.get(b) == got[b] for b in got):
+                return True, "Single press saved on the Solo."
+            time.sleep(0.2)
+        return False, "The single press works now, but the Solo did not store it: it may be lost at the next restart."
+    except (socket.error, OSError) as e:
+        return False, "The Solo's shot manager is not answering (%s)." % e
+    finally:
+        if sock is not None:
+            try:
+                sock.close()
+            except Exception:
+                pass
+        _press_lock.release()
 
 
 # Global singletons
